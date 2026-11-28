@@ -245,3 +245,4 @@ dialog.dlg h2 { margin: 0; }
 .corrige-partie li { padding-left: var(--space-2); border-left: 3px solid var(--color-border); }
 .corrige-partie li.corrige-faux { border-left-color: var(--color-border-strong); }
 .consigne { font-weight: 700; max-width: var(--measure-fr); }
+.gram-complement { margin-top: var(--space-5, 20px); }

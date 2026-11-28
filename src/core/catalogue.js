@@ -31,8 +31,8 @@ export const VOLUMES = Object.freeze({ unites: 210, grammaire: 628, exemples: 18
  */
 const VOLUMES_SUPPLEMENT = { unites: 15, grammaire: 36, exemples: 108, vocabulaire: 96, quiz: 60, lectures: 12, ecoutes: 12, ordonner: 108 };
 export const SUPPLEMENTS = Object.freeze({
-  N5: Object.freeze({ fichier: 'catalogue-n5/n5.json', sha256: '3c85014d533f2222c3447a7012881c480980d5d78ea8137ac12322fc1e5c699e', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 95 }) }),
-  N1: Object.freeze({ fichier: 'catalogue-n1/n1.json', sha256: '2a6882e26449787a94b8b8c074b571fda25f49ec216ddc8d07edaaeac9b9ed8e', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 72 }) }),
+  N5: Object.freeze({ fichier: 'catalogue-n5/n5.json', sha256: '8fafcec82d3abd3965c534ab673a455fe68434525f41346ba2122e191e82ec18', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 95 }) }),
+  N1: Object.freeze({ fichier: 'catalogue-n1/n1.json', sha256: 'bfb734c569567c491a2b0c8b3cd1a69e65163a1a1e84c5a5a7417e10fd7d09ca', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 72 }) }),
 });
 export const ORIGINE_SUPPLEMENT = 'produit';
 export const STATUT_NIVEAU_SUPPLEMENT = 'estime-editorial-nouveau';

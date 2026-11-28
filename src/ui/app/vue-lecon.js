@@ -48,6 +48,19 @@ function sectionIntro(ctx, l) {
   return [h('p', { class: 'texte' }, melange(l.champs.intro))];
 }
 function sectionGrammaire(ctx, l) {
+  return [...pointsDeGrammaire(ctx, l), ...complementsGrammaire(ctx, l)];
+}
+/**
+ * Parcours N5 et N1 : nuances et production sont rangées dans la section Grammaire (hors `ordreChamps`), pour ne pas ajouter
+ * de section à cocher à des leçons déjà publiées. En V1 (N3, N2), ce sont des sections à part : rien n'est ajouté ici.
+ */
+function complementsGrammaire(ctx, l) {
+  const c = l.champs, out = [];
+  if (c.nuance && !l.ordreChamps.includes('nuance')) out.push(h('div', { class: 'gram-complement' }, h('h3', {}, 'Ne pas confondre'), ...sectionNuance(ctx, l)));
+  if (Array.isArray(c.prod) && c.prod.length && !l.ordreChamps.includes('prod')) out.push(h('div', { class: 'gram-complement' }, h('h3', {}, 'Produire'), ...sectionProduction(ctx, l)));
+  return out;
+}
+function pointsDeGrammaire(ctx, l) {
   return l.grammaire.map((g, i) => h('article', { class: 'gram', 'aria-labelledby': `g-${l.numero}-${i}` },
     h('h3', { id: `g-${l.numero}-${i}` }, jaFurigana(g.motif)), meta(ctx, g.loc),
     h('dl', { class: 'gram-def' },
