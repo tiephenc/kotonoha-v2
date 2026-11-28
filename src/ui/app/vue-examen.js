@@ -10,7 +10,7 @@ import { poolComplet, creerSession, ETIQUETTE_PERSONNEL } from '../../core/exerc
 import { melangerItem } from '../../core/melange.js';
 import { enregistrerReponse } from '../../app/reponses.js';
 import { graineSession } from './graine.js';
-import { reponseOptions, reponseOrdre } from './vue-exercices.js';
+import { reponseOptions, reponseOrdre, pointFinal } from './vue-exercices.js';
 import { supportQuestion } from './support.js';
 import { hashPour, etiquetteLecon } from './routeur.js';
 
@@ -59,7 +59,7 @@ export function vueExamen(ctx, r) {
       h('ul', { class: 'conseils-examen' },
         h('li', {}, 'Une question à la fois ; la correction vient à la fin, avec une explication pour chaque question.'),
         h('li', {}, 'Le temps n’est pas limité : le temps passé est indiqué à la fin de chaque partie, à comparer à la durée indicative.'),
-        h('li', {}, 'Vous pouvez arrêter à tout moment : les réponses déjà données sont enregistrées et corrigées.')),
+        h('li', {}, 'Vous pouvez arrêter à tout moment : les réponses déjà données sont corrigées, et toutes sont enregistrées pour vos révisions. Recharger la page fait repartir l’examen du début.')),
       ex.complet ? null : note({ type: 'info', texte: `Examen incomplet : ${ex.manques.join(' ; ')}.` }),
       h('div', { class: 'barre-actions' }, bouton('Commencer l’examen', 'btn-principal', async () => derouler(ex))));
   }
@@ -98,18 +98,30 @@ export function vueExamen(ctx, r) {
         const valider = bouton(derniere() ? (ip + 1 < parties.length ? 'Valider et passer à la partie suivante' : 'Valider et voir le résultat') : 'Valider la réponse', 'btn-principal', async () => {
           const c = rep.lire();
           if (c === null) { ligne(groupe, { type: 'avertissement', texte: rep.manque }); return; }
+          // une seule écriture par question : pendant l'enregistrement, ni « Arrêter » ni un second envoi
+          valider.disabled = true; arreter.disabled = true;
           let res;
-          try { res = await enregistrerReponse(ctx.journal, q, { ok: s.evaluer(c), ms: Math.round(performance.now() - debut) }); } catch (e) { ctx.echec(e); return; }
+          try { res = await enregistrerReponse(ctx.journal, q, { ok: s.evaluer(c), ms: Math.round(performance.now() - debut) }); } catch (e) { valider.disabled = false; arreter.disabled = false; ctx.echec(e); return; }
           if (!res.saved) {
-            ligne(groupe, { type: 'avertissement', texte: 'Votre réponse n’est pas encore enregistrée sur cet appareil. Réessayez, ou exportez les actions en attente depuis le bandeau.' });
+            // la réponse est gardée en attente par le journal : on fige le choix et on propose de réessayer l'enregistrement (comme les séries)
+            rep.figer(); valider.hidden = true; reessayer.hidden = false; arreter.disabled = false; reessayer.focus();
+            ligne(groupe, { type: 'avertissement', texte: 'Votre réponse n’est pas encore enregistrée sur cet appareil. Elle est gardée en attente : réessayez, ou exportez-la depuis le bandeau.' });
+            choixEnAttente = c;
             return;
           }
-          const r = s.repondre(c); reponses.set(q.id, c); justes.set(q.id, r.juste);
-          avancer();
+          conclure(c);
         });
+        let choixEnAttente = null;
+        const conclure = (c) => { const r = s.repondre(c); reponses.set(q.id, c); justes.set(q.id, r.juste); avancer(); };
+        const reessayer = bouton('Réessayer l’enregistrement', 'btn-principal', async () => {
+          const ok = await ctx.journal.retry();
+          if (ok || ctx.journal.canStartActivity()) conclure(choixEnAttente);
+          else ctx.signaler('L’enregistrement a encore échoué. Exportez les actions en attente depuis le bandeau, puis réessayez.');
+        });
+        reessayer.hidden = true;
         const arreter = bouton('Arrêter l’examen', 'btn-secondaire', async () => { temps[ip] = performance.now() - debutPartie; finir(); });
         rep.valider = () => valider.click();
-        aff(entete, supportQuestion(ctx, q, n), groupe, retour, h('div', { class: 'barre-actions' }, valider, arreter));
+        aff(entete, supportQuestion(ctx, q, n), groupe, retour, h('div', { class: 'barre-actions' }, valider, reessayer, arreter));
         rep.focus();
       };
       question();
@@ -148,8 +160,8 @@ export function vueExamen(ctx, r) {
           const t = textesReponse(q, reponses.get(q.id)), ok = justes.get(q.id) === true;
           return h('li', { class: ok ? 'corrige-juste' : 'corrige-faux' },
             h('p', { class: 'question' }, melange(q.question)),
-            h('p', {}, h('strong', {}, ok ? 'Juste. ' : 'À revoir. '), 'Votre réponse : ', melange(t.donnee), '.'),
-            ok ? null : h('p', {}, 'Bonne réponse : ', melange(t.bonne), '.'),
+            h('p', {}, h('strong', {}, ok ? 'Juste. ' : 'À revoir. '), 'Votre réponse : ', melange(t.donnee), pointFinal(t.donnee)),
+            ok ? null : h('p', {}, 'Bonne réponse : ', melange(t.bonne), pointFinal(t.bonne)),
             q.explication ? h('p', { class: 'ex-explication' }, h('strong', {}, 'Explication : '), melange(q.explication)) : null,
             h('p', { class: 'aide-courte' }, 'Vu dans ', lien(hashPour('lecon', q.lecon), nomLecon(q.lecon)), '.'));
         })))));

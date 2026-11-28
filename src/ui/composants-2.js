@@ -225,7 +225,7 @@
     const texte = `${unite} ${v} sur ${max}`;
     barre.setAttribute('role', 'progressbar');
     barre.setAttribute('aria-valuemin', '0'); barre.setAttribute('aria-valuemax', String(max)); barre.setAttribute('aria-valuenow', String(v)); barre.setAttribute('aria-valuetext', texte);
-    const t = barre.dataset.texte && document.getElementById(barre.dataset.texte); if (t) t.textContent = texte;
+    const id = barre.dataset.texte, t = id && (barre.closest('.prog')?.querySelector(`[id="${CSS.escape(id)}"]`) || document.getElementById(id)); if (t) t.textContent = texte;
     const r = barre.querySelector('.prog-rempli'); if (r) r.style.width = (max ? (v / max) * 100 : 0) + '%';
     return v;
   }

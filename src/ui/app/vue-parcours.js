@@ -63,7 +63,9 @@ export function vueAccueil(ctx) {
 
 /** @param {any} ctx @param {{niveau?: string}} [r] */
 export function vueParcours(ctx, r = {}) {
-  const niv = NIVEAUX_OUVERTS.includes(r.niveau) ? r.niveau : NIVEAU_PREM1;
+  // sans niveau dans l'adresse : le niveau que l'apprenant a commencé (accueil et parcours concordent), sinon N4 comme la V1
+  const cour = NIVEAUX_OUVERTS.includes(r.niveau) ? null : niveauCourant(ctx, ctx.prefs());
+  const niv = NIVEAUX_OUVERTS.includes(r.niveau) ? r.niveau : cour?.commence ? cour.n : NIVEAU_PREM1;
   const racine = h('div', { class: 'vue vue-parcours' });
   const groupes = groupesParModule(ctx.cat, ctx.modules, niv);
   const niveau = ctx.cat.niveaux[niv];

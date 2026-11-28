@@ -5,7 +5,8 @@
 import { h, melange } from './dom.js';
 import { bouton, note, ligne, lien } from './composants-app.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
-import { preparer, creerSession, MESSAGE_INDISPONIBLE, ETIQUETTE_PERSONNEL } from '../../core/exercices.js';
+import { preparer, creerSession, MESSAGE_INDISPONIBLE, ETIQUETTE_PERSONNEL, pointFinal } from '../../core/exercices.js';
+export { pointFinal };
 import { enregistrerReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
@@ -27,6 +28,7 @@ export function reponseOptions(q, n, groupe) {
     manque: 'Choisissez d’abord une réponse.',
     figer: () => radios.forEach((x) => { x.disabled = true; }),
     bonne: (r) => melange(q.options[r.bonne]),
+    texteBonne: (r) => q.options[r.bonne],
   };
 }
 
@@ -50,6 +52,7 @@ export function reponseOrdre(q, n, groupe) {
     manque: 'Placez d’abord tous les éléments de la phrase.',
     figer: () => { boutons.forEach((b) => { b.disabled = true; }); retirer.disabled = effacer.disabled = true; },
     bonne: (r) => melange(r.bonne.join('')),
+    texteBonne: (r) => r.bonne.join(''),
   };
 }
 
@@ -75,7 +78,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume,
       const r = s.repondre(choix);
       rep.figer();
       if (rep.retour) ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: rep.retour(r) });
-      else ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', rep.bonne(r), '.') });
+      else ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', rep.bonne(r), rep.texteBonne ? pointFinal(rep.texteBonne(r)) : '.') });
       if (apres) { apres(q, r.juste, s.index); suivante.textContent = s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé'; }
       if (r.explication) retour.append(h('p', { class: 'ex-explication' }, h('strong', {}, 'Explication : '), melange(r.explication)));
       verifier.hidden = true; reessayer.hidden = true; suivante.hidden = false; suivante.focus();

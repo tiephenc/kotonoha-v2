@@ -51,7 +51,9 @@ export function preparerRevision({ derived, banque = [], maintenant, budgetSec =
   }
   const prochaines = Object.values(facets).filter((r) => scheduled(r) && r.due > jour).map((r) => r.due);
   const prochaine = prochaines.length ? Math.min(...prochaines) : null;
+  // manquées aujourd'hui au premier passage : elles reviendront en reprise dès demain
+  const demain = Object.values(facets).filter((r) => (r.state === 'M0' || r.state === 'M1') && r.history.at(-1)?.ev === 'echec-avant' && r.history.at(-1).day >= jour).length;
   const dues = p.due.length + p.deferred.length;
   const etat = file.length ? 'a-reviser' : dues > 0 ? 'indisponible' : 'vide';
-  return { etat, file, dues, reprises, reportees: p.deferred.length, sansContenu, minutes: Math.max(1, Math.ceil((file.length * SEC_PAR_REVISION) / 60)), prochaine, anomalies, rapport: sel?.rapport ?? null };
+  return { etat, file, dues, reprises, demain, reportees: p.deferred.length, sansContenu, minutes: Math.max(1, Math.ceil((file.length * SEC_PAR_REVISION) / 60)), prochaine, anomalies, rapport: sel?.rapport ?? null };
 }

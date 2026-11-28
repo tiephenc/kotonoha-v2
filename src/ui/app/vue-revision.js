@@ -14,9 +14,13 @@ import { chargerDonneesEcriture } from './donnees-ecriture.js';
 import { ankiDe } from './anki-etat.js';
 import { preparerSeanceAnki } from '../../core/anki.js';
 
-const phraseEcheance = (p) => (p === null
-  ? 'Aucune révision n’est prévue pour l’instant : elles apparaissent quand vous avez répondu à des exercices dont le contenu est vérifié.'
-  : `Prochaine révision : ${dateDuJour(p)}.`);
+/** @param {number|null} p prochaine échéance @param {number} [demain] questions manquées aujourd'hui (reprises dès demain) @param {boolean} [perso] étude personnelle */
+const phraseEcheance = (p, demain = 0, perso = false) => [
+  demain > 0 ? `${demain} question${demain > 1 ? 's' : ''} manquée${demain > 1 ? 's' : ''} aujourd’hui reviendr${demain > 1 ? 'ont' : 'a'} dès demain.` : null,
+  p !== null ? `Prochaine révision : ${dateDuJour(p)}.` : demain > 0 ? null
+    : perso ? 'Aucune révision n’est prévue pour l’instant : elles apparaissent quand vous avez répondu à des exercices (une question réussie revient quelques jours plus tard, une question manquée dès le lendemain).'
+      : 'Aucune révision n’est prévue pour l’instant : elles apparaissent quand vous avez répondu à des exercices dont le contenu est vérifié.',
+].filter(Boolean).join(' ');
 
 export function vueRevision(ctx) {
   const racine = h('div', { class: 'vue vue-revision' });
@@ -54,7 +58,7 @@ export function vueRevision(ctx) {
       return;
     }
     if (r.etat === 'vide') {
-      afficher(h('h2', {}, MESSAGE_VIDE), h('p', {}, phraseEcheance(r.prochaine)),
+      afficher(h('h2', {}, MESSAGE_VIDE), h('p', {}, phraseEcheance(r.prochaine, r.demain, perso())),
         h('p', { class: 'aide-courte' }, 'Une révision porte sur un élément déjà travaillé, au moment où il est utile de le revoir. Rien n’est imposé et rien ne s’accumule contre vous.'),
         h('p', {}, lien(hashPour('parcours'), 'Retour au parcours', 'btn btn-secondaire')));
       return;

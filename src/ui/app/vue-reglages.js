@@ -59,7 +59,7 @@ export function vueReglages(ctx) {
       const titre = h('h3', { id: 'reg-apercu-titre', tabindex: '-1' }, 'Confirmer la restauration');
       apercu.replaceChildren(titre,
         h('p', {}, `${fmt(plan.add.length)} opérations à ajouter, ${fmt(plan.identical)} déjà présentes, ${fmt(plan.objs.length)} textes à ajouter, ${fmt(plan.objsRefused.length)} textes effacés non réintroduits.`),
-        plan.corpus ? h('p', { id: 'reg-apercu-anki' }, plan.versionsAnki ? `Fiches Anki : ${fmt(plan.versionsAnki)} import${plan.versionsAnki > 1 ? 's' : ''} à ajouter (${fmt(plan.cartesAnki)} cartes).` : 'Fiches Anki : déjà toutes présentes sur cet appareil.') : null,
+        plan.corpus ? h('p', { id: 'reg-apercu-anki' }, plan.versionsAnki ? `Fiches Anki : ${fmt(plan.versionsAnki)} import${plan.versionsAnki > 1 ? 's' : ''} à ajouter (${fmt(plan.cartesAnki)} cartes).` : 'Fiches Anki : déjà toutes présentes sur cet appareil.') : '', // rien d’affiché sans fiches Anki (un « null » s’écrirait en texte)
         h('p', {}, 'Rien ne sera retiré. Une copie vérifiée de l’état actuel est faite avant : si elle échoue, la restauration n’a pas lieu.'),
         h('div', { class: 'barre-actions' },
           bouton('Ajouter ces données', 'btn-principal', async () => {
@@ -75,7 +75,7 @@ export function vueReglages(ctx) {
                 ankiDe(ctx).invalider();
               }
               ferme(btnRestaurer);
-              if (r.ok) { sauvegarde.textContent = `Restauration faite${NB}: ${fmt(r.added.length)} opérations ajoutées${anki ? `, ${fmt(anki.cartes)} cartes Anki ajoutées` : ''}.`; ctx.notifier('Restauration terminée.', 'succes'); } else ctx.signaler(r.message);
+              if (r.ok) { sauvegarde.textContent = `Restauration faite${NB}: ${fmt(r.added.length)} opérations ajoutées (dont l’enregistrement de la restauration elle-même)${anki ? `, ${fmt(anki.cartes)} cartes Anki ajoutées` : ''}.`; ctx.notifier('Restauration terminée.', 'succes'); } else ctx.signaler(r.message);
             } catch (e) { ctx.signaler(`La restauration a échoué${NB}: ${e.message}. Rien n’a été ajouté.`); }
           }),
           bouton('Annuler', 'btn-secondaire', async () => { ferme(btnRestaurer); sauvegarde.textContent = 'Restauration annulée. Rien n’a été modifié.'; })));
