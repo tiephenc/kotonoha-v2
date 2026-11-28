@@ -56,7 +56,7 @@ export function vueAccueil(ctx) {
     h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
       h('ul', {}, h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
         h('li', {}, 'Les révisions hors étude personnelle : elles n’ont rien à proposer tant qu’aucun exercice vérifié n’est disponible.'),
-        h('li', {}, 'Les examens blancs.'),
+        h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
         h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.'))));
   return { titre: 'Accueil', element: racine, maj: rendre };
 }
@@ -74,7 +74,10 @@ export function vueParcours(ctx, r = {}) {
   racine.append(h('h1', { tabindex: '-1' }, `Parcours ${niv}`), onglets,
     h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
     h('p', {}, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.')),
-    resume, liste);
+    resume, liste,
+    h('section', { class: 'carte', 'aria-labelledby': 'parc-examen' }, h('h2', { id: 'parc-examen' }, 'S’entraîner comme à l’examen'),
+      h('p', {}, `Un examen tiré de tout le parcours ${niv}, en quatre parties, avec corrigé expliqué et résultat indicatif.`),
+      h('p', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-secondaire'))));
   const rendre = () => {
     const prefs = ctx.prefs(), toutes = groupes.flatMap((g) => g.lecons);
     resume.replaceChildren();

@@ -8,12 +8,21 @@ export const NB_EXERCICES = 5;
 export const ETIQUETTE_PERSONNEL = 'Niveau estimé, non certifié';
 export const MESSAGE_INDISPONIBLE = 'Exercices indisponibles pour l’instant : aucun contenu de ce niveau n’a de niveau vérifié par deux repères indépendants.';
 
+/**
+ * Support d'une question de compréhension : le texte ou le dialogue sans lequel elle n'a pas de sens hors de la leçon
+ * (révision, test de module, examen). `cle` : identifiant du support, commun à ses questions. Données du catalogue, inchangées.
+ */
+function supportDe(type, cle, b) {
+  return Object.freeze(type === 'lecture' ? { cle, type, title: b.title ?? '', paras: b.paras ?? [] } : { cle, type, title: b.title ?? '', lines: b.lines ?? [] });
+}
+
 /** Items d'entraînement d'une leçon du catalogue : quiz, questions de lecture et d'écoute. Statut : celui de la leçon. */
 export function poolDeLecon(l) {
   const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero };
   const pool = l.quiz.map((q) => ({ ...base, id: q.loc, source: 'quiz', question: q.question, options: q.options, reponse: q.reponse, explication: q.explication }));
   for (const [cle, bloc] of [['lecture', l.lecture], ['ecoute', l.ecoute]]) {
-    (bloc?.qs ?? []).forEach((q, i) => pool.push({ ...base, id: `${bloc.loc}#q${i}`, source: cle, question: q.q, options: q.o, reponse: q.a, explication: q.w }));
+    const support = bloc ? supportDe(cle, bloc.loc, bloc) : null;
+    (bloc?.qs ?? []).forEach((q, i) => pool.push({ ...base, id: `${bloc.loc}#q${i}`, source: cle, question: q.q, options: q.o, reponse: q.a, explication: q.w, support }));
   }
   return pool;
 }
@@ -29,8 +38,9 @@ export function poolOrdonner(l) {
 /** Questions des unités de méthode : textes d'entraînement (unité de lecture) et écoutes d'entraînement. Aucune question n'est inventée. */
 export function poolSpecial(l) {
   const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero }, c = l.champs ?? {}, pool = [];
-  (c.texts ?? []).forEach((t, i) => (t.qs ?? []).forEach((q, j) => pool.push({ ...base, id: `${l.loc}#t${i}q${j}`, source: 'lecture', question: q.q, options: q.o, reponse: q.a, explication: q.w })));
-  (c.items ?? []).forEach((it, i) => pool.push({ ...base, id: `${l.loc}#i${i}`, source: c.kind === 'pratique' ? (it.sk || 'pratique') : 'ecoute', question: it.q, options: it.o, reponse: it.a, explication: it.w }));
+  (c.texts ?? []).forEach((t, i) => { const support = supportDe('lecture', `${l.loc}#t${i}`, t); (t.qs ?? []).forEach((q, j) => pool.push({ ...base, id: `${l.loc}#t${i}q${j}`, source: 'lecture', question: q.q, options: q.o, reponse: q.a, explication: q.w, support })); });
+  (c.items ?? []).forEach((it, i) => pool.push({ ...base, id: `${l.loc}#i${i}`, source: c.kind === 'pratique' ? (it.sk || 'pratique') : 'ecoute', question: it.q, options: it.o, reponse: it.a, explication: it.w,
+    ...(c.kind === 'ecoute' ? { support: supportDe('ecoute', `${l.loc}#i${i}`, { title: it.type, lines: it.lines }) } : {}) }));
   return pool;
 }
 

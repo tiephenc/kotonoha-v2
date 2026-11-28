@@ -4,8 +4,10 @@
 // Si une source manque, ses éléments restent « extrait sans contrôle de contenu ». « Validé par un humain » n'existe pas.
 import { tableValidation, SANS_CONTROLE } from '../../core/catalogue.js';
 
-/** Lots contrôlés servis avec le catalogue (liste fermée : un lot non listé n'est pas lu). */
-export const LOTS_CONTROLES = Object.freeze(['N4-L1', 'N3-L1']);
+/** Lots contrôlés servis avec le catalogue (liste fermée : un lot non listé n'est pas lu).
+ * N3-L2, N3-L3 et N2-L1 : servis depuis le 20/11/2026 (0 erreur ; leurs incertains portent sur l'étiquette JLPT, qui n'est plus
+ * un critère bloquant sur décision de l'utilisateur ; les deux défauts pédagogiques relevés sont corrigés par C-0106 et C-0107). */
+export const LOTS_CONTROLES = Object.freeze(['N4-L1', 'N3-L1', 'N3-L2', 'N3-L3', 'N2-L1']);
 /** Rapports AC-0 par niveau, lus pour les éléments hors lot contrôlé. */
 export const RAPPORTS_AC0 = Object.freeze(['N4', 'N3', 'N2']);
 
