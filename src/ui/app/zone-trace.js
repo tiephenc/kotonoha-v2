@@ -181,7 +181,7 @@ export function creerZoneTrace({ id, chemins, disposition = null, etiquette = 'Z
 /** Phrase de retour d'une correction. @param {ReturnType<typeof corriger>} r */
 export function messageCorrection(r) {
   if (r.abandon) return 'Pas de souci : voici le modèle, avec l’ordre des traits. Ce signe reviendra dans les révisions.';
-  if (r.reussi) return `Tracé reconnu, bien joué. Score : ${r.score} sur 100 [Hyp : seuils provisoires].`;
+  if (r.reussi) return `Tracé reconnu, bien joué. Score : ${r.score} sur 100.`;
   return `Tracé à revoir. ${r.diagnostics.map((d) => d.message).join(' ')} Le modèle est affiché, trait par trait.`;
 }
 

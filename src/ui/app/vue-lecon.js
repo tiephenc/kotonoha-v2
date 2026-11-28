@@ -33,9 +33,10 @@ function etiquetteBrute(v) {
 export const MENTION_REDACTION_V2 = 'rédigé pour KOTONOHA 2.0, contrôles automatiques de forme, sans relecture humaine';
 export function etiquetteValidation(ctx, loc) {
   // Contenu produit pour la V2 (parcours N5) : ni extrait de la V1, ni couvert par les surcouches de contrôle de la V1.
-  if (String(loc).startsWith('v2:')) return h('span', { class: 'validation', dataset: { validation: 'redaction-v2' } }, MENTION_REDACTION_V2);
-  const v = ctx.validation.de(loc);
+  // Une correction éventuelle prime : la mention « corrigé » et « à recontrôler » restent visibles.
   const ids = ctx.cat?.corrections?.de(loc);
+  if (String(loc).startsWith('v2:') && !ids) return h('span', { class: 'validation', dataset: { validation: 'redaction-v2' } }, MENTION_REDACTION_V2);
+  const v = ctx.validation.de(loc);
   if (!ids) return etiquetteBrute(v);
   const couvert = typeof v !== 'string' && ids.every((i) => v.apresCorrection?.includes(i));
   return h('span', { class: 'validation-corrige' },
@@ -204,7 +205,7 @@ export function vueLecon(ctx, { numero }) {
   function maj() {
     const e = etatLecon(l, prefs());
     bar.maj(e.faites, Math.max(e.total, 1));
-    etat.textContent = e.etat === 'terminee' ? 'Leçon terminée.' : e.etat === 'en-cours' ? 'Leçon en cours.' : 'Leçon non commencée.';
+    etat.textContent = e.etat === 'terminee' ? (leconMarquee(prefs(), l.numero) && e.faites < e.total ? 'Leçon terminée (marquée comme étudiée dans son ensemble).' : 'Leçon terminée.') : e.etat === 'en-cours' ? 'Leçon en cours.' : 'Leçon non commencée.';
     btnLecon.textContent = leconMarquee(prefs(), l.numero) ? 'Retirer la marque « leçon étudiée »' : 'Marquer toute la leçon comme étudiée';
     sw.regler(lirePref(ctx.journal, 'affichage.furigana', true));
     for (const f of majs) f();

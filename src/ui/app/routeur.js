@@ -54,7 +54,8 @@ export const hashEcriture = (groupe) => (groupe ? `#/kana/ecrire/${groupe}` : '#
 export function hashPour(vue, numero) {
   switch (vue) {
     case 'accueil': return '#/';
-    case 'parcours': return numero && numero !== NIVEAU_PREM1 ? `#/parcours/${numero}` : '#/parcours';
+    // un niveau nommé est toujours explicite : « #/parcours » seul ouvre le niveau en cours de l'apprenant
+    case 'parcours': return numero ? `#/parcours/${numero}` : '#/parcours';
     case 'reglages': return '#/reglages';
     case 'examen': if (!NIVEAUX_OUVERTS.includes(numero)) throw new RangeError(`niveau d’examen inconnu : ${numero}`); return `#/examen/${numero}`;
     case 'kana': return numero ? `#/kana/${numero}` : '#/kana';

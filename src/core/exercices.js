@@ -4,6 +4,9 @@
 // aucun item V1 n'est servi aujourd'hui. Ce module n'offre aucun moyen de contourner ce plafond.
 import { selectionner } from './selection-evaluation.js';
 
+/** Point final d'une phrase citée : aucun après une ponctuation (japonaise ou française) qui termine déjà le texte. */
+export const pointFinal = (texte) => (/[。、！？!?.…」』）)]$/.test(String(texte ?? '').trim()) ? '' : '.');
+
 export const NB_EXERCICES = 5;
 export const ETIQUETTE_PERSONNEL = 'Niveau estimé, non certifié';
 export const MESSAGE_INDISPONIBLE = 'Exercices indisponibles pour l’instant : aucun contenu de ce niveau n’a de niveau vérifié par deux repères indépendants.';

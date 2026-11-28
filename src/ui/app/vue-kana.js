@@ -60,7 +60,7 @@ export function vueKana(ctx, r) {
       d.groupes.forEach((g, i) => { if (!parEtape.has(g.etape)) parEtape.set(g.etape, []); parEtape.get(g.etape).push([g, etats[i]]); });
       corps.replaceChildren(
         etiquette(),
-        h('p', { class: 'chapeau' }, 'Hiragana puis katakana, groupe par groupe : on découvre quelques signes, puis on s’exerce à les reconnaître. Un groupe est terminé à 90 % de réussite [Hyp : seuil provisoire].'),
+        h('p', { class: 'chapeau' }, 'Hiragana puis katakana, groupe par groupe : on découvre quelques signes, puis on s’exerce à les reconnaître. Un groupe est terminé à 90 % de réussite.'),
         h('section', { class: 'carte', 'aria-labelledby': 'kana-prog-titre' }, h('h2', { id: 'kana-prog-titre' }, 'Votre progression'), barre('kana-prog', 'Groupes terminés', faits, d.groupes.length, 'Groupes terminés').element),
         ...[...parEtape].map(([etape, gs]) => {
           const id = `kana-et-${etape}`;
@@ -107,7 +107,7 @@ export function vueKana(ctx, r) {
           const pct = Math.round((100 * res.justes) / res.total);
           const seuil = Math.round(SEUIL_GROUPE * 100);
           aff([t, h('p', { class: 'ex-score', id: 'kana-score' }, `Vous avez répondu juste à ${res.justes} question${res.justes > 1 ? 's' : ''} sur ${res.total} (${pct} %).`),
-            h('p', { id: 'kana-verdict', role: 'status' }, reussi ? `Groupe terminé : le seuil de ${seuil} % est atteint [Hyp : seuil provisoire].` : `Groupe pas encore terminé : il faut ${seuil} % de réussite [Hyp : seuil provisoire]. Refaites une série.`),
+            h('p', { id: 'kana-verdict', role: 'status' }, reussi ? `Groupe terminé : le seuil de ${seuil} % est atteint.` : `Groupe pas encore terminé : il faut ${seuil} % de réussite. Refaites une série.`),
             h('ul', {}, ...res.detail.map((x, k) => h('li', {}, `Question ${k + 1} : ${x.juste ? 'juste' : 'à revoir'}`))),
             h('div', { class: 'barre-actions' }, bouton('Refaire une série', 'btn-secondaire', async () => demarrer()), lien(hashPour('kana'), 'Retour à la liste des groupes', 'btn btn-secondaire'),
               reussi && suivant ? lien(hashPour('kana', suivant.id), `Groupe suivant (${suivant.numero})`, 'btn btn-principal') : null)]);
