@@ -1,6 +1,6 @@
 {
  "registre": "docs/developpement/REGISTRE-CORRECTIONS-CONTENUS.md",
- "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026.",
+ "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026 ; C-0106 et C-0107 le 20/11/2026 (reprise pédagogique des lots N3-L2, N3-L3, N2-L1).",
  "corrections": [
   {
    "id": "C-0001",
@@ -1624,6 +1624,36 @@
    "autorisation": {
     "date": "2026-11-19",
     "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0106",
+   "loc": "v1:quiz:132#1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Structure 「〜か〜ないかのうちに」.",
+   "apres": "Structure 「〜か〜ないかのうちに」 : « à peine … que », la seconde action survient presque en même temps que la première (ici, la sonnerie n’a pas fini de retentir que les élèves sortent). Les deux verbes sont identiques, à la forme affirmative puis négative : 鳴{な}るか鳴{な}らないかのうちに. La suite décrit un fait, jamais une volonté.",
+   "justification": "AC-3 (lot N2-L1) : seule la forme était expliquée ; l’explication donne maintenant le sens et la contrainte d’emploi.",
+   "source": "connaissance du modèle, non sourcée ; relevé AC-3 (donnees/controles/AC-N2-L1.json)",
+   "autorisation": {
+    "date": "2026-11-20",
+    "citation": "« Reprends ces trois lots en conservant les contenus utiles et en examinant les éléments sous l’angle de leur qualité pédagogique […] Intègre les lots dès qu’ils sont pédagogiquement satisfaisants. »"
+   }
+  },
+  {
+   "id": "C-0107",
+   "loc": "v1:quiz:133#0",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Aboutissement d'un long processus → 「末に」.",
+   "apres": "Aboutissement d’un long processus → 「末{すえ}に」 (« après de longues … , finalement »). 「あげく（に）」 marque aussi l’issue d’un long processus, mais une issue fâcheuse ou lassante (話{はな}し合{あ}ったあげく、けんかになった) ; avec un résultat positif comme 「ようやく結論{けつろん}が出{で}た」, on emploie 「末に」. 「とたんに」 = juste au moment où ; 「最中{さいちゅう}に」 = en plein milieu de.",
+   "justification": "AC-3 (lot N2-L1) : l’opposition 末に / あげく n’était jamais expliquée ; elle l’est sans changer les options (あげく n’en fait pas partie, C-0062 et C-0063).",
+   "source": "connaissance du modèle, non sourcée ; relevé AC-3 (donnees/controles/AC-N2-L1.json)",
+   "autorisation": {
+    "date": "2026-11-20",
+    "citation": "« Reprends ces trois lots en conservant les contenus utiles et en examinant les éléments sous l’angle de leur qualité pédagogique […] Intègre les lots dès qu’ils sont pédagogiquement satisfaisants. »"
    }
   }
  ]

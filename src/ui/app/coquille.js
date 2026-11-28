@@ -18,6 +18,7 @@ import { vueAccueil, vueParcours } from './vue-parcours.js';
 import { vueLecon } from './vue-lecon.js';
 import { vueReglages } from './vue-reglages.js';
 import { vueRevision } from './vue-revision.js';
+import { vueExamen } from './vue-examen.js';
 import { vuePositionnement } from './vue-positionnement.js';
 import { vueCompte } from './vue-compte.js';
 import { vueFocus } from './vue-focus.js';
@@ -221,7 +222,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else if (r.vue === 'revision') v = vueRevision(ctx);
-    else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx, r) : vueLecon(ctx, r);
+    else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx, r) : r.vue === 'examen' ? vueExamen(ctx, r) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
     vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && besoinCatalogue(r.vue)));

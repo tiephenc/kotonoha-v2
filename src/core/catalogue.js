@@ -29,10 +29,10 @@ export const VOLUMES = Object.freeze({ unites: 210, grammaire: 628, exemples: 18
  * Suppléments produits pour KOTONOHA 2.0 (v2/tools/supplements/), dans l'ordre de chargement : même format que la V1,
  * empreinte et volumes propres, vérifiés à part. Le corpus V1 reste vérifié seul, avec ses propres volumes.
  */
-const VOLUMES_SUPPLEMENT = { unites: 12, grammaire: 36, exemples: 108, vocabulaire: 96, quiz: 60, lectures: 12, ecoutes: 12, ordonner: 108 };
+const VOLUMES_SUPPLEMENT = { unites: 15, grammaire: 36, exemples: 108, vocabulaire: 96, quiz: 60, lectures: 12, ecoutes: 12, ordonner: 108 };
 export const SUPPLEMENTS = Object.freeze({
-  N5: Object.freeze({ fichier: 'catalogue-n5/n5.json', sha256: 'c9d8b082fcf0c7563e7252b9f071c33934b93ffc4ecd6f619c5ac8a3fb68dd61', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 95 }) }),
-  N1: Object.freeze({ fichier: 'catalogue-n1/n1.json', sha256: '3a7a3c2b3ce59391fbdc76597847d24b10ed6e9d98378fc8ae2b861fe1032f37', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 72 }) }),
+  N5: Object.freeze({ fichier: 'catalogue-n5/n5.json', sha256: '3c85014d533f2222c3447a7012881c480980d5d78ea8137ac12322fc1e5c699e', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 95 }) }),
+  N1: Object.freeze({ fichier: 'catalogue-n1/n1.json', sha256: '2a6882e26449787a94b8b8c074b571fda25f49ec216ddc8d07edaaeac9b9ed8e', volumes: Object.freeze({ ...VOLUMES_SUPPLEMENT, kanji: 72 }) }),
 });
 export const ORIGINE_SUPPLEMENT = 'produit';
 export const STATUT_NIVEAU_SUPPLEMENT = 'estime-editorial-nouveau';
