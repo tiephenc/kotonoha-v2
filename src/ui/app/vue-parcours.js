@@ -29,7 +29,8 @@ export function niveauCourant(ctx, prefs) {
 
 export function vueAccueil(ctx) {
   const racine = h('div', { class: 'vue vue-accueil' });
-  const titre = h('h1', { tabindex: '-1' }, h('span', { lang: 'ja' }, '言の葉'), ' KOTONOHA');
+  const titre = h('h1', { tabindex: '-1' }, h('span', { lang: 'ja', class: 'tn-kanji' }, '言の葉'), ' ', h('span', { class: 'tn-latin' }, 'KOTONOHA'));
+  const date = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(ctx.maintenant()));
   const zoneJour = h('section', { class: 'carte carte-jour', 'aria-labelledby': 'acc-jour' });
   const zoneAcquis = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
   const zoneRappel = h('div', { id: 'acc-rappel-export' });
@@ -124,18 +125,20 @@ export function vueAccueil(ctx) {
   };
   rendre();
   const niv = niveauCourant(ctx, ctx.prefs()).n;
-  racine.append(titre,
-    h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
+  racine.append(h('header', { class: 'tete-noren' }, titre,
+      h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
+      h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
+      h('span', { class: 'tn-fente', 'aria-hidden': 'true' }), h('span', { class: 'tn-fente', 'aria-hidden': 'true' })),
     h('div', { class: 'accueil-grille' },
-      h('div', { class: 'accueil-principal' }, zoneJour, zoneRappel),
-      h('div', { class: 'accueil-cote' }, zoneAcquis,
+      h('div', { class: 'accueil-principal' }, zoneJour, zoneRappel,
         h('section', { class: 'carte', 'aria-labelledby': 'acc-outils' }, h('h2', { id: 'acc-outils' }, 'Autres activités'),
           h('ul', { class: 'liste-liens' },
-            h('li', {}, lien('#/kana', 'Les kana : lecture et écriture')),
+            h('li', {}, lien('#/kana', 'Les kana : lecture et écriture')),
             h('li', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`)),
             h('li', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
             h('li', {}, lien('#/focus', 'Séance chronométrée (Focus)')),
-            h('li', {}, lien('#/anki', 'Vos fiches Anki')))),
+            h('li', {}, lien('#/anki', 'Vos fiches Anki'))))),
+      h('div', { class: 'accueil-cote' }, zoneAcquis,
         h('details', { class: 'carte limites' }, h('summary', {}, 'Ce que cette version ne fait pas encore'),
           h('ul', {},
             h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
