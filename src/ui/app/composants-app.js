@@ -22,7 +22,8 @@ export function barre(id, titre, n, max, unite) {
   const el = h('div', { class: 'prog' }, h('div', { class: 'prog-entete' }, h('span', { id: `${id}-titre` }, titre), valeur),
     h('div', { class: 'prog-barre', id, 'aria-labelledby': `${id}-titre`, dataset: { texte: `${id}-texte` } }, h('span', { class: 'prog-rempli' })));
   const b = el.querySelector('.prog-barre');
-  const maj = (v, m) => window.KDS.progression(b, v, m, { unite });
+  // Texte visible : le seul compte (« 3 sur 15 ») ; le titre le précède déjà. Le texte lu (aria-valuetext) garde l’unité.
+  const maj = (v, m) => { const r = window.KDS.progression(b, v, m, { unite }); valeur.textContent = `${r} sur ${m}`; return r; };
   maj(n, max);
   return { element: el, maj };
 }

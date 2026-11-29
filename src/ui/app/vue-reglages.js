@@ -11,6 +11,7 @@ import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
 import { THEMES, THEME_DEFAUT } from './theme.js';
 import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/seance.js';
+import { sectionMigrationV1 } from './migration-v1-apercu.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -192,6 +193,7 @@ export function vueReglages(ctx) {
     h('section', { class: 'carte', 'aria-labelledby': 'reg-anki' }, h('h2', { id: 'reg-anki' }, 'Fiches Anki'),
       h('p', {}, 'Importer votre collection Anki avec sa progression (cartes maîtrisées, en cours, échéances, historique), puis la réviser ici. Les fiches importées font partie de la sauvegarde.'),
       h('p', {}, h('a', { class: 'lnk', href: '#/anki', id: 'reg-lien-anki' }, 'Importer et réviser mes fiches Anki'))),
+    sectionMigrationV1(ctx),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-eff' }, h('h2', { id: 'reg-eff' }, 'Effacement définitif'),
       h('p', {}, 'Effacer des textes pour de bon : ils sont masqués tout de suite et détruits après un délai de 72 heures, pendant lequel vous pouvez annuler.'),
       h('p', {}, h('a', { class: 'lnk', href: '#/effacement' }, 'Gérer les effacements'))),

@@ -6,9 +6,10 @@
      (infra/remote-firestore.js : Firestore ; infra/auth.js : identitytoolkit et securetoken). `frame-ancestors` n'existe pas en balise meta : seul un en-tête HTTP
      du serveur d'hébergement peut le poser (GitHub Pages n'en offre pas), voir LISEZMOI §11. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveau N4).">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5E331C" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B2640" media="(prefers-color-scheme: dark)">
+<meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveaux N5 à N1).">
 <title>KOTONOHA · préparation au JLPT</title>
 <script src="src/ui/app/theme-tot.js"></script>
 <link rel="stylesheet" href="polices/polices.css">
@@ -18,6 +19,7 @@
 <link rel="stylesheet" href="src/ui/focus.css">
 <link rel="stylesheet" href="src/ui/pause.css">
 <link rel="stylesheet" href="src/ui/app/app.css">
+<link rel="stylesheet" href="src/ui/app/monde.css">
 <script src="src/ui/composants.js" defer></script>
 <script src="src/ui/composants-2.js" defer></script>
 <script type="module" src="src/ui/app/amorce.js"></script>
@@ -26,15 +28,15 @@
 <a class="lien-evitement" href="#contenu">Aller au contenu</a>
 <header class="entete surface-teinte">
   <div class="entete-rangee">
-    <p class="marque"><span lang="ja">言の葉</span> KOTONOHA</p>
+    <p class="marque"><svg class="lanterne" viewBox="0 0 22 30" aria-hidden="true" focusable="false"><path class="l-trait" d="M11 0v2"/><rect class="l-cap" x="6.5" y="2" width="9" height="3" rx="1"/><path class="l-corps" d="M5.2 5.5Q11 3.6 16.8 5.5Q21.4 15 16.8 24.5Q11 26.4 5.2 24.5Q.6 15 5.2 5.5Z"/><path class="l-cotes" d="M3.4 10h15.2M2.4 15h17.2M3.4 20h15.2"/><rect class="l-cap" x="6.5" y="25" width="9" height="3" rx="1"/></svg><span lang="ja">言の葉</span> <span class="marque-latin">KOTONOHA</span></p>
     <nav aria-label="Navigation principale">
       <ul id="nav-principale" class="nav">
-        <li><a href="#/" data-vue="accueil">Accueil</a></li>
-        <li><a href="#/parcours" data-vue="parcours">Parcours</a></li>
-        <li><a href="#/kana" data-vue="kana">Kana</a></li>
-        <li><a href="#/revision" data-vue="revision">Révisions</a></li>
-        <li><a href="#/focus" data-vue="focus">Focus</a></li>
-        <li><a href="#/reglages" data-vue="reglages">Réglages</a></li>
+        <li><a href="#/" data-vue="accueil" data-k="今">Accueil</a></li>
+        <li><a href="#/parcours" data-vue="parcours" data-k="道">Parcours</a></li>
+        <li><a href="#/kana" data-vue="kana" data-k="仮">Kana</a></li>
+        <li><a href="#/revision" data-vue="revision" data-k="復">Révisions</a></li>
+        <li><a href="#/focus" data-vue="focus" data-k="灯">Focus</a></li>
+        <li><a href="#/reglages" data-vue="reglages" data-k="設">Réglages</a></li>
       </ul>
     </nav>
     <div class="sync-zone">
