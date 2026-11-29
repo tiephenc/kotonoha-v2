@@ -1,9 +1,15 @@
 // KOTONOHA 2.0 · vues Accueil et Parcours N4, N3, N2 (PX-01, PX-02 ; ET-01, ET-05). L'état de chaque leçon vient du journal.
 // N4, N3 et N2 viennent du corpus V1 (210 unités) ; N5 et N1 sont rédigés pour la V2 (12 leçons chacun). Le niveau reste une estimation (Q-12), jamais un classement JLPT.
 import { h } from './dom.js';
-import { barre, lien } from './composants-app.js';
+import { rappelExport, dernierExport } from '../../app/sauvegarde-auto.js';
+import { barre, lien, note } from './composants-app.js';
 import { etatLecon, groupesParModule, prochaineLecon, LIBELLES_ETAT } from '../../core/parcours.js';
 import { hashPour, NIVEAU_PREM1, NB_LECONS_PREM1, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
+import { etatRevision, suivi } from './revision-banque.js';
+import { dateDuJour } from '../../core/revision.js';
+import { leconVerifiee } from '../../core/suivi.js';
+import { ankiDe } from './anki-etat.js';
+import { preparerSeanceAnki } from '../../core/anki.js';
 
 const NB = ' ';
 const pastille = () => h('span', { class: 'prog-pastille', 'aria-hidden': 'true' });
@@ -22,50 +28,108 @@ export function niveauCourant(ctx, prefs) {
 export function vueAccueil(ctx) {
   const racine = h('div', { class: 'vue vue-accueil' });
   const titre = h('h1', { tabindex: '-1' }, h('span', { lang: 'ja' }, '言の葉'), ' KOTONOHA');
-  const zoneReprise = h('section', { class: 'carte', 'aria-labelledby': 'acc-reprise' });
-  const zoneBilan = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
+  const zoneJour = h('section', { class: 'carte carte-jour', 'aria-labelledby': 'acc-jour' });
+  const zoneAcquis = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
+  const zoneRappel = h('div', { id: 'acc-rappel-export' });
   const total = NIVEAUX_OUVERTS.reduce((s, n) => s + leconsDu(ctx, n).length, 0);
+  let actif = true, tour = 0;
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const rendre = () => {
-    const prefs = ctx.prefs();
+    const prefs = ctx.prefs(), num = ++tour;
     const cour = niveauCourant(ctx, prefs);
-    const lecons = cour.ls, suite = cour.suite;
-    const commence = NIVEAUX_OUVERTS.some((n) => leconsDu(ctx, n).some((l) => etatLecon(l, prefs).etat !== 'non-commencee'));
-    zoneReprise.replaceChildren(h('h2', { id: 'acc-reprise' }, commence ? 'Reprendre où vous en étiez' : 'Commencer'));
-    if (!lecons.length) zoneReprise.append(h('p', {}, 'Aucune leçon à afficher pour l’instant.'));
-    else if (!suite) zoneReprise.append(h('p', {}, `Vous avez terminé les ${total} leçons des niveaux N5 à N1.`), lien(hashPour('parcours'), 'Revoir le parcours', 'btn btn-secondaire'));
-    else zoneReprise.append(
-      h('p', {}, commence ? `Prochaine leçon du parcours (niveau estimé ${cour.n})${NB}:` : `Vous n’avez pas encore commencé. La première leçon vous attend${NB}:`),
+    const suite = cour.suite;
+    const sv = suivi(ctx);
+    // commencé : une section cochée ou un exercice répondu
+    const commence = Object.values(sv.parNiveau).some((q) => q.travaillees > 0) || NIVEAUX_OUVERTS.some((n) => leconsDu(ctx, n).some((l) => etatLecon(l, prefs).etat !== 'non-commencee'));
+    // ——— Aujourd'hui : révisions dues d'abord (consolider), puis la leçon suivante (apprendre) ———
+    const ligneRevision = h('li', { id: 'acc-jour-revision', class: 'jour-etape' }, h('h3', {}, 'Révisions'), h('p', { role: 'status', class: 'aide-courte' }, 'Calcul des révisions du jour…'));
+    const ligneAnki = h('li', { id: 'acc-jour-anki', class: 'jour-etape', hidden: true });
+    const ligneLecon = h('li', { id: 'acc-jour-lecon', class: 'jour-etape' });
+    if (!suite) ligneLecon.append(h('h3', {}, 'Parcours'), h('p', {}, `Vous avez terminé les ${total} leçons des niveaux N5 à N1.`), lien(hashPour('parcours'), 'Revoir le parcours', 'btn btn-secondaire'));
+    else ligneLecon.append(h('h3', {}, commence ? 'Leçon suivante' : 'Première leçon'),
       h('p', { class: 'reprise-titre' }, `Leçon ${etiquetteLecon(suite.numero)} · ${suite.titre}`),
+      commence
+        ? h('p', { class: 'aide-courte' }, `Niveau estimé ${cour.n}. Lisez les explications, puis faites la série d’exercices : elle vérifie ce que vous avez compris.`)
+        : h('p', { class: 'aide-courte' }, 'Vous n’avez pas encore commencé. Si vous ne lisez pas encore les kana, commencez par ', lien('#/kana', 'les kana'), '.'),
       lien(hashPour('lecon', suite.numero), commence ? `Reprendre la leçon ${etiquetteLecon(suite.numero)}` : `Commencer la leçon ${etiquetteLecon(suite.numero)}`, 'btn btn-principal'));
-    zoneBilan.replaceChildren(h('h2', { id: 'acc-bilan' }, 'Votre progression'));
+    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
+    etatRevision(ctx).then((r) => {
+      if (!actif || num !== tour) return;
+      if (r.etat === 'a-reviser') {
+        ligneRevision.replaceChildren(h('h3', {}, 'Révisions'),
+          h('p', {}, `${pluriel(r.file.length, 'question')} à revoir, environ ${r.minutes} min${r.reprises ? `, dont ${pluriel(r.reprises, 'manquée')} à reprendre` : ''}.`),
+          h('p', { class: 'aide-courte' }, 'À faire avant une nouvelle leçon : revoir au bon moment est ce qui fait tenir les acquis.'),
+          lien(hashPour('revision'), 'Réviser maintenant', 'btn btn-principal'));
+        ligneLecon.querySelector('.btn-principal')?.classList.replace('btn-principal', 'btn-secondaire');
+      } else {
+        const texte = r.prochaine != null ? `Rien à revoir aujourd’hui. Prochaine révision${NB}: ${dateDuJour(r.prochaine)}.`
+          : r.demain ? `Rien à revoir aujourd’hui ; ${pluriel(r.demain, 'question')} manquée${r.demain > 1 ? 's' : ''} ${r.demain > 1 ? 'reviendront' : 'reviendra'} demain.`
+            : 'Rien à revoir pour l’instant : les révisions apparaissent quand vous avez fait des exercices.';
+        ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, texte));
+      }
+    }, () => { if (actif && num === tour) ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, 'Les révisions du jour n’ont pas pu être calculées : ouvrez l’écran Révisions.')); });
+    (async () => {
+      try {
+        const A = ankiDe(ctx); if (await A.vide()) return;
+        const s = preparerSeanceAnki((await A.corpus()).items, ctx.maintenant());
+        if (!actif || num !== tour) return;
+        const aFaire = s.dues.length || s.nouvelles.length;
+        ligneAnki.replaceChildren(h('h3', {}, 'Fiches Anki'),
+          h('p', {}, aFaire ? `${s.dues.length} à revoir${s.nouvelles.length ? `, ${pluriel(s.nouvelles.length, 'nouvelle')}` : ''}.` : 'Rien à revoir aujourd’hui.'),
+          aFaire ? lien(hashPour('anki'), 'Revoir les fiches', 'btn btn-secondaire') : '');
+        ligneAnki.hidden = false;
+      } catch { /* encart facultatif */ }
+    })();
+    // Rappel d'export : sans synchronisation, un fichier téléchargé est la seule protection hors de ce navigateur.
+    const rappel = rappelExport({ operations: ctx.journal?.ops?.length ?? 0, dernier: dernierExport(), now: ctx.maintenant(), synchronise: !!ctx.remote });
+    zoneRappel.replaceChildren(...(rappel ? [note({ type: 'info', texte: rappel.jours == null
+      ? 'Votre travail est enregistré sur cet appareil seulement. Téléchargez une sauvegarde pour ne pas le perdre si les données du navigateur sont effacées.'
+      : `Votre dernière sauvegarde téléchargée date de ${rappel.jours} jours. Pensez à en faire une nouvelle.` }),
+      h('p', {}, lien(hashPour('reglages'), 'Faire une sauvegarde', 'btn btn-secondaire'))] : []));
+    // ——— Vos acquis : leçons étudiées, questions réussies (données réelles), compétences, questions à revoir ———
+    zoneAcquis.replaceChildren(h('h2', { id: 'acc-bilan' }, 'Vos acquis'));
     for (const n of NIVEAUX_OUVERTS) {
       const ls = leconsDu(ctx, n);
       if (!ls.length) continue;
       const faites = ls.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
-      zoneBilan.append(barre(`acc-prog-${n}`, `Leçons terminées, niveau ${n}`, faites, ls.length, `Niveau ${n}`).element,
-        h('p', { class: 'aide-courte' }, lien(hashPour('parcours', n), `Voir le parcours ${n}`)));
+      const q = sv.parNiveau[n] ?? { travaillees: 0, reussies: 0 };
+      zoneAcquis.append(h('div', { class: 'acquis-niveau' }, barre(`acc-prog-${n}`, `Leçons terminées, niveau ${n}`, faites, ls.length, `Niveau ${n}`).element,
+        h('p', { class: 'aide-courte' }, q.travaillees ? `Exercices${NB}: ${pluriel(q.reussies, 'question')} réussie${q.reussies > 1 ? 's' : ''} sur ${q.travaillees}. ` : '', lien(hashPour('parcours', n), `Voir le parcours ${n}`))));
     }
+    const comps = Object.entries(sv.parCompetence).filter(([, c]) => c.travaillees > 0);
+    if (comps.length) zoneAcquis.append(h('h3', {}, 'Par compétence'),
+      h('ul', { class: 'liste-competences' }, ...comps.map(([nom, c]) => h('li', {}, h('span', {}, nom), h('span', { class: 'aide-courte' }, `${c.reussies} réussie${c.reussies > 1 ? 's' : ''} sur ${c.travaillees}`)))));
+    zoneAcquis.append(h('p', { id: 'acc-erreurs' }, sv.erreurs.length
+      ? lien(hashPour('erreurs'), `Carnet d’erreurs${NB}: ${pluriel(sv.erreurs.length, 'question')} à revoir`)
+      : h('span', { class: 'aide-courte' }, 'Aucune question à revoir.')));
   };
   rendre();
+  const niv = niveauCourant(ctx, ctx.prefs()).n;
   racine.append(titre,
-    h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Cette version propose les niveaux N5 à N1${NB}: `, `${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute.`),
-    h('p', {}, h('span', { class: 'etiquette' }, 'Niveaux estimés N5 à N1')),
-    zoneReprise, zoneBilan,
-    h('p', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
-    h('p', {}, 'Vous débutez ? ', lien('#/kana', 'Les kana'), ', puis ', lien(hashPour('parcours', 'N5'), 'le parcours N5'), '.'),
-    h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
-      h('ul', {}, h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
-        h('li', {}, 'Les révisions hors étude personnelle : elles n’ont rien à proposer tant qu’aucun exercice vérifié n’est disponible.'),
-        h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
-        h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.'))));
-  return { titre: 'Accueil', element: racine, maj: rendre };
+    h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
+    h('div', { class: 'accueil-grille' },
+      h('div', { class: 'accueil-principal' }, zoneJour, zoneRappel),
+      h('div', { class: 'accueil-cote' }, zoneAcquis,
+        h('section', { class: 'carte', 'aria-labelledby': 'acc-outils' }, h('h2', { id: 'acc-outils' }, 'Autres activités'),
+          h('ul', { class: 'liste-liens' },
+            h('li', {}, lien('#/kana', 'Les kana : lecture et écriture')),
+            h('li', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`)),
+            h('li', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
+            h('li', {}, lien('#/focus', 'Séance chronométrée (Focus)')),
+            h('li', {}, lien('#/anki', 'Vos fiches Anki')))),
+        h('details', { class: 'carte limites' }, h('summary', {}, 'Ce que cette version ne fait pas encore'),
+          h('ul', {},
+            h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
+            h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
+            h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.'))))));
+  return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; } };
 }
 
 /** @param {any} ctx @param {{niveau?: string}} [r] */
 export function vueParcours(ctx, r = {}) {
-  // sans niveau dans l'adresse : le niveau que l'apprenant a commencé (accueil et parcours concordent), sinon N4 comme la V1
+  // sans niveau dans l'adresse : celui de la leçon que l'accueil recommande (niveau commencé, sinon premier niveau non terminé)
   const cour = NIVEAUX_OUVERTS.includes(r.niveau) ? null : niveauCourant(ctx, ctx.prefs());
-  const niv = NIVEAUX_OUVERTS.includes(r.niveau) ? r.niveau : cour?.commence ? cour.n : NIVEAU_PREM1;
+  const niv = NIVEAUX_OUVERTS.includes(r.niveau) ? r.niveau : cour?.n ?? NIVEAU_PREM1;
   const racine = h('div', { class: 'vue vue-parcours' });
   const groupes = groupesParModule(ctx.cat, ctx.modules, niv);
   const niveau = ctx.cat.niveaux[niv];
@@ -82,6 +146,9 @@ export function vueParcours(ctx, r = {}) {
       h('p', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-secondaire'))));
   const rendre = () => {
     const prefs = ctx.prefs(), toutes = groupes.flatMap((g) => g.lecons);
+    const sv = suivi(ctx);
+    // Vérification de fin de leçon (F-C04) : résultat réel des exercices de la leçon, distinct de la case « étudiée ».
+    const texteExercices = (l) => { const q = sv.parLecon.get(l.numero); if (!q?.travaillees) return ''; return leconVerifiee(q) ? ' · acquise d’après les exercices' : ` · exercices${NB}: ${q.reussies} réussie${q.reussies > 1 ? 's' : ''} sur ${q.travaillees}`; };
     resume.replaceChildren();
     liste.replaceChildren();
     if (!toutes.length) { liste.append(h('p', { class: 'vide' }, 'Aucune leçon à afficher pour l’instant. Rechargez la page ; si le problème continue, vos données ne sont pas touchées.')); return; }
@@ -96,8 +163,8 @@ export function vueParcours(ctx, r = {}) {
         h('ol', { class: 'prog-segments lecons' }, ...g.lecons.map((l) => {
           const e = etatLecon(l, prefs);
           return h('li', { dataset: { etat: e.etat }, class: 'lecon-ligne' }, pastille(e.etat),
-            h('a', { class: 'lnk', href: hashPour('lecon', l.numero) }, h('span', { class: 'nom-lecon' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`), h('span', { class: 'kds-masque' }, ` : ${texteEtat(l, e)}`)),
-            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, texteEtat(l, e)));
+            h('a', { class: 'lnk', href: hashPour('lecon', l.numero) }, h('span', { class: 'nom-lecon' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`), h('span', { class: 'kds-masque' }, ` : ${texteEtat(l, e)}${texteExercices(l)}`)),
+            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, `${texteEtat(l, e)}${texteExercices(l)}`));
         }))));
     }
   };

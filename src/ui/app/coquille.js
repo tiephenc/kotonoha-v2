@@ -26,7 +26,9 @@ import { vuePause } from './vue-pause.js';
 import { vueEffacement } from './vue-effacement.js';
 import { vueKana } from './vue-kana.js';
 import { vueAnki } from './vue-anki.js';
-import { sauvegardeComplete, telecharger, nomSauvegarde } from './sauvegarde.js';
+import { vueErreurs } from './vue-erreurs.js';
+import { exporterSauvegarde } from './sauvegarde.js';
+import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -133,7 +135,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   ctx.effacementChange = () => { majBanniereEffacement(); for (const f of ecouteursEff) f(); };
   majBanniereEffacement();
   const exporterTout = async () => {
-    try { const { text } = await sauvegardeComplete(ctx); telecharger(nomSauvegarde(), text); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
+    try { await exporterSauvegarde(ctx); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
   };
   let minuteur = 0, horsLigneVu = false;
   const cycle = async () => {
@@ -222,6 +224,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else if (r.vue === 'revision') v = vueRevision(ctx);
+    else if (r.vue === 'erreurs') v = vueErreurs(ctx);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx, r) : r.vue === 'examen' ? vueExamen(ctx, r) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
@@ -232,12 +235,18 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
   }
   window.addEventListener('hashchange', () => { rendre({ focus: true }); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
+  // Mode de saisie : le cadre de focus des titres n'apparaît qu'après une touche de navigation, jamais à la souris ou au doigt.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') html.dataset.clavier = '1'; }, true);
+  document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;
   if (besoinCatalogue()) await chargerCatalogueEtModules();
   if (remote) cycle();
+  // Points de restauration automatiques (un par jour au plus) : état lu par l'écran Réglages.
+  ctx.sauvegardeAuto = { etat: 'en-attente' };
+  planifierSauvegardeAuto(() => ctx.journal, ctx.maintenant, (r) => { ctx.sauvegardeAuto = r; window.dispatchEvent(new CustomEvent('kx:sauvegarde-auto')); });
   html.dataset.pret = '1';
   return { ctx, sync, journal, cycle };
 }

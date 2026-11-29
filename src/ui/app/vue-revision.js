@@ -7,10 +7,10 @@ import { preparerRevision, dateDuJour, MESSAGE_VIDE } from '../../core/revision.
 import { melangerItem } from '../../core/melange.js';
 import { jouerSerie } from './vue-exercices.js';
 import { graineSession } from './graine.js';
-import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon } from './routeur.js';
+import { hashPour, etiquetteLecon } from './routeur.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
-import { poolComplet, rattacherPerso } from '../../core/exercices.js';
 import { chargerDonneesEcriture } from './donnees-ecriture.js';
+import { questionsDuParcours } from './revision-banque.js';
 import { ankiDe } from './anki-etat.js';
 import { preparerSeanceAnki } from '../../core/anki.js';
 
@@ -44,7 +44,7 @@ export function vueRevision(ctx) {
   // Écriture des kana (facette S-ECR) : les items d'écriture rejoignent la banque dès que le journal contient une réponse d'écriture ; leurs données ne sont chargées qu'alors.
   let ecriture = [];
   const aDesReponsesEcriture = () => Object.keys(ctx.journal.view.learn ?? {}).some((k) => k.startsWith('kf:niv0:') && k.endsWith('#S-ECR'));
-  const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : [...(perso() ? ctx.cat.lecons().filter((x) => NIVEAUX_OUVERTS.includes(x.niveau)).flatMap((x) => poolComplet(x)).map(rattacherPerso) : []), ...ecriture]);
+  const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : [...(perso() ? questionsDuParcours(ctx) : []), ...ecriture]);
   function calculer() {
     try { return preparerRevision({ derived: ctx.journal.derived, banque: banque(), personnel: perso(), maintenant: ctx.maintenant() }); } catch (e) { return { etat: 'erreur', erreur: e }; }
   }
