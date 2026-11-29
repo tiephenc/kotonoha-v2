@@ -299,3 +299,6 @@ html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
 .option-lente input { width: 20px; height: 20px; accent-color: var(--color-action); }
 .dialogue .reecouter { min-height: 36px; font: var(--type-meta); vertical-align: middle; }
 .aide-voix > summary { cursor: pointer; font: var(--type-meta); display: inline-flex; align-items: center; min-height: 44px; }
+/* Liste déroulante native (Réglages, séance quotidienne) */
+.champ-select { font: var(--type-body); color: var(--color-text); background: var(--color-surface); border: var(--border-field) solid var(--color-field-border); border-radius: var(--radius-sm); min-height: 44px; padding: 0 var(--space-3); }
+.raison { margin: var(--space-1) 0 var(--space-2); }

@@ -9,6 +9,7 @@ import { poolLexique } from '../../core/lexique.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { NIVEAUX_OUVERTS } from './routeur.js';
 import { chargerDonneesEcriture } from './donnees-ecriture.js';
+import { reglagesSeance, budgetRevision } from '../../core/seance.js';
 
 export const etudePerso = (ctx) => lirePref(ctx.journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true;
 
@@ -32,10 +33,13 @@ export async function banqueRevision(ctx) {
   return [...(etudePerso(ctx) ? questionsDuParcours(ctx) : []), ...ecriture];
 }
 
-/** État des révisions du jour (même calcul que l'écran Révisions). */
+/** Réglages de la séance quotidienne (durée, charge, jours de repos). */
+export const reglagesDe = (ctx) => reglagesSeance((s, d) => lirePref(ctx.journal, s, d));
+
+/** État des révisions du jour (même calcul que l'écran Révisions, même budget). */
 export async function etatRevision(ctx) {
   const banque = await banqueRevision(ctx);
-  return preparerRevision({ derived: ctx.journal.derived, banque, personnel: etudePerso(ctx), maintenant: ctx.maintenant() });
+  return preparerRevision({ derived: ctx.journal.derived, banque, personnel: etudePerso(ctx), maintenant: ctx.maintenant(), ...budgetRevision(reglagesDe(ctx)) });
 }
 
 /** Suivi des acquis et des difficultés sur tout le parcours. */

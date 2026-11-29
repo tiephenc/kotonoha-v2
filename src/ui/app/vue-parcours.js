@@ -5,7 +5,9 @@ import { rappelExport, dernierExport } from '../../app/sauvegarde-auto.js';
 import { barre, lien, note } from './composants-app.js';
 import { etatLecon, groupesParModule, prochaineLecon, LIBELLES_ETAT } from '../../core/parcours.js';
 import { hashPour, NIVEAU_PREM1, NB_LECONS_PREM1, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
-import { etatRevision, suivi } from './revision-banque.js';
+import { etatRevision, suivi, reglagesDe } from './revision-banque.js';
+import { seanceDuJour, estRepos, JOURS } from '../../core/seance.js';
+import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
 import { ankiDe } from './anki-etat.js';
@@ -52,9 +54,26 @@ export function vueAccueil(ctx) {
         ? h('p', { class: 'aide-courte' }, `Niveau estimé ${cour.n}. Lisez les explications, puis faites la série d’exercices : elle vérifie ce que vous avez compris.`)
         : h('p', { class: 'aide-courte' }, 'Vous n’avez pas encore commencé. Si vous ne lisez pas encore les kana, commencez par ', lien('#/kana', 'les kana'), '.'),
       lien(hashPour('lecon', suite.numero), commence ? `Reprendre la leçon ${etiquetteLecon(suite.numero)}` : `Commencer la leçon ${etiquetteLecon(suite.numero)}`, 'btn btn-principal'));
-    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
+    // ——— Séance quotidienne : durée visée, charge, jours de repos (Réglages) ———
+    const reg = reglagesDe(ctx), jour = jourLocal(ctx.maintenant());
+    const duree = h('p', { id: 'acc-jour-duree', class: 'aide-courte' }, `Séance visée${NB}: ${reg.duree} min. `, lien('#/reglages', 'Régler la séance'));
+    if (estRepos(jour, reg.repos)) {
+      let suivant = jour + 1; while (estRepos(suivant, reg.repos) && suivant < jour + 7) suivant++;
+      zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'),
+        h('div', { id: 'acc-jour-repos' }, h('h3', {}, 'Jour de repos'),
+          h('p', {}, `Rien n’est prévu aujourd’hui. Les révisions attendent le prochain jour d’étude (${JOURS[new Date(suivant * 864e5).getUTCDay()]}), sans retard compté.`),
+          h('p', { class: 'aide-courte' }, 'Si vous en avez envie, vous pouvez tout de même ', lien(hashPour('revision'), 'réviser'), ' ou ', lien(suite ? hashPour('lecon', suite.numero) : hashPour('parcours'), 'ouvrir la leçon suivante'), '.')),
+        duree);
+      return;
+    }
+    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), duree, h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
     etatRevision(ctx).then((r) => {
       if (!actif || num !== tour) return;
+      const s = seanceDuJour({ reglages: reg, jour, revision: r, lecon: suite });
+      duree.replaceChildren(`Séance du jour${NB}: environ ${s.total} min sur les ${s.duree} visées. `, lien('#/reglages', 'Régler la séance'));
+      const blocLecon = s.blocs.find((b) => b.type === 'lecon');
+      if (blocLecon) ligneLecon.querySelector('h3')?.after(h('p', { class: 'aide-courte raison' }, `Environ ${blocLecon.minutes} min. ${blocLecon.raison}`));
+      if (s.sansNouveaute) { ligneLecon.querySelector('h3')?.after(note({ type: 'info', texte: s.sansNouveaute })); ligneLecon.querySelector('.btn-principal')?.classList.replace('btn-principal', 'btn-secondaire'); }
       if (r.etat === 'a-reviser') {
         ligneRevision.replaceChildren(h('h3', {}, 'Révisions'),
           h('p', {}, `${pluriel(r.file.length, 'question')} à revoir, environ ${r.minutes} min${r.reprises ? `, dont ${pluriel(r.reprises, 'manquée')} à reprendre` : ''}.`),

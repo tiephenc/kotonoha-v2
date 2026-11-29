@@ -10,7 +10,9 @@ import { graineSession } from './graine.js';
 import { hashPour, etiquetteLecon } from './routeur.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { chargerDonneesEcriture } from './donnees-ecriture.js';
-import { questionsDuParcours } from './revision-banque.js';
+import { questionsDuParcours, reglagesDe } from './revision-banque.js';
+import { budgetRevision, estRepos } from '../../core/seance.js';
+import { jourLocal } from '../../core/revision.js';
 import { ankiDe } from './anki-etat.js';
 import { preparerSeanceAnki } from '../../core/anki.js';
 
@@ -46,7 +48,7 @@ export function vueRevision(ctx) {
   const aDesReponsesEcriture = () => Object.keys(ctx.journal.view.learn ?? {}).some((k) => k.startsWith('kf:niv0:') && k.endsWith('#S-ECR'));
   const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : [...(perso() ? questionsDuParcours(ctx) : []), ...ecriture]);
   function calculer() {
-    try { return preparerRevision({ derived: ctx.journal.derived, banque: banque(), personnel: perso(), maintenant: ctx.maintenant() }); } catch (e) { return { etat: 'erreur', erreur: e }; }
+    try { return preparerRevision({ derived: ctx.journal.derived, banque: banque(), personnel: perso(), maintenant: ctx.maintenant(), ...budgetRevision(reglagesDe(ctx)) }); } catch (e) { return { etat: 'erreur', erreur: e }; }
   }
   function rendre() {
     zone.removeAttribute('aria-busy');
@@ -72,7 +74,9 @@ export function vueRevision(ctx) {
     }
     const bloque = !ctx.journal.canStartActivity();
     const relire = [...new Set(r.file.filter((f) => f.reprise && f.item.lecon).map((f) => f.item.lecon))].sort((a, b) => a - b);
+    const repos = estRepos(jourLocal(ctx.maintenant()), reglagesDe(ctx).repos);
     afficher(h('h2', {}, `Révisions, environ ${r.minutes} min`),
+      repos ? note({ type: 'info', texte: 'Aujourd’hui est un jour de repos : rien n’est attendu, et ces révisions vous attendront demain. Vous pouvez tout de même les faire.' }) : null,
       h('p', {}, `${r.file.length} élément${r.file.length > 1 ? 's' : ''} à revoir aujourd’hui${r.reprises ? `, dont ${r.reprises} manqué${r.reprises > 1 ? 's' : ''} au premier essai, à reprendre` : ''}${r.reportees ? `, le reste est reporté sur les jours suivants` : ''}.`),
       relire.length ? h('p', { class: 'aide-courte' }, 'Avant de reprendre les éléments manqués, vous pouvez relire : ', ...relire.flatMap((n, k) => [k ? ', ' : '', lien(hashPour('lecon', n), `leçon ${etiquetteLecon(n)}`)]), '.') : null,
       bloque ? note({ type: 'avertissement', texte: 'Des actions précédentes ne sont pas encore enregistrées. Exportez-les ou réessayez depuis le bandeau avant de commencer.' }) : null,
