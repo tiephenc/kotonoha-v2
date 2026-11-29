@@ -176,7 +176,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   let courante = null, premier = true;
   const nav = document.querySelectorAll('#nav-principale a');
   // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons des niveaux ouverts).
-  const besoinCatalogue = (vue = analyser(location.hash).vue) => !SANS_CATALOGUE.includes(vue) || vue === 'anki' || (vue === 'revision' && lirePref(journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true);
+  const besoinCatalogue = (vue = analyser(location.hash).vue) => !SANS_CATALOGUE.includes(vue) || vue === 'anki' || ((vue === 'revision' || vue === 'positionnement') && lirePref(journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true);
   async function chargerCatalogueEtModules() {
     cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
     try {
@@ -216,7 +216,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     if (r.vue === 'introuvable') v = introuvable();
     else if (r.vue === 'reglages') v = vueReglages(ctx);
     else if (r.vue === 'revision' && (!besoinCatalogue(r.vue) || cat.statut === 'pret')) v = vueRevision(ctx);
-    else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
+    else if (r.vue === 'positionnement' && (!besoinCatalogue(r.vue) || cat.statut === 'pret')) v = vuePositionnement(ctx);
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
     else if (r.vue === 'pause') v = vuePause(ctx);

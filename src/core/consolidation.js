@@ -90,6 +90,8 @@ function step(r, p, day, target, calib, op) {
   if (p.item) { touch(r.seen, p.item); r.lastItem = p.item; }
 
   if (!IN.has(r.state)) {                                      // hors consolidation : M0, M1
+    // échec d'un test de positionnement avant tout enseignement : simple constat, ni reprise ni carnet d'erreurs (l'élément sera enseigné)
+    if (!p.ok && p.ctx === 'evaluation') { log(r, { op, day, ev: 'echec-diag' }); return; }
     if (!p.ok) { log(r, { op, day, ev: 'echec-avant' }); return; } // réenseigné, pas révisé (02 §11.6)
     r.state = 'M2'; r.fsrs = initial(g); r.last = day; r.due = day + interval(r.fsrs.s, target); r.reps = 1;
     evidence(r, p, day);
