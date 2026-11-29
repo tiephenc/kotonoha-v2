@@ -10,6 +10,7 @@ import { poolComplet, poolSpecial } from '../../core/exercices.js';
 import { selectionnerExamen } from '../../core/selection-evaluation.js';
 import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices, NB_QUESTIONS_BILAN } from './vue-exercices.js';
+import { poolLexique } from '../../core/lexique.js';
 import { surVoix } from './voix.js';
 import { blocEcoute } from './support.js';
 import { lectureAvecDico } from './lecture-dico.js';
@@ -73,7 +74,8 @@ function pointsDeGrammaire(ctx, l) {
       h('ul', {}, ...g.exemples.map((e) => h('li', {}, jaFurigana(e.jp, 'p', { class: 'ex-jp' }), h('p', { class: 'ex-fr' }, brut(e.fr)), meta(ctx, e.loc))))) : null));
 }
 function sectionVocabulaire(ctx, l) {
-  return [h('ul', { class: 'vocab' }, ...l.vocabulaire.map((v) => h('li', {}, ja(v.mot), ' ', h('span', { class: 'lecture', lang: 'ja' }, brut(v.lecture)), ' ', h('span', { class: 'sens' }, brut(v.sens)), ' ', meta(ctx, v.loc))))];
+  return [h('ul', { class: 'vocab' }, ...l.vocabulaire.map((v) => h('li', {}, ja(v.mot), ' ', h('span', { class: 'lecture', lang: 'ja' }, brut(v.lecture)), ' ', h('span', { class: 'sens' }, brut(v.sens)), ' ', meta(ctx, v.loc)))),
+    ...exercicesLexique(ctx, l, 'vocabulaire', 'S’exercer sur le vocabulaire', 'Sens et lecture des mots')];
 }
 function sectionKanji(ctx, l) {
   return [h('ul', { class: 'kanjis' }, ...l.kanji.map((k) => h('li', { class: 'kanji' },
@@ -81,7 +83,14 @@ function sectionKanji(ctx, l) {
     h('dl', {}, h('dt', {}, 'Sens'), h('dd', {}, brut(k.sens)),
       h('dt', {}, 'Lecture on'), h('dd', { lang: 'ja' }, brut(k.on || '—')), h('dt', {}, 'Lecture kun'), h('dd', { lang: 'ja' }, brut(k.kun || '—')),
       h('dt', {}, 'Exemples'), h('dd', {}, jaFurigana(k.exemples))),
-    meta(ctx, k.loc))))];
+    meta(ctx, k.loc)))),
+    ...exercicesLexique(ctx, l, 'kanji', 'S’exercer sur les kanji', 'Sens des kanji')];
+}
+/** Rappel du vocabulaire ou des kanji de la leçon (core/lexique.js) : séries de 8, les éléments jamais travaillés d'abord. */
+function exercicesLexique(ctx, l, source, libelle, titre) {
+  const pool = poolLexique(l).filter((it) => it.source === source);
+  if (!pool.length) return [];
+  return [h('h3', {}, titre), sectionExercices(ctx, l, pool, { parSerie: 8, prefixe: `lex-${source}-${l.numero}`, libelle }).element];
 }
 function sectionLecture(ctx, l) {
   const t = l.lecture;
