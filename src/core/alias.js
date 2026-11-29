@@ -3,7 +3,9 @@
 // il n'est jamais supprimé. Ce module ne lit aucune donnée V1 : la lecture relève de MOD-20 (migration).
 
 /** Identifiant du catalogue : `kc:<type>:<clé>`, attribué à l'édition, jamais recyclé (08 §5.3). */
-export const isKc = (id) => typeof id === 'string' && /^kc:[a-z][a-z0-9-]{1,23}:[A-Za-z0-9._~-]{1,120}$/.test(id);
+// La partie identifiant admet « : », comme les sujets de facette (parseFacet) : les éléments du catalogue V1 s'écrivent
+// `v1:vocab:<unité>~<rang>` (core/lexique.js, core/correspondance-v1.js).
+export const isKc = (id) => typeof id === 'string' && /^kc:[a-z][a-z0-9-]{1,23}:[A-Za-z0-9._~:-]{1,120}$/.test(id);
 
 /**
  * Familles d'identifiants V1 connues (08 §5.2). `g<unité>-<i>` (avec tiret) et `g<hex>` (GUID codé
