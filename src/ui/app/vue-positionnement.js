@@ -15,7 +15,7 @@ export function vuePositionnement(ctx) {
   const zone = h('div', { class: 'positionnement', 'aria-live': 'polite' });
   const prep = preparerPositionnement(ctx.itemsPositionnement ? ctx.itemsPositionnement() : []);
   racine.append(h('h1', { tabindex: '-1' }, 'Faire le point sur mon niveau'), zone);
-  const actions = h('div', { class: 'barre-actions' }, lien(hashPour('lecon', 1), 'Commencer quand même au N4', 'btn btn-principal'), lien(hashPour('parcours'), 'Explorer le parcours N4', 'btn btn-secondaire'));
+  const actions = h('div', { class: 'barre-actions' }, lien(hashPour('lecon', 1), 'Commencer quand même au N4', 'btn btn-principal'), lien(hashPour('parcours', 'N4'), 'Explorer le parcours N4', 'btn btn-secondaire'));
   const intro = () => zone.replaceChildren(
     h('p', {}, MESSAGE_N4),
     prep.disponible
@@ -60,7 +60,7 @@ export function vuePositionnement(ctx) {
       zone.replaceChildren(titre, h('p', {}, 'Ce résultat est une première estimation, pas un niveau atteint : la confiance est faible tant que les preuves sont peu nombreuses.'),
         h('ul', { class: 'resultat-competences' }, ...t.resultat().map((c) => h('li', {}, h('strong', {}, c.libelle), ` : ${c.repondues} réponse${c.repondues > 1 ? 's' : ''}, ${c.justes} juste${c.justes > 1 ? 's' : ''}${c.nsp ? `, ${c.nsp} « Je ne sais pas »` : ''} · ${CONFIANCE[c.confiance]}`))),
         h('p', {}, h('strong', {}, 'Leçon proposée : '), 'leçon 1. Raison : c’est le début du parcours N4, et ce test n’a pas encore assez de preuves pour vous faire sauter une étape. Vous pouvez choisir une autre leçon dans le parcours.'),
-        h('div', { class: 'barre-actions' }, lien(hashPour('lecon', 1), 'Commencer la leçon 1', 'btn btn-principal'), lien(hashPour('parcours'), 'Choisir une autre leçon', 'btn btn-secondaire')));
+        h('div', { class: 'barre-actions' }, lien(hashPour('lecon', 1), 'Commencer la leçon 1', 'btn btn-principal'), lien(hashPour('parcours', 'N4'), 'Choisir une autre leçon', 'btn btn-secondaire')));
       titre.focus();
     };
     question();

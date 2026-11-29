@@ -25,7 +25,7 @@ export function etiquetteModule(m, modules) {
   return `${niv}-${m - modules.findIndex((x) => x[3] === niv) + 1}`;
 }
 
-/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'anki'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'examen'|'introuvable', numero?: number, niveau?: string, groupe?: string}} */
+/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'erreurs'|'anki'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'examen'|'introuvable', numero?: number, niveau?: string, groupe?: string}} */
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
@@ -39,7 +39,7 @@ export function analyser(hash) {
   // Écriture interactive des kana : `#/kana/ecrire` (liste) et `#/kana/ecrire/g01` (un groupe).
   if (p.length === 2 && p[0] === 'kana' && p[1] === 'ecrire') return { vue: 'kana', mode: 'ecrire' };
   if (p.length === 3 && p[0] === 'kana' && p[1] === 'ecrire' && /^g\d{2}$/.test(p[2])) return { vue: 'kana', mode: 'ecrire', groupe: p[2] };
-  if (p.length === 1 && (p[0] === 'revision' || p[0] === 'anki' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'pause' || p[0] === 'effacement')) return { vue: p[0] };
+  if (p.length === 1 && (p[0] === 'revision' || p[0] === 'erreurs' || p[0] === 'anki' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'pause' || p[0] === 'effacement')) return { vue: p[0] };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
     if (numero <= DERNIERE_UNITE) return { vue: 'lecon', numero };
@@ -60,6 +60,7 @@ export function hashPour(vue, numero) {
     case 'examen': if (!NIVEAUX_OUVERTS.includes(numero)) throw new RangeError(`niveau d’examen inconnu : ${numero}`); return `#/examen/${numero}`;
     case 'kana': return numero ? `#/kana/${numero}` : '#/kana';
     case 'revision': return '#/revision';
+    case 'erreurs': return '#/erreurs';
     case 'anki': return '#/anki';
     case 'positionnement': return '#/positionnement';
     case 'compte': return '#/compte';
@@ -72,7 +73,7 @@ export function hashPour(vue, numero) {
 }
 
 /** Entrée de navigation principale à marquer comme courante. */
-export const entreeCourante = (r) => (r.vue === 'lecon' || r.vue === 'examen' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue === 'positionnement' ? 'accueil' : r.vue === 'compte' || r.vue === 'effacement' ? 'reglages' : r.vue === 'pause' ? 'focus' : r.vue === 'anki' ? 'revision' : r.vue);
+export const entreeCourante = (r) => (r.vue === 'lecon' || r.vue === 'examen' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue === 'positionnement' ? 'accueil' : r.vue === 'compte' || r.vue === 'effacement' ? 'reglages' : r.vue === 'pause' ? 'focus' : r.vue === 'anki' || r.vue === 'erreurs' ? 'revision' : r.vue);
 /** Vues qui ne dépendent pas du catalogue des leçons : elles s'affichent même s'il charge ou échoue. */
 // `anki` : affichée sans attendre le catalogue, qui est chargé en arrière-plan pour les correspondances avec les leçons.
 export const SANS_CATALOGUE = Object.freeze(['anki', 'reglages', 'revision', 'positionnement', 'compte', 'focus', 'pause', 'effacement', 'kana', 'introuvable']);

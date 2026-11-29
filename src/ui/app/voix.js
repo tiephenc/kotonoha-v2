@@ -13,15 +13,20 @@ export function surVoix(f) {
   s.addEventListener('voiceschanged', f);
   return () => s.removeEventListener('voiceschanged', f);
 }
-/** Lit des phrases à la suite. @param {string[]} phrases @param {{fin?: () => void, erreur?: () => void}} o @returns {() => void} arrêt */
-export function lire(phrases, { fin = () => {}, erreur = () => {} } = {}) {
+export const VITESSE_LENTE = 0.7;
+/**
+ * Lit des phrases à la suite. `phrases` : textes, ou {texte, hauteur} (hauteur de voix par locuteur, 0,5 à 2).
+ * @param {(string|{texte: string, hauteur?: number})[]} phrases @param {{fin?: () => void, erreur?: () => void, vitesse?: number}} o @returns {() => void} arrêt
+ */
+export function lire(phrases, { fin = () => {}, erreur = () => {}, vitesse = 1 } = {}) {
   const s = synthese(), voix = voixJaponaise();
   if (!s || !voix) { erreur(); return () => {}; }
   s.cancel();
   let arrete = false;
   phrases.forEach((t, i) => {
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = 'ja-JP'; try { u.voice = voix; } catch { /* voix simulée : la langue suffit */ }
+    const p = typeof t === 'string' ? { texte: t } : t;
+    const u = new SpeechSynthesisUtterance(p.texte);
+    u.lang = 'ja-JP'; u.rate = vitesse; if (p.hauteur) u.pitch = p.hauteur; try { u.voice = voix; } catch { /* voix simulée : la langue suffit */ }
     if (i === phrases.length - 1) u.onend = () => { if (!arrete) fin(); };
     u.onerror = () => { if (!arrete) { arrete = true; erreur(); } };
     s.speak(u);

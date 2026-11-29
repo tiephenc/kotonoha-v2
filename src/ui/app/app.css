@@ -248,3 +248,46 @@ dialog.dlg h2 { margin: 0; }
 .gram-complement { margin-top: var(--space-5, 20px); }
 
 ul.barre-actions { list-style: none; padding-left: 0; }
+
+/* Points de restauration automatiques (Réglages) */
+.liste-points { list-style: none; padding: 0; margin: var(--space-2) 0 0; }
+.liste-points li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--color-border, rgba(0,0,0,.15)); }
+
+/* Accueil : « Aujourd'hui » à gauche, acquis et activités à droite sur grand écran ; une colonne sur mobile. */
+.accueil-grille { display: grid; gap: var(--space-5); align-items: start; }
+.accueil-principal, .accueil-cote { display: grid; gap: var(--space-5); min-width: 0; }
+.accueil-grille .carte { max-width: none; }
+@media (min-width: 960px) { .accueil-grille { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
+.jour-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.jour-etape { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-4) 0; border-top: var(--border-hair) solid var(--color-border); }
+.jour-etape:first-child { border-top: 0; padding-top: var(--space-2); }
+.jour-etape > h3 { margin: 0; font: var(--type-meta); text-transform: uppercase; letter-spacing: .06em; color: var(--color-text-2); }
+.jour-etape > p { margin: 0; }
+.acquis-niveau { display: grid; gap: var(--space-1); }
+.acquis-niveau > p { margin: 0; }
+.carte .liste-competences, .carte .liste-liens, .carte .liste-erreurs { list-style: none; padding: 0; margin: 0; }
+.liste-competences li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-top: var(--border-hair) solid var(--color-border); }
+.liste-erreurs > li { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--border-hair) solid var(--color-border); }
+.liste-erreurs > li > p { margin: 0; }
+.limites > summary { cursor: pointer; font-weight: 600; }
+.limites[open] > summary { margin-bottom: var(--space-2); }
+
+/* En-tête mobile : marque et état de l'appareil sur une ligne, navigation sur une seule ligne défilante en dessous. */
+@media (max-width: 720px) {
+  .entete-rangee { gap: 0 var(--space-3); padding-block: var(--space-1) 0; }
+  .marque { order: 1; }
+  .entete .sync-zone { order: 2; }
+  .entete nav { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .entete nav::-webkit-scrollbar { display: none; }
+  .nav { flex-wrap: nowrap; gap: 0; }
+  .nav a { padding: 0 var(--space-3); white-space: nowrap; }
+}
+
+/* Titre de page : le focus déplacé à chaque changement de vue (lecteurs d'écran) n'est encadré qu'au clavier. */
+html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Écoute : lecture lente et réécoute d'une réplique */
+.option-lente { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font: var(--type-meta); cursor: pointer; }
+.option-lente input { width: 20px; height: 20px; accent-color: var(--color-action); }
+.dialogue .reecouter { min-height: 36px; font: var(--type-meta); vertical-align: middle; }
+.aide-voix > summary { cursor: pointer; font: var(--type-meta); display: inline-flex; align-items: center; min-height: 44px; }

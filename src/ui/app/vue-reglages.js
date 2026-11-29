@@ -3,8 +3,9 @@
 import { h } from './dom.js';
 import { interrupteur, bouton, note } from './composants-app.js';
 import { reglerPref, lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
-import { verifyBackup, planRestore, applyRestore, BACKUP_MAX_BYTES } from '../../infra/backup.js';
-import { sauvegardeComplete, telecharger, nomSauvegarde } from './sauvegarde.js';
+import { verifyBackup, planRestore, applyRestore, serialize, BACKUP_MAX_BYTES } from '../../infra/backup.js';
+import { exporterSauvegarde } from './sauvegarde.js';
+import { pointsAuto, sauvegardeDuPoint, dernierExport } from '../../app/sauvegarde-auto.js';
 import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
@@ -35,24 +36,18 @@ export function vueReglages(ctx) {
   const btnSauver = bouton('Créer une sauvegarde', 'btn-principal', async () => {
     sauvegarde.textContent = '';
     try {
-      const { text, backup } = await sauvegardeComplete(ctx);
-      telecharger(nomSauvegarde(), text);
+      const { backup } = await exporterSauvegarde(ctx);
+      remplirPoints();
       sauvegarde.textContent = `Sauvegarde vérifiée et téléchargée${NB}: ${fmt(backup.parts.ops.count)} opérations, ${fmt(backup.parts.objs.count)} textes${backup.parts.corpus ? `, ${fmt(backup.parts.corpus.cartes)} cartes Anki` : ''}.`;
       ctx.notifier('Sauvegarde téléchargée.', 'succes');
     } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}. Rien n’a été modifié.`); }
   });
-  const btnRestaurer = bouton('Restaurer depuis un fichier…', 'btn-secondaire', async () => { fichier.click(); });
-  fichier.addEventListener('change', async () => {
-    const f = fichier.files[0]; fichier.value = ''; if (!f) return;
-    sauvegarde.textContent = '';
-    if (f.size > BACKUP_MAX_BYTES) { ctx.signaler(`Sauvegarde refusée${NB}: fichier de plus de ${BACKUP_MAX_BYTES / 1e6} Mo, non lu. Rien n’a été modifié.`); return; } // taille contrôlée AVANT la lecture
-    try {
-      const v = await verifyBackup(await f.text());
-      if (!v.ok) { ctx.signaler(`Sauvegarde refusée${NB}: ${v.errors.join(' ; ')}. Rien n’a été modifié.`); return; }
-      plan = await planRestore(j, v.backup);
+  // Aperçu puis confirmation explicite : commun au fichier choisi et aux points de restauration automatiques.
+  const proposer = async (donnees, retour) => {
+      plan = await planRestore(j, donnees);
       if (!plan.ok) { ctx.signaler(plan.message); plan = null; return; }
       // Fiches Anki de la sauvegarde : versions absentes de cet appareil, ajoutées sans rien retirer.
-      const corpus = v.backup.corpus || null;
+      const corpus = donnees.corpus || null;
       const locales = corpus ? new Set((await (await ankiDe(ctx).store()).versions()).map((x) => x.id)) : new Set();
       const versionsNeuves = corpus ? corpus.versions.filter((x) => !locales.has(x.id)) : [];
       plan.corpus = corpus; plan.cartesAnki = versionsNeuves.reduce((n, x) => n + (x.compte?.cartes || 0), 0); plan.versionsAnki = versionsNeuves.length;
@@ -74,15 +69,54 @@ export function vueReglages(ctx) {
                 await st.ajouterJournal({ id: newId('ku', 'imp', Date.now()), t: Date.now(), action: 'restauration', versions: anki.versions, cartes: anki.cartes, revisions: anki.revisions });
                 ankiDe(ctx).invalider();
               }
-              ferme(btnRestaurer);
+              ferme(retour);
               if (r.ok) { sauvegarde.textContent = `Restauration faite${NB}: ${fmt(r.added.length)} opérations ajoutées (dont l’enregistrement de la restauration elle-même)${anki ? `, ${fmt(anki.cartes)} cartes Anki ajoutées` : ''}.`; ctx.notifier('Restauration terminée.', 'succes'); } else ctx.signaler(r.message);
             } catch (e) { ctx.signaler(`La restauration a échoué${NB}: ${e.message}. Rien n’a été ajouté.`); }
           }),
-          bouton('Annuler', 'btn-secondaire', async () => { ferme(btnRestaurer); sauvegarde.textContent = 'Restauration annulée. Rien n’a été modifié.'; })));
+          bouton('Annuler', 'btn-secondaire', async () => { ferme(retour); sauvegarde.textContent = 'Restauration annulée. Rien n’a été modifié.'; })));
       apercu.hidden = false; titre.focus();
+  };
+  const btnRestaurer = bouton('Restaurer depuis un fichier…', 'btn-secondaire', async () => { fichier.click(); });
+  fichier.addEventListener('change', async () => {
+    const f = fichier.files[0]; fichier.value = ''; if (!f) return;
+    sauvegarde.textContent = '';
+    if (f.size > BACKUP_MAX_BYTES) { ctx.signaler(`Sauvegarde refusée${NB}: fichier de plus de ${BACKUP_MAX_BYTES / 1e6} Mo, non lu. Rien n’a été modifié.`); return; } // taille contrôlée AVANT la lecture
+    try {
+      const v = await verifyBackup(await f.text());
+      if (!v.ok) { ctx.signaler(`Sauvegarde refusée${NB}: ${v.errors.join(' ; ')}. Rien n’a été modifié.`); return; }
+      await proposer(v.backup, btnRestaurer);
     } catch (e) { ctx.signaler(`Fichier illisible${NB}: ${e.message}. Rien n’a été modifié.`); }
   });
   apercu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !apercu.hidden) { ferme(btnRestaurer); sauvegarde.textContent = 'Restauration annulée. Rien n’a été modifié.'; } });
+
+  // ——— Points de restauration automatiques (un par jour, conservés 7 jours, 4 semaines, 12 mois) ———
+  const quand = (t) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeStyle: 'short' }).format(t);
+  const zonePoints = h('div', { id: 'reg-points' });
+  const zoneExport = h('p', { id: 'reg-dernier-export', class: 'aide-courte' });
+  const remplirPoints = async () => {
+    const d = dernierExport();
+    zoneExport.textContent = d ? `Dernière sauvegarde téléchargée sur cet appareil${NB}: ${quand(d)}.` : 'Aucune sauvegarde n’a encore été téléchargée sur cet appareil.';
+    let points = [];
+    try { points = await pointsAuto(j); } catch { /* base indisponible : la liste reste vide */ }
+    const etat = ctx.sauvegardeAuto?.etat;
+    const alerte = etat === 'chaine-invalide' || etat === 'echec'
+      ? note({ type: 'avertissement', texte: 'La dernière copie automatique n’a pas pu être vérifiée. Téléchargez une sauvegarde pour garder vos données en lieu sûr.' }) : null;
+    if (!points.length) { zonePoints.replaceChildren(alerte ?? '', h('p', { class: 'aide-courte' }, 'Pas encore de point de restauration : le premier est créé automatiquement dès que vous avez étudié.')); return; }
+    zonePoints.replaceChildren(alerte ?? '', h('ul', { class: 'liste-points' }, ...points.slice(0, 12).map((p) => {
+      const b = bouton('Restaurer', 'btn-secondaire', async () => {
+        sauvegarde.textContent = '';
+        try {
+          const v = await verifyBackup(serialize(await sauvegardeDuPoint(j, p.index)));
+          if (!v.ok) { ctx.signaler(`Point de restauration illisible${NB}: ${v.errors.join(' ; ')}. Rien n’a été modifié.`); return; }
+          await proposer(v.backup, b);
+        } catch (e) { ctx.signaler(`Point de restauration illisible${NB}: ${e.message}. Rien n’a été modifié.`); }
+      });
+      b.setAttribute('aria-label', `Restaurer le point du ${quand(p.at)}`);
+      return h('li', {}, h('span', {}, `${quand(p.at)} · ${fmt(p.operations)} opérations`), b);
+    })));
+  };
+  remplirPoints();
+  window.addEventListener('kx:sauvegarde-auto', remplirPoints);
 
   const majVoix = () => {
     const v = voixJaponaise();
@@ -110,7 +144,11 @@ export function vueReglages(ctx) {
       h('p', {}, h('a', { class: 'lnk', href: '#/effacement' }, 'Gérer les effacements'))),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-don' }, h('h2', { id: 'reg-don' }, 'Sauvegarde et restauration'),
       h('p', {}, 'La sauvegarde est un fichier que vous gardez : progression, réglages et fiches Anki importées. La restauration ajoute les données d’un fichier à celles de cet appareil, sans rien retirer.'),
-      h('div', { class: 'barre-actions' }, btnSauver, btnRestaurer, fichier), sauvegarde, apercu));
-  const fin = surVoix(majVoix);
+      h('div', { class: 'barre-actions' }, btnSauver, btnRestaurer, fichier), zoneExport, sauvegarde,
+      h('h3', { id: 'reg-points-titre' }, 'Points de restauration automatiques'),
+      h('p', { class: 'aide-courte' }, 'Chaque jour d’étude, une copie vérifiée est gardée sur cet appareil. Restaurer un point ajoute ce qui manque, sans rien retirer. Ces copies ne remplacent pas un fichier téléchargé : elles disparaissent si les données du site sont effacées.'),
+      zonePoints, apercu));
+  const finVoix = surVoix(majVoix);
+  const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); };
   return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majVoix(); }, fin };
 }
