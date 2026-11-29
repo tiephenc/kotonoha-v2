@@ -7,7 +7,7 @@ import { bouton, note, ligne, lien } from './composants-app.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { preparer, creerSession, MESSAGE_INDISPONIBLE, ETIQUETTE_PERSONNEL, pointFinal } from '../../core/exercices.js';
 export { pointFinal };
-import { enregistrerReponse } from '../../app/reponses.js';
+import { enregistrerReponse, sujetReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
 import { reponseTrace } from './zone-trace.js';
@@ -135,10 +135,14 @@ function resumeParLecon(r, items, lecons) {
  * @param {any} ctx @param {any} lecon @param {any[]} pool
  * @param {{n?: number, lecons?: {numero: number, nom: string, lien: string}[]}} [o] `lecons` : test de module (bilan), résumé regroupé par leçon
  */
-export function sectionExercices(ctx, lecon, pool, { n, lecons = null } = {}) {
+/**
+ * `parSerie` : chaque série prend ce nombre d'items, ceux jamais travaillés d'abord (rappel du vocabulaire et des kanji : toute la
+ * liste finit par passer, une série après l'autre) ; sans lui, la série est fixe pour la leçon.
+ */
+export function sectionExercices(ctx, lecon, pool, { n, lecons = null, parSerie = 0, prefixe = `ex-${lecon.numero}`, libelle = 'Commencer la série' } = {}) {
   const zone = h('div', { class: 'exercices' });
   const personnel = lirePref(ctx.journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true;
-  const prep = preparer(pool, { graine: lecon.numero, personnel, ...(n ? { n } : {}) });
+  const prep = preparer(pool, { graine: lecon.numero, personnel, ...(parSerie ? { n: pool.length } : n ? { n } : {}) });
   if (!prep.disponible) {
     zone.append(note({ type: 'info', texte: MESSAGE_INDISPONIBLE }),
       personnel ? null : h('p', {}, 'Vous pouvez activer l’étude personnelle dans ', lien('#/reglages', 'les réglages'), '.'),
@@ -150,8 +154,10 @@ export function sectionExercices(ctx, lecon, pool, { n, lecons = null } = {}) {
   const demarrer = () => {
     // Options et segments mélangés par la graine de session et le numéro de série : jamais la clé toujours au même rang.
     const graine = `${graineSession()}|${serie++}`;
-    jouerSerie(ctx, zone, prep.items.map((it) => melangerItem(it, graine)), {
-      prefixe: `ex-${lecon.numero}`,
+    const learn = ctx.journal.view.learn ?? {};
+    const choisis = parSerie ? [...prep.items.filter((it) => !learn[sujetReponse(it)]), ...prep.items.filter((it) => learn[sujetReponse(it)])].slice(0, parSerie) : prep.items;
+    jouerSerie(ctx, zone, choisis.map((it) => melangerItem(it, graine)), {
+      prefixe,
       supportOuvert: !!lecons, // test de module : les textes ne sont pas sur la page
       resume: (r, _partiel, aff) => {
         const t = h('h4', { tabindex: '-1', class: 'ex-titre' }, 'Résumé de la série');
@@ -163,7 +169,8 @@ export function sectionExercices(ctx, lecon, pool, { n, lecons = null } = {}) {
       },
     });
   };
-  zone.append(h('p', {}, `Une série de ${prep.items.length} questions, sans note. Chaque réponse est expliquée.${personnel ? ' Étude personnelle : niveau estimé, non certifié.' : ''}`),
-    h('div', { class: 'barre-actions' }, bouton('Commencer la série', 'btn-principal', async () => demarrer())));
+  const taille = parSerie ? Math.min(parSerie, prep.items.length) : prep.items.length;
+  zone.append(h('p', {}, `Une série de ${taille} questions, sans note. Chaque réponse est expliquée.${parSerie ? ' Les questions encore jamais travaillées passent en premier ; chaque réussite entre ensuite dans vos révisions.' : ''}${personnel ? ' Étude personnelle : niveau estimé, non certifié.' : ''}`),
+    h('div', { class: 'barre-actions' }, bouton(libelle, 'btn-principal', async () => demarrer())));
   return { element: zone, indisponible: false };
 }

@@ -52,7 +52,8 @@ export const poolComplet = (l) => [...poolDeLecon(l), ...poolOrdonner(l), ...poo
 
 /** @returns {{items: any[], rapport: any, disponible: boolean, motif: string|null}} */
 /** Rattache un item V1 à une facette de compréhension propre (un item, un élément) : ses réponses alimentent la répétition espacée. Marque `perso`. */
-export const rattacherPerso = (it) => ({ ...it, perso: true, element: it.id.replace(/#/g, '~'), facette: 'G-COMP' });
+// Un item qui déclare déjà sa facette (rappel du vocabulaire et des kanji, core/lexique.js) la garde ; les autres reçoivent la leur.
+export const rattacherPerso = (it) => ({ ...it, perso: true, element: it.element ?? it.id.replace(/#/g, '~'), facette: it.facette ?? 'G-COMP' });
 
 /** @param {{n?: number, graine?: any, personnel?: boolean}} o `personnel` : étude personnelle activée par l'apprenant (mode `personnel`, sans plafond ; les contenus estimés y sont étiquetés). */
 export function preparer(pool, { n = NB_EXERCICES, graine = 0, personnel = false } = {}) {

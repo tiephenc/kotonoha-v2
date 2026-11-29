@@ -5,16 +5,17 @@ import { consolidate } from '../../core/consolidation.js';
 import { jourLocal } from '../../core/revision.js';
 import { suiviApprentissage } from '../../core/suivi.js';
 import { poolComplet, rattacherPerso } from '../../core/exercices.js';
+import { poolLexique } from '../../core/lexique.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { NIVEAUX_OUVERTS } from './routeur.js';
 import { chargerDonneesEcriture } from './donnees-ecriture.js';
 
 export const etudePerso = (ctx) => lirePref(ctx.journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true;
 
-/** Toutes les questions du parcours (N5 à N1), rattachées à leur élément ; calculé une fois par catalogue. */
+/** Toutes les questions du parcours (N5 à N1), rappel du vocabulaire et des kanji compris, rattachées à leur élément ; calculé une fois par catalogue. */
 export function questionsDuParcours(ctx) {
   if (ctx._questions?.cat === ctx.cat) return ctx._questions.items;
-  const items = ctx.cat.lecons().filter((x) => NIVEAUX_OUVERTS.includes(x.niveau)).flatMap((x) => poolComplet(x)).map(rattacherPerso);
+  const items = ctx.cat.lecons().filter((x) => NIVEAUX_OUVERTS.includes(x.niveau)).flatMap((x) => [...poolComplet(x), ...poolLexique(x)]).map(rattacherPerso);
   ctx._questions = { cat: ctx.cat, items };
   return items;
 }
