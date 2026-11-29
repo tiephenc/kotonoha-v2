@@ -102,6 +102,14 @@ a.btn { text-decoration: none; justify-self: start; }
 .kanji dd { margin: 0; min-width: 0; }
 .kanji dt { font-weight: 700; color: var(--color-text-2); }
 .lecture-texte { max-width: var(--measure-ja); }
+/* Lecture avec dictionnaire : mot reconnu = bouton souligné discret, fiche sous le paragraphe */
+.lecture-texte button.mot { all: unset; cursor: pointer; text-decoration: underline dotted var(--color-text-3); text-underline-offset: .3em; border-radius: var(--radius-sm); }
+.lecture-texte button.mot:hover { background: var(--color-surface-2); }
+.lecture-texte button.mot[aria-expanded="true"] { background: var(--color-surface-2); text-decoration-color: var(--color-action); }
+.lecture-texte button.mot:focus-visible { outline: var(--border-focus) solid var(--color-focus); outline-offset: 2px; }
+.fiche-mot { max-width: var(--measure-ja); border-left: 3px solid var(--color-action); background: var(--color-surface-2); padding: var(--space-3) var(--space-4); margin: var(--space-2) 0 var(--space-4); }
+.fiche-mot ul { margin: var(--space-2) 0; padding-left: 1.2em; }
+.fiche-mot-titre { font: var(--type-body-ja); margin: 0; }
 .transcription summary { cursor: pointer; min-height: 24px; color: var(--color-link); text-decoration: underline; }
 .dialogue { list-style: none; padding: 0; display: grid; gap: var(--space-2); margin-top: var(--space-3) !important; }
 .locuteur { font: var(--type-meta); color: var(--color-text-2); }

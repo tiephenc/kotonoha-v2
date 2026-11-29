@@ -28,6 +28,7 @@ import { vueKana } from './vue-kana.js';
 import { vueAnki } from './vue-anki.js';
 import { vueErreurs } from './vue-erreurs.js';
 import { exporterSauvegarde } from './sauvegarde.js';
+import { appliquerTheme, THEME_DEFAUT } from './theme.js';
 import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 
 const NB = ' ';
@@ -89,6 +90,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   const appliquerPrefs = () => {
     html.dataset.furigana = lirePref(journal, 'affichage.furigana', true) ? 'visible' : 'masque';
     if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
+    appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
   };
   appliquerPrefs();
 
