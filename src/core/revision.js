@@ -26,10 +26,10 @@ export const dateDuJour = (jour) => new Date(jour * 864e5).toLocaleDateString('f
  * @returns {{etat: 'vide'|'a-reviser'|'indisponible', file: {subject: string, facette: string, item: any, reprise?: boolean}[], dues: number, reprises: number, reportees: number,
  *   sansContenu: number, minutes: number, prochaine: number|null, anomalies: string[], rapport: any}}
  */
-export function preparerRevision({ derived, banque = [], maintenant, budgetSec = BUDGET_SEC, graine = 0, personnel = false }) {
+export function preparerRevision({ derived, banque = [], maintenant, budgetSec = BUDGET_SEC, share = 0.4, graine = 0, personnel = false }) {
   const jour = jourLocal(maintenant);
   const { facets, anomalies } = consolidate(derived, { dayOf: jourLocal });
-  const p = plan(facets, jour, { budgetSec });
+  const p = plan(facets, jour, { budgetSec, share, secPerReview: SEC_PAR_REVISION });
   // Q-12 : seuls les items admis par la sélection en entraînement peuvent être servis.
   const sel = banque.length ? selectionner(banque, { mode: personnel ? 'personnel' : 'entrainement', n: banque.length, graine }) : null;
   const admis = sel ? sel.items : [];
@@ -55,5 +55,6 @@ export function preparerRevision({ derived, banque = [], maintenant, budgetSec =
   const demain = Object.values(facets).filter((r) => (r.state === 'M0' || r.state === 'M1') && r.history.at(-1)?.ev === 'echec-avant' && r.history.at(-1).day >= jour).length;
   const dues = p.due.length + p.deferred.length;
   const etat = file.length ? 'a-reviser' : dues > 0 ? 'indisponible' : 'vide';
-  return { etat, file, dues, reprises, demain, reportees: p.deferred.length, sansContenu, minutes: Math.max(1, Math.ceil((file.length * SEC_PAR_REVISION) / 60)), prochaine, anomalies, rapport: sel?.rapport ?? null };
+  // charge élevée : les échéances des 7 prochains jours dépassent ce que la part réservée aux révisions permet de servir
+  return { etat, file, dues, reprises, demain, chargeElevee: !p.introduceNew, reportees: p.deferred.length, sansContenu, minutes: Math.max(1, Math.ceil((file.length * SEC_PAR_REVISION) / 60)), prochaine, anomalies, rapport: sel?.rapport ?? null };
 }

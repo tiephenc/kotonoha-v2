@@ -10,6 +10,7 @@ import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
 import { THEMES, THEME_DEFAUT } from './theme.js';
+import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/seance.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -41,6 +42,41 @@ export function vueReglages(ctx) {
   majTheme();
   const choixTheme = h('fieldset', { class: 'chk-groupe', id: 'reg-theme' }, h('legend', {}, 'Thème'),
     ...radiosTheme.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_THEME[r.value]))));
+  // Séance quotidienne : durée visée, part des révisions, jours de repos (core/seance.js), enregistrés dans le journal.
+  const lireSeance = () => reglagesSeance((s, d) => lirePref(j, s, d));
+  const ecrire = async (sujet, v, texte, restaurer) => { try { const r = await reglerPref(j, sujet, v); ctx.confirmer(r, texte); } catch (e) { ctx.echec(e); restaurer(); } };
+  const selDuree = h('select', { id: 'reg-duree', class: 'champ-select' }, ...DUREES.map((d) => h('option', { value: String(d) }, `${d} minutes`)));
+  selDuree.addEventListener('change', () => ecrire('seance.duree', Number(selDuree.value), `Séance visée : ${selDuree.value} minutes.`, majSeance));
+  const radiosCharge = Object.entries(CHARGES).map(([k]) => {
+    const input = h('input', { type: 'radio', name: 'reg-charge', id: `reg-charge-${k}`, value: k, class: 'chk-input' });
+    input.addEventListener('change', () => { if (input.checked) ecrire('seance.charge', k, `Charge ${k === 'legere' ? 'légère' : k} enregistrée.`, majSeance); });
+    return input;
+  });
+  const casesRepos = JOURS.map((nom, k) => {
+    const input = h('input', { type: 'checkbox', id: `reg-repos-${k}`, value: String(k), class: 'chk-input' });
+    input.addEventListener('change', () => {
+      const jours = casesRepos.filter((c) => c.checked).map((c) => Number(c.value));
+      if (jours.length === 7) { input.checked = false; ctx.notifier('Au moins un jour d’étude doit rester dans la semaine.', 'info'); return; }
+      ecrire('seance.repos', codeRepos(jours), jours.length ? `Jours de repos : ${jours.map((x) => JOURS[x]).join(', ')}.` : 'Aucun jour de repos.', majSeance);
+    });
+    return input;
+  });
+  const majSeance = () => {
+    const r = lireSeance();
+    selDuree.value = String(r.duree);
+    for (const x of radiosCharge) x.checked = x.value === r.charge;
+    for (const c of casesRepos) c.checked = r.repos.includes(Number(c.value));
+  };
+  majSeance();
+  const ordreJours = [1, 2, 3, 4, 5, 6, 0]; // la semaine commence le lundi
+  const sectionSeance = h('section', { class: 'carte', 'aria-labelledby': 'reg-seance' }, h('h2', { id: 'reg-seance' }, 'Séance quotidienne'),
+    h('p', { class: 'aide-courte' }, 'L’accueil compose la séance du jour dans cette durée : révisions d’abord, puis la leçon suivante s’il reste du temps. Ce qui ne tient pas dans la séance est reporté, sans retard compté.'),
+    h('p', {}, h('label', { for: 'reg-duree' }, 'Durée visée par jour '), selDuree),
+    h('fieldset', { class: 'chk-groupe', id: 'reg-charge' }, h('legend', {}, 'Part des révisions'),
+      ...radiosCharge.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, CHARGES[r.value].libelle)))),
+    h('fieldset', { class: 'chk-groupe', id: 'reg-repos' }, h('legend', {}, 'Jours de repos'),
+      h('p', { class: 'aide-courte' }, 'Un jour de repos, rien n’est proposé : les révisions attendent le jour d’étude suivant.'),
+      ...ordreJours.map((k) => h('label', { class: 'chk chk-case', for: casesRepos[k].id }, casesRepos[k], h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, JOURS[k][0].toUpperCase() + JOURS[k].slice(1))))));
   const etatVoix = h('p', { class: 'aide-courte', id: 'reg-voix-etat', role: 'status' });
   const sauvegarde = h('p', { id: 'reg-sauv-etat', role: 'status', class: 'aide-courte' });
   const apercu = h('div', { class: 'carte apercu-restauration', hidden: true, role: 'group', 'aria-labelledby': 'reg-apercu-titre' });
@@ -149,6 +185,7 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
       choixTheme),
+    sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de KOTONOHA V1, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels, ne sont jamais notés ni utilisés en examen blanc, et leur niveau n’est pas certifié.`), swPerso.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
@@ -166,5 +203,5 @@ export function vueReglages(ctx) {
       zonePoints, apercu));
   const finVoix = surVoix(majVoix);
   const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
 }
