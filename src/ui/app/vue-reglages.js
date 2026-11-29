@@ -9,6 +9,7 @@ import { pointsAuto, sauvegardeDuPoint, dernierExport } from '../../app/sauvegar
 import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
+import { THEMES, THEME_DEFAUT } from './theme.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -26,6 +27,20 @@ export function vueReglages(ctx) {
   const swVoix = bascule('reg-voix', 'Synthèse vocale', 'voix.active', true, ['Synthèse vocale activée.', 'Synthèse vocale désactivée.']);
   const swPerso = bascule('reg-etude-perso', 'Étude personnelle', 'etude.personnel', ETUDE_PERSO_DEFAUT, ['Étude personnelle activée.', 'Étude personnelle désactivée.']);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
+  // Thème : trois choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
+  const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil' };
+  const radiosTheme = THEMES.map((v) => {
+    const input = h('input', { type: 'radio', name: 'reg-theme', id: `reg-theme-${v}`, value: v, class: 'chk-input' });
+    input.addEventListener('change', async () => {
+      if (!input.checked) return;
+      try { const r = await reglerPref(j, 'affichage.theme', v); ctx.confirmer(r, v === 'nuit' ? 'Thème nuit appliqué.' : v === 'jour' ? 'Thème jour appliqué.' : 'Le thème suit maintenant votre appareil.'); } catch (e) { ctx.echec(e); majTheme(); }
+    });
+    return input;
+  });
+  const majTheme = () => { const p = lirePref(j, 'affichage.theme', THEME_DEFAUT); for (const r of radiosTheme) r.checked = r.value === p; };
+  majTheme();
+  const choixTheme = h('fieldset', { class: 'chk-groupe', id: 'reg-theme' }, h('legend', {}, 'Thème'),
+    ...radiosTheme.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_THEME[r.value]))));
   const etatVoix = h('p', { class: 'aide-courte', id: 'reg-voix-etat', role: 'status' });
   const sauvegarde = h('p', { id: 'reg-sauv-etat', role: 'status', class: 'aide-courte' });
   const apercu = h('div', { class: 'carte apercu-restauration', hidden: true, role: 'group', 'aria-labelledby': 'reg-apercu-titre' });
@@ -132,7 +147,8 @@ export function vueReglages(ctx) {
       h('p', {}, h('a', { class: 'lnk', href: '#/compte' }, 'Compte et second appareil'))),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-aff' }, h('h2', { id: 'reg-aff' }, 'Affichage'),
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
-      h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element),
+      h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
+      choixTheme),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de KOTONOHA V1, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels, ne sont jamais notés ni utilisés en examen blanc, et leur niveau n’est pas certifié.`), swPerso.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
@@ -150,5 +166,5 @@ export function vueReglages(ctx) {
       zonePoints, apercu));
   const finVoix = surVoix(majVoix);
   const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majVoix(); }, fin };
 }

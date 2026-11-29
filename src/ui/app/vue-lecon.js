@@ -12,6 +12,7 @@ import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices, NB_QUESTIONS_BILAN } from './vue-exercices.js';
 import { surVoix } from './voix.js';
 import { blocEcoute } from './support.js';
+import { lectureAvecDico } from './lecture-dico.js';
 import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 import { blocAnkiLecon } from './anki-lecon.js';
 
@@ -84,7 +85,7 @@ function sectionKanji(ctx, l) {
 }
 function sectionLecture(ctx, l) {
   const t = l.lecture;
-  return [h('p', { class: 'sous-rubrique' }, jaFurigana(t.title)), meta(ctx, t.loc), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' }))];
+  return [h('p', { class: 'sous-rubrique' }, jaFurigana(t.title)), meta(ctx, t.loc), lectureAvecDico(ctx, t.paras, `lec-${l.numero}`)];
 }
 function sectionEcoute(ctx, l) { const b = blocEcoute(ctx, l.ecoute, 'ecoute', meta(ctx, l.ecoute.loc)); return { maj: b.maj, noeuds: b.noeuds }; }
 /** Tous les items du niveau de la leçon (examen blanc) : sert seulement à rapporter, par `selectionner`, pourquoi aucun examen n'est proposé. */
@@ -105,7 +106,7 @@ function sectionsMethode(ctx, l) {
     sec('quiz', 'Test de module', sectionExercices(ctx, l, ctx.itemsExercices ? ctx.itemsExercices(l) : unites.flatMap((u) => poolComplet(u)), { n: NB_QUESTIONS_BILAN, lecons }).element);
   } else if (c.kind === 'lecture') {
     sec('textes', 'Textes d’entraînement', ...conseils(), ...(c.texts ?? []).map((t, i) => h('article', { class: 'texte-entrainement', 'aria-labelledby': `txt-${i}` },
-      h('h3', { id: `txt-${i}` }, jaFurigana(t.title)), h('p', { class: 'aide-courte' }, jaFurigana(t.type), ` · environ ${t.min} min`), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' })))));
+      h('h3', { id: `txt-${i}` }, jaFurigana(t.title)), h('p', { class: 'aide-courte' }, jaFurigana(t.type), ` · environ ${t.min} min`), lectureAvecDico(ctx, t.paras, `txt-${i}`))));
     exercices(poolSpecial(l));
   } else if (c.kind === 'ecoute') {
     const blocs = (c.items ?? []).map((it, i) => { const b = blocEcoute(ctx, { title: it.type, lines: it.lines }, `ec-${i}`); majs.push(b.maj); return h('article', { class: 'texte-entrainement' }, ...b.noeuds); });
