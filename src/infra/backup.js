@@ -83,8 +83,10 @@ async function verifyParsed(b) {
   for (const o of b.ops) { const e = validate(o); if (e.length) { errors.push(`opération ${o?.op} : ${e[0]}`); break; } }
   for (const o of b.objs) if (!(await objectValid(o))) { errors.push(`objet ${o?.id} : empreinte incorrecte`); break; }
   if (!errors.length && h.rules === RULES) {
-    const d = derive(b.ops);
-    if (d.view.n !== b.parts.derived?.n || (await viewHash(d.view)) !== b.parts.derived?.stateHash) errors.push('dérivation à blanc différente');
+    // L'état dérivé ne dépend du schéma que par sa mention dans la vue (`view.s`) : une sauvegarde d'un schéma antérieur (mêmes
+    // règles) est comparée avec la mention de SON schéma ; elle reste vérifiée à blanc et n'est jamais refusée pour ce seul motif.
+    const d = derive(b.ops), vue = Number.isInteger(h.schema) && h.schema < SCHEMA ? { ...d.view, s: h.schema } : d.view;
+    if (d.view.n !== b.parts.derived?.n || (await viewHash(vue)) !== b.parts.derived?.stateHash) errors.push('dérivation à blanc différente');
   } else if (!errors.length) notes.push(`sauvegarde faite sous les règles ${h.rules} : état dérivé recalculé selon les règles ${RULES}, sans comparaison`);
   return errors.length ? { ok: false, errors, code: 'altere' } : { ok: true, errors, notes, backup: b };
 }

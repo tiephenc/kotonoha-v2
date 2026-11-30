@@ -1,0 +1,217 @@
+/* KOTONOHA 2 · espace Fiches : un tableau de paquets en planchettes, la fiche de washi au centre de la séance, quatre boutons de note.
+   Couleurs des compteurs comme dans Anki (nouvelles en bleu indigo, apprentissage en garance, à revoir en mousse), toujours
+   accompagnées de leur libellé. Aucun style en ligne (politique de sécurité) : tout passe par des classes et des attributs. */
+.vue-fiches { max-width: 1040px; width: 100%; gap: var(--space-5); }
+.vue-fiches .fi-corps { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
+.vue-fiches .fi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vue-fiches .fi-statut:empty { display: none; }
+
+/* Navigation de l'espace : planchettes de bois, comme l'espace Vocabulaire */
+.vue-fiches .fi-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.vue-fiches .fi-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--plaque-bord); border-radius: 2px; background: var(--veine) 0 0 / 420px 46px, var(--plaque); color: var(--plaque-texte); font: 700 14.5px / 1 var(--font-body); text-decoration: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--plaque) 70%, #fff 30%); }
+.vue-fiches .fi-nav a:hover { filter: brightness(1.06); }
+.vue-fiches .fi-nav a[aria-current="page"] { background: var(--grain), var(--garance-pan); color: var(--reserve); border-color: var(--teinture-2); box-shadow: var(--ombre-poutre); }
+.vue-fiches a:focus-visible, .vue-fiches button:focus-visible, .vue-fiches summary:focus-visible, .vue-fiches [tabindex="-1"]:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* Feuilles */
+.vue-fiches .fi-bloc { display: grid; gap: var(--space-4); min-width: 0; background: var(--color-surface); border: 1px solid var(--filet-encre); border-radius: var(--radius-sm); box-shadow: var(--shadow-paper); padding: var(--space-5) clamp(var(--space-4), 3vw, 30px); }
+.vue-fiches .fi-bloc > h2, .vue-fiches .fi-options-corps > h2 { margin: 0; }
+.vue-fiches .fi-options-corps { display: grid; gap: var(--space-5); }
+.vue-fiches .fi-options-corps > h2 { padding-top: var(--space-3); }
+
+/* ——— Tableau du jour ——— */
+.vue-fiches .fi-paquets { list-style: none; margin: 0; padding: 0; display: grid; }
+.vue-fiches .fi-paquets-tete, .vue-fiches .fi-paquet { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 7.5rem) 9.5rem; align-items: center; gap: var(--space-3); }
+.vue-fiches .fi-paquets-tete { padding: 0 var(--space-3) var(--space-2); font: 700 12.5px / 1.3 var(--font-body); color: var(--color-text-2); border-bottom: 1px solid var(--color-border-strong); }
+.vue-fiches .fi-paquets-tete span:nth-child(n+2) { text-align: center; }
+.vue-fiches .fi-paquet { min-height: 60px; padding: var(--space-2) var(--space-3); border-top: 1px dashed var(--filet-encre); }
+.vue-fiches .fi-paquet:first-child { border-top: 0; }
+.vue-fiches .fi-paquet-nom { font: 700 16px / 1.4 var(--font-body); overflow-wrap: anywhere; }
+.vue-fiches .fi-paquet-enfant .fi-paquet-nom { padding-left: var(--space-5); font-weight: 400; }
+.vue-fiches .fi-paquet-enfant .fi-paquet-nom::before { content: "└ " / ""; color: var(--color-text-3); }
+.vue-fiches .fi-paquet-tout { background: var(--grain), color-mix(in srgb, var(--plaque) 45%, var(--color-surface)); border: 1px solid var(--plaque-bord); border-radius: 2px; }
+.vue-fiches .fi-paquets-tout .fi-paquet-tout .fi-paquet-nom { font: 800 17px / 1.3 var(--font-title); }
+.vue-fiches .fi-paquet-compteurs { display: contents; }
+.vue-fiches .fi-paquet .fi-compteur { display: grid; justify-items: center; }
+.vue-fiches .fi-paquet .fi-compteur-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.vue-fiches .fi-compteur strong { font: 800 19px / 1.2 var(--font-title); font-variant-numeric: tabular-nums; }
+.vue-fiches .fi-compteur[data-genre="nouvelle"] strong { color: var(--color-info); }
+.vue-fiches .fi-compteur[data-genre="apprentissage"] strong { color: var(--color-error); }
+.vue-fiches .fi-compteur[data-genre="revision"] strong { color: var(--color-success); }
+.vue-fiches .fi-paquet-suite { grid-column: 1 / -2; font: 400 13px / 1.4 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-paquet .btn { grid-column: 5; grid-row: 1; justify-self: end; min-width: 8.5rem; }
+
+/* ——— Séance ——— */
+.vue-fiches .fi-seance { display: grid; gap: var(--space-4); max-width: 760px; width: 100%; justify-self: center; }
+.vue-fiches .fi-seance > h2 { margin: 0; overflow-wrap: anywhere; }
+.vue-fiches .fi-compteurs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: 700 14px / 1.4 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-compteurs:empty { display: none; }
+.vue-fiches .fi-compteurs .fi-compteur { display: inline-flex; align-items: baseline; gap: 2px; padding: 2px 8px; border-bottom: 3px solid transparent; }
+.vue-fiches .fi-compteurs .fi-compteur[data-actif="1"] { border-bottom-color: currentColor; color: var(--color-text); }
+.vue-fiches .fi-seance-zone { display: grid; gap: var(--space-4); }
+.vue-fiches .fi-carte { position: relative; display: grid; gap: var(--space-4); min-height: 220px; border-top: 8px solid var(--bois-moyen); overflow-wrap: anywhere; }
+.vue-fiches .fi-meta { margin: 0; font: 700 13px / 1.4 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-invite { margin: 0; font: 700 15px / 1.5 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-recto, .vue-fiches .fi-verso { display: grid; gap: var(--space-3); }
+.vue-fiches .fi-separation { border: 0; border-top: 1px solid var(--color-border-strong); margin: 0; width: 100%; }
+.vue-fiches .fi-lignes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); margin: 0; align-items: baseline; }
+.vue-fiches .fi-lignes dt { font: 700 13px / 1.6 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-lignes dd { margin: 0; font: 400 17px / 1.7 var(--font-body); }
+.vue-fiches .fi-lignes dd[lang="ja"] { font: 400 21px / 1.9 var(--font-body); }
+/* Recto : la question au centre de la feuille, l'étiquette discrète au-dessus de chaque élément */
+.vue-fiches .fi-recto { justify-items: center; text-align: center; padding-block: var(--space-3); }
+.vue-fiches .fi-recto .fi-lignes { grid-template-columns: minmax(0, 1fr); gap: 0; justify-items: center; }
+.vue-fiches .fi-recto .fi-lignes dt { font-size: 12px; letter-spacing: .04em; }
+.vue-fiches .fi-recto .fi-lignes dd { margin-bottom: var(--space-3); }
+.vue-fiches .fi-recto > .fi-lignes dd[lang="ja"] { font: 800 clamp(28px, 5.4vw, 44px) / 1.7 var(--font-title); }
+.vue-fiches .fi-recto > .fi-lignes dd:not([lang="ja"]) { font-size: 19px; }
+.vue-fiches .fi-lignes rt { font: 700 .45em / 1 var(--font-body); }
+.vue-fiches .fi-trad { display: block; font: 400 15px / 1.6 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-champs-anki { display: grid; gap: var(--space-3); }
+.vue-fiches .fi-champ-anki { font: 400 18px / 1.7 var(--font-body); }
+.vue-fiches .fi-champ-anki[lang="ja"] { font: 400 21px / 1.9 var(--font-body); }
+.vue-fiches .fi-recto .fi-champ-anki:first-child { font: 800 clamp(24px, 4.6vw, 38px) / 1.6 var(--font-title); }
+.vue-fiches .fi-champ-anki rt { font-size: .45em; }
+.vue-fiches .fi-reponse { display: grid; }
+.vue-fiches .fi-afficher { justify-self: center; min-width: min(100%, 18rem); min-height: 52px; font-size: 16px; }
+.vue-fiches .fi-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.vue-fiches .fi-note { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: var(--space-2); white-space: normal; text-align: center; }
+.vue-fiches .fi-note-nom { font: 700 15px / 1.2 var(--font-body); }
+.vue-fiches .fi-note-ivl { font: 400 13px / 1.2 var(--font-body); font-variant-numeric: tabular-nums; }
+.vue-fiches .fi-note[data-note="1"] { border-color: var(--color-error); color: var(--color-error); }
+.vue-fiches .fi-note[data-note="1"]:hover:not([aria-disabled="true"]) { background: var(--color-error); color: var(--color-bg); }
+.vue-fiches .fi-outils { display: grid; gap: var(--space-3); }
+.vue-fiches .fi-outils > .barre-actions { justify-content: space-between; }
+.vue-fiches .fi-actions, .vue-fiches .fi-raccourcis, .vue-fiches .fi-aide, .vue-fiches .fi-valeurs { border: 1px solid var(--filet-encre); border-radius: 2px; background: var(--color-surface); }
+.vue-fiches details > summary { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: 0 var(--space-4); font: 700 14.5px / 1.3 var(--font-body); cursor: pointer; list-style: none; }
+.vue-fiches details > summary::-webkit-details-marker { display: none; }
+.vue-fiches details > summary::before { content: ""; flex: none; width: 7px; height: 7px; border: solid var(--color-action); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease); }
+.vue-fiches details[open] > summary::before { transform: rotate(45deg); }
+.vue-fiches details > :not(summary) { padding: 0 var(--space-4) var(--space-4); }
+.vue-fiches .fi-actions-corps { display: grid; gap: var(--space-3); }
+.vue-fiches .fi-sous-titre { margin: 0; font: 700 13px / 1.4 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-confirmer { display: grid; gap: var(--space-3); padding: var(--space-4); border-left: 4px solid var(--color-error); background: color-mix(in srgb, var(--color-error) 7%, var(--color-surface)); }
+.vue-fiches .fi-confirmer[hidden] { display: none; }
+.vue-fiches .fi-confirmer p { margin: 0; }
+.vue-fiches .fi-drapeaux { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vue-fiches .fi-puce-drapeau { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 1.5px solid var(--color-border-strong); border-radius: 2px; background: transparent; color: var(--color-text); font: 700 13.5px / 1 var(--font-body); cursor: pointer; }
+.vue-fiches .fi-puce-drapeau[aria-pressed="true"] { border-color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-text); }
+.vue-fiches .fi-pastille { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--color-border-strong); background: transparent; }
+.vue-fiches [data-drapeau="1"] .fi-pastille { background: #C62828; }
+.vue-fiches [data-drapeau="2"] .fi-pastille { background: #E07B1A; }
+.vue-fiches [data-drapeau="3"] .fi-pastille { background: #3E8E41; }
+.vue-fiches [data-drapeau="4"] .fi-pastille { background: #2D62B3; }
+.vue-fiches [data-drapeau="5"] .fi-pastille { background: #D25A9A; }
+.vue-fiches [data-drapeau="6"] .fi-pastille { background: #1E9C98; }
+.vue-fiches [data-drapeau="7"] .fi-pastille { background: #7B4FB8; }
+.vue-fiches .fi-bilan { font-weight: 700; }
+
+/* ——— Formulaires ——— */
+.vue-fiches .fi-form { display: grid; gap: var(--space-4); }
+.vue-fiches .fi-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-3) var(--space-4); }
+.vue-fiches .fi-filtres { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--space-2); }
+.vue-fiches .fi-modes { gap: 0; }
+.vue-fiches .fi-nombre { max-width: 10rem; }
+.vue-fiches .fld { max-width: none; min-width: 0; }
+.vue-fiches .fld-input { width: 100%; max-width: 100%; box-sizing: border-box; }
+.vue-fiches .fi-options .fld { max-width: 32rem; }
+
+/* ——— Navigateur ——— */
+.vue-fiches .fi-recherche { display: grid; gap: var(--space-3); }
+.vue-fiches .fi-ligne-recherche { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.vue-fiches .fi-ligne-recherche .fld-input { flex: 1 1 14rem; width: auto; }
+.vue-fiches .fi-recherche > .fld:last-child { max-width: 18rem; }
+.vue-fiches .fi-aide-liste { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-4); }
+.vue-fiches code { font: 400 .92em / 1.4 ui-monospace, Consolas, monospace; padding: 0 3px; background: var(--color-surface-2); border-radius: 2px; overflow-wrap: anywhere; }
+.vue-fiches .fi-barre-selection { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); background: var(--color-surface-2); border-radius: 2px; }
+.vue-fiches .fi-selection { margin: 0; font: 700 14px / 1.4 var(--font-body); flex: 1 1 100%; }
+.vue-fiches .fi-groupe, .vue-fiches .fi-groupe-drapeau { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.vue-fiches .fi-groupe-drapeau .fld-input { width: auto; min-height: 44px; }
+.vue-fiches .fi-trouves { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--filet-encre); }
+.vue-fiches .fi-trouve { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--filet-encre); }
+.vue-fiches .fi-trouve-choix { min-width: 0; }
+.vue-fiches .fi-trouve-texte { font: 700 16px / 1.5 var(--font-body); overflow-wrap: anywhere; }
+.vue-fiches .fi-trouve-meta { grid-column: 1; margin: 0 0 0 calc(var(--space-3) + 24px); font: 400 13px / 1.4 var(--font-body); color: var(--color-text-2); overflow-wrap: anywhere; }
+.vue-fiches .fi-trouve-detail { grid-column: 2; grid-row: 1 / span 2; }
+.vue-fiches .fi-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); }
+.vue-fiches .fi-detail { display: grid; gap: var(--space-4); }
+.vue-fiches .fi-detail > h2, .vue-fiches .fi-detail > h3 { margin: 0; }
+.vue-fiches .fi-detail-faces { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+.vue-fiches .fi-detail-faces > div { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border: 1px solid var(--filet-encre); border-radius: 2px; }
+.vue-fiches .fi-proprietes { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-5); margin: 0; }
+.vue-fiches .fi-proprietes dt { font: 700 13.5px / 1.5 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-proprietes dd { margin: 0; overflow-wrap: anywhere; }
+.vue-fiches .fi-ligne-drapeau { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.vue-fiches .fi-ligne-drapeau .fld { width: 14rem; }
+
+/* ——— Tableaux ——— */
+.vue-fiches .fi-table-cadre { max-width: 100%; overflow-x: auto; }
+.vue-fiches .fi-table { border-collapse: collapse; width: 100%; font: 400 14.5px / 1.45 var(--font-body); font-variant-numeric: tabular-nums; }
+.vue-fiches .fi-table th, .vue-fiches .fi-table td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--filet-encre); text-align: left; vertical-align: top; }
+.vue-fiches .fi-table thead th { font-weight: 700; color: var(--color-text-2); border-bottom-color: var(--color-border-strong); }
+.vue-fiches .fi-table td, .vue-fiches .fi-table thead th:not(:first-child) { text-align: right; }
+.vue-fiches .fi-historique td { text-align: left; white-space: nowrap; }
+
+/* ——— Graphiques ——— */
+.vue-fiches .fi-stats { display: grid; gap: var(--space-5); }
+.vue-fiches .fi-stats-choix { max-width: 640px; }
+.vue-fiches .fi-graphique { margin: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.vue-fiches .fi-graphique figcaption { display: grid; gap: 2px; }
+.vue-fiches .fi-graphique-titre { font: 700 15px / 1.4 var(--font-body); }
+.vue-fiches .fi-graphique-resume { font: 400 14px / 1.5 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-graphique-cadre { position: relative; padding-top: 18px; }
+.vue-fiches .fi-axe-max { position: absolute; top: 0; left: 0; font: 400 12px / 1 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-svg { display: block; width: 100%; height: 160px; }
+.vue-fiches .fi-svg-frise { height: 22px; border-radius: 2px; }
+.vue-fiches .fi-svg-grille { stroke: var(--color-border); stroke-width: 1; stroke-dasharray: 4 4; }
+.vue-fiches .fi-svg-base { stroke: var(--color-border-strong); stroke-width: 1; }
+.vue-fiches .fi-svg-vide { fill: var(--color-surface-2); }
+.vue-fiches .fi-axe { display: flex; justify-content: space-between; font: 400 12.5px / 1.3 var(--font-body); color: var(--color-text-2); }
+.vue-fiches .fi-legende { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); list-style: none; margin: 0; padding: 0; font: 400 13.5px / 1.4 var(--font-body); }
+.vue-fiches .fi-legende li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.vue-fiches .fi-cle { width: 12px; height: 12px; border-radius: 2px; background: var(--color-action); }
+.vue-fiches .fi-svg-barre { fill: var(--color-action); }
+.vue-fiches .fi-serie-n { fill: var(--color-action); background: var(--color-action); }
+.vue-fiches .fi-serie-apprentissage { fill: var(--color-error); background: var(--color-error); }
+.vue-fiches .fi-serie-nouvelle { fill: var(--color-info); background: var(--color-info); }
+.vue-fiches .fi-serie-revision { fill: var(--color-success); background: var(--color-success); }
+.vue-fiches .fi-serie-reapprentissage { fill: var(--color-warning); background: var(--color-warning); }
+.vue-fiches .fi-serie-avance { fill: var(--color-light); background: var(--color-light); }
+.vue-fiches .fi-serie-jeune { fill: color-mix(in srgb, var(--color-success) 55%, var(--color-surface)); background: color-mix(in srgb, var(--color-success) 55%, var(--color-surface)); }
+.vue-fiches .fi-serie-mure { fill: var(--color-success); background: var(--color-success); }
+.vue-fiches .fi-serie-suspendue { fill: var(--color-text-3); background: var(--color-text-3); }
+
+/* ——— Téléphone ——— */
+@media (max-width: 720px) {
+  .vue-fiches .fi-paquets-tete { display: none; }
+  .vue-fiches .fi-paquet { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding: var(--space-3) var(--space-2); }
+  .vue-fiches .fi-paquet-nom { grid-column: 1 / -1; }
+  .vue-fiches .fi-paquet-enfant .fi-paquet-nom { padding-left: var(--space-3); }
+  .vue-fiches .fi-paquet .fi-compteur { justify-items: start; }
+  .vue-fiches .fi-paquet .fi-compteur-nom { position: static; width: auto; height: auto; clip-path: none; font: 400 12px / 1.3 var(--font-body); color: var(--color-text-2); }
+  .vue-fiches .fi-paquet-suite { grid-column: 1 / -1; }
+  .vue-fiches .fi-paquet .btn { grid-column: 1 / -1; grid-row: auto; justify-self: stretch; }
+  .vue-fiches .fi-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vue-fiches .fi-lignes, .vue-fiches .fi-proprietes { grid-template-columns: 1fr; gap: 0; }
+  .vue-fiches .fi-lignes dd, .vue-fiches .fi-proprietes dd { margin-bottom: var(--space-2); }
+  .vue-fiches .fi-trouve { grid-template-columns: minmax(0, 1fr); }
+  .vue-fiches .fi-trouve-detail { grid-column: 1; grid-row: auto; justify-self: start; margin-left: calc(var(--space-3) + 24px); }
+  .vue-fiches .fi-outils > .barre-actions { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .vue-fiches details > summary::before { transition: none; } }
+
+/* Options : champs en grille, portées secondaires repliées */
+.vue-fiches .fi-grille-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: var(--space-4) var(--space-5); align-items: start; }
+.vue-fiches .fi-options .fld { max-width: none; }
+.vue-fiches details.fi-bloc-repli { padding: 0; gap: 0; }
+.vue-fiches details.fi-bloc-repli > summary { min-height: 56px; padding: var(--space-2) var(--space-5); flex-wrap: wrap; }
+.vue-fiches .fi-repli-titre { font: 700 17px / 1.4 var(--font-title); }
+.vue-fiches .fi-repli-etat { font: 400 13.5px / 1.4 var(--font-body); color: var(--color-text-2); }
+.vue-fiches details.fi-bloc-repli > :not(summary) { padding: 0 var(--space-5) var(--space-5); }
+.vue-fiches details.fi-bloc-repli[open] > summary { margin-bottom: var(--space-3); }
+.vue-fiches .fi-grille { align-items: start; }
+.vue-fiches input.fi-nombre { max-width: 12rem; }
+.vue-fiches .fi-filtres > legend { padding: 0; margin-bottom: var(--space-2); }
+/* Pendant une séance : la fiche avant tout (le chapeau de l'espace se retire). Écran tactile sans clavier : pas d'aide aux raccourcis. */
+.vue-fiches.fi-en-seance .entete-vue .chapeau { display: none; }
+@media (hover: none) and (pointer: coarse) { .vue-fiches .fi-raccourcis { display: none; } }

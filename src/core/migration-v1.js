@@ -14,13 +14,17 @@
 //    consolidation lui-même (`verifierPlafondM3`).
 //  - Rien n'est supprimé : tout élément V1 est « converti », « sans état », « non rattaché » ou « archive
 //    seule », et figure dans l'inventaire.
-import { SCHEMA, validate } from './ops.js';
+import { validate } from './ops.js';
 import { canonical, hashOf, sha256 } from './canon.js';
 import { familyOf, makeAlias, isKc } from './alias.js';
 import { derive } from './derive.js';
 import { consolidate, ORDER, facetSubject } from './consolidation.js';
 import { cmpOps } from './ops.js';
 import { planSm2, planFsrs, projeterEtat, dateValide, TS_MAX, ECHELLE, ECARTS, NMAX } from './migration-v1-etat.js';
+/** Schéma FIGÉ des opérations d'import V1 : elles n'emploient que des champs du schéma 2. Leur identifiant ne dépend que de leur
+ * contenu (import idempotent, sur plusieurs appareils) : le même import fait par deux versions de KOTONOHA doit donner des
+ * opérations identiques, octet pour octet. Ne jamais le faire suivre `SCHEMA`. */
+export const SCHEMA_IMPORT_V1 = 2;
 export { ECHELLE, ECARTS, NMAX };
 
 /** Version de la normalisation : elle entre dans l'identifiant des opérations (08 §19.10, C-7). */
@@ -148,7 +152,7 @@ async function construireOp({ famille, id, type, subject, payload, t, tu, seq, d
   // HLC réservé [0, c] : `c` suit l'ORDRE CHRONOLOGIQUE (jour de l'opération, puis rang), pas une empreinte. Le moteur
   // de consolidation rejoue les réponses d'une facette dans l'ordre HLC : l'état dérivé ne dépend alors pas du hasard
   // des identifiants. `c` ne dépend que du contenu de l'opération (même opération, même HLC).
-  const o = { op: `op:${uuid7De(h)}`, type, s: SCHEMA, hlc: [0, Math.floor(t / 864e5) * 4096 + (seq % 4096)], t, dev, subject, payload, origin: 'v1-import' };
+  const o = { op: `op:${uuid7De(h)}`, type, s: SCHEMA_IMPORT_V1, hlc: [0, Math.floor(t / 864e5) * 4096 + (seq % 4096)], t, dev, subject, payload, origin: 'v1-import' };
   if (tu) o.tu = true;
   const e = validate(o);
   if (e.length) throw Object.assign(new Error(`opération d’import invalide (${famille} ${id}) : ${e.join(' ; ')}`), { code: 'op-invalide' });

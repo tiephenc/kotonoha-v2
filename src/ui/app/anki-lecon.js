@@ -26,7 +26,7 @@ export function blocAnkiLecon(ctx, l) {
       if (l.kanji.length) parts.push(`${fmt(kanji.length)} des ${fmt(l.kanji.length)} kanji`);
       bloc.replaceChildren(h('h2', { id: 'lecon-anki-titre' }, 'Dans vos fiches Anki'),
         h('p', {}, `${parts.join(' et ')} de cette leçon sont dans vos fiches${NB}: ${fmt(maitrisees)} maîtrisée${maitrisees > 1 ? 's' : ''}${dues ? `, ${fmt(dues)} à revoir aujourd’hui` : ''}.`),
-        h('p', {}, lien(hashPour('anki'), 'Réviser mes fiches Anki')));
+        h('p', {}, lien(hashPour('fiches'), 'Réviser mes fiches Anki')));
       bloc.hidden = false;
     } catch { /* encart facultatif : la leçon reste entière */ }
   })();

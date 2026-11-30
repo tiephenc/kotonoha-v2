@@ -11,7 +11,6 @@ import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
 import { ankiDe } from './anki-etat.js';
-import { preparerSeanceAnki } from '../../core/anki.js';
 import { elementScene } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
@@ -132,13 +131,12 @@ export function vueAccueil(ctx) {
     }, () => { if (actif && num === tour) ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, 'Les révisions du jour n’ont pas pu être calculées : ouvrez l’écran Révisions.')); });
     (async () => {
       try {
-        const A = ankiDe(ctx); if (await A.vide()) return;
-        const s = preparerSeanceAnki((await A.corpus()).items, ctx.maintenant());
+        const s = await ankiDe(ctx).compteursDuJour(); if (!s) return;
         if (!actif || num !== tour) return;
-        const aFaire = s.dues.length || s.nouvelles.length;
+        const aFaire = s.dues || s.nouvelles;
         ligneAnki.replaceChildren(h('h3', {}, 'Fiches Anki'),
-          h('p', {}, aFaire ? `${s.dues.length} à revoir${s.nouvelles.length ? `, ${pluriel(s.nouvelles.length, 'nouvelle')}` : ''}.` : 'Rien à revoir aujourd’hui.'),
-          aFaire ? lien(hashPour('anki'), 'Revoir les fiches', 'btn btn-secondaire') : '');
+          h('p', {}, aFaire ? `${s.dues} à revoir${s.nouvelles ? `, ${pluriel(s.nouvelles, 'nouvelle')}` : ''}.` : 'Rien à revoir aujourd’hui.'),
+          aFaire ? lien(hashPour('fiches'), 'Revoir les fiches', 'btn btn-secondaire') : '');
         ligneAnki.hidden = false;
       } catch { /* encart facultatif */ }
     })();
@@ -205,7 +203,7 @@ export function vueAccueil(ctx) {
             h('li', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`)),
             h('li', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
             h('li', {}, lien('#/focus', 'Séance chronométrée (Focus)')),
-            h('li', {}, lien('#/anki', 'Vos fiches Anki')))),
+            h('li', {}, lien('#/fiches', 'Vos fiches de révision')))),
         h('details', { class: 'carte limites' }, h('summary', {}, 'Ce que cette version ne fait pas encore'),
           h('ul', {},
             h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),

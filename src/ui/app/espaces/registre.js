@@ -5,6 +5,7 @@
 /** @type {Readonly<Record<string, {charger: () => Promise<any>, catalogue: boolean, css?: string}>>} */
 export const REGISTRE = Object.freeze({
   defi: { charger: () => import('./defi/vue.js'), catalogue: true, css: 'defi/defi.css' },
+  fiches: { charger: () => import('./fiches/vue.js'), catalogue: true, css: 'fiches/fiches.css' },
   vocab: { charger: () => import('./vocab/vue.js'), catalogue: true, css: 'vocab/vocab.css' },
   kanji: { charger: () => import('./kanji/vue.js'), catalogue: true, css: 'kanji/kanji.css' },
   lire: { charger: () => import('./lire/vue.js'), catalogue: true, css: 'lire/lire.css' },

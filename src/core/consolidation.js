@@ -4,6 +4,7 @@
 // appareils qui détiennent les mêmes opérations obtiennent les mêmes états et les mêmes échéances.
 // Les seuils (1, 7, 21, 60 jours ; temps rapides ; 4 oublis ; 40 % ; 20 s) sont PROVISOIRES (RT-5, Q-14).
 import { initial, review, interval, retrievability, TARGET } from './fsrs.js';
+import { evenementsParSujet, etatNatif, optionsNatives, reglagesDepuisJournal, fuseauLocal, familleDeFacette } from './fiches/planification.js';
 
 /** Facettes documentées (02 §6.1, §7, §11.2). `prod` : facette de rappel ou de production. */
 export const FACETS = Object.freeze({
@@ -57,14 +58,23 @@ const log = (r, e) => { r.history.push(e); if (r.history.length > HISTORY) r.his
 
 /**
  * États de toutes les facettes rencontrées.
+ *
+ * Échéance unique par sujet (lot B+D1) : une facette déjà révisée EN FICHE (au moins une réponse à quatre évaluations `g`, ou une
+ * remise à neuf `card.forget`) a pour échéance celle de la file des fiches (core/fiches : rejeu FSRS-6 de toutes ses réponses) ;
+ * la consolidation la lit (`due`, `autorite: 'fiches'`) et garde la sienne pour mémoire (`dueConsolidation`). Les états M0 à M5,
+ * les règles RT-1 à RT-4 et toute facette jamais révisée en fiche sont inchangés. La file des fiches lit, en retour, l'échéance de
+ * la consolidation pour les autres facettes (core/fiches/cartes.js) : aucun sujet n'a deux échéances.
  * @param {{sorted: any[], neutralized: string[]}} d résultat de `derive`
- * @param {{dayOf?: (t: number) => number, target?: number}} [o]
+ * @param {{dayOf?: (t: number) => number, target?: number, fuseau?: number|((ms: number) => number)}} [o] `fuseau` : décalage
+ *   horaire de l'apprenant (minutes à l'est de UTC) pour le jour des fiches ; par défaut celui de l'appareil.
  */
-export function consolidate(d, { dayOf = utcDay, target = TARGET.def } = {}) {
+export function consolidate(d, { dayOf = utcDay, target = TARGET.def, fuseau = fuseauLocal } = {}) {
   interval(1, target); // contrôle des bornes de la rétention visée
-  const off = new Set(d.neutralized), facets = {}, anomalies = [], calib = {}, kinds = {};
+  const off = new Set(d.neutralized), facets = {}, anomalies = [], calib = {}, kinds = {}, fiches = new Set();
   for (const o of d.sorted) {
+    if (o.type === 'card.forget' && !off.has(o.op) && o.subject.startsWith('kf:')) { fiches.add(o.subject); continue; }
     if ((o.type !== 'answer' && o.type !== 'expose') || off.has(o.op) || !o.subject.startsWith('kf:')) continue;
+    if (o.type === 'answer' && o.payload.g !== undefined) fiches.add(o.subject);
     const f = parseFacet(o.subject);
     if (!f) { anomalies.push(`facette inconnue : ${o.subject}`); continue; }
     const k = FACETS[f.facet].kind, prev = kinds[f.item]; // I-1 : un élément, un genre (01 RM-E03)
@@ -76,7 +86,22 @@ export function consolidate(d, { dayOf = utcDay, target = TARGET.def } = {}) {
     step(r, o.payload, day, target, calib, o.op);
   }
   for (const r of Object.values(facets)) r.remediate = r.lapses >= THRESHOLDS.remediationLapses;
+  if (fiches.size) echeancesDesFiches(d, facets, fiches, dayOf, fuseau);
   return { facets, anomalies, calibration: calib };
+}
+
+/** Échéance des facettes révisées en fiche : celle de la file des fiches (une remise à neuf sans réponse depuis : aucune échéance). */
+function echeancesDesFiches(d, facets, fiches, dayOf, fuseau) {
+  const evts = evenementsParSujet(d, (s) => fiches.has(s)), reglages = reglagesDepuisJournal(d), opts = new Map();
+  for (const s of fiches) {
+    const r = facets[s];
+    if (!r) continue;
+    const famille = familleDeFacette(r.facet);
+    if (!opts.has(famille)) opts.set(famille, optionsNatives(reglages, famille, fuseau));
+    const { etat } = etatNatif(s, evts.get(s) || [], opts.get(famille));
+    r.dueConsolidation = r.due; r.autorite = 'fiches'; r.echeance = etat.echeance;
+    r.due = etat.echeance === null ? null : dayOf(etat.echeance);
+  }
 }
 
 /** Applique une réponse à une facette. */
@@ -159,10 +184,10 @@ export function elementState(facets, item, required) {
 export function plan(facets, day, { budgetSec, share = 0.4, secPerReview = 20, priority = new Set() }) {
   if (!(budgetSec > 0) || !(share > 0 && share <= 1)) throw new Error('budget invalide');
   const cap = Math.floor((budgetSec * share) / secPerReview);
-  const rows = Object.values(facets).filter((r) => scheduled(r) && r.due <= day)
+  const rows = Object.values(facets).filter((r) => scheduled(r) && r.due != null && r.due <= day)
     .map((r) => ({ subject: r.subject, r: retrievability(day - r.last, r.fsrs.s), pri: priority.has(r.item) ? 0 : 1, remediate: r.remediate }))
     .sort((a, b) => a.pri - b.pri || a.r - b.r || (a.subject < b.subject ? -1 : 1));
-  const week = Object.values(facets).filter((r) => scheduled(r) && r.due <= day + 6).length;
+  const week = Object.values(facets).filter((r) => scheduled(r) && r.due != null && r.due <= day + 6).length;
   return { due: rows.slice(0, cap), deferred: rows.slice(cap), load7: week, introduceNew: week <= cap * 7 };
 }
 
