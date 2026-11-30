@@ -1,23 +1,23 @@
-// KOTONOHA 2.0 · écran « Fiches Anki » : révision quotidienne des cartes importées, paquets et imports, import d'un fichier Anki
+// KOTONOHA 2.0 · écran « Paquets Anki » (#/anki, rattaché à la rubrique « Fiches ») : état du jour des cartes importées (leur révision
+// se fait dans l'espace Fiches, #/fiches), paquets et imports, import d'un fichier Anki
 // (analyse, résumé, confirmation, écriture atomique, contrôle, bilan), recherche, journal d'import.
 // L'import n'écrit jamais dans le journal d'étude : il écrit dans la base du corpus (infra/anki-store.js), après une copie de
 // sécurité vérifiée de la progression KOTONOHA. Une révision de carte = une opération `answer` du journal (sujet `anki:…`).
 import { h, brut, NB } from './dom.js';
 import { bouton, note, lien } from './composants-app.js';
 import { ankiDe } from './anki-etat.js';
-import { champSur } from './anki-rendu.js';
+import { cartesAnki, fileDuJour, reglagesDepuisJournal, reglagesGeneraux, fuseauLocal } from '../../core/fiches/index.js';
 import { sauvegardeComplete, telecharger, nomSauvegarde } from './sauvegarde.js';
 import { importerPaquet, P1 } from '../../infra/import/import.js';
 import { backupJournal, verifyBackup } from '../../infra/backup.js';
 import { newId } from '../../core/ids.js';
 import { sha256 } from '../../core/canon.js';
-import { analyserImport, identifierCartes, preparerSeanceAnki, statistiques, facesCarte, texteBrut, sujetCarte, jourLocal, NOUVELLES_PAR_JOUR, MATURE_JOURS } from '../../core/anki.js';
+import { analyserImport, identifierCartes, statistiques, facesCarte, texteBrut, sujetCarte, jourLocal, MATURE_JOURS } from '../../core/anki.js';
 import { hashPour, etiquetteLecon } from './routeur.js';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
 const pl = (n, s, p = `${s}s`) => `${fmt(n)}${NB}${n > 1 ? p : s}`;
 const date = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-const JAPONAIS = /[぀-ヿ㐀-鿿]/u;
 const MESSAGES = {
   P1: `Fichier trop volumineux (plus de ${P1 / 1e6}${NB}Mo). Exportez depuis Anki sans les médias.`,
   'sans-collection': 'Ce fichier ne contient pas de collection Anki : choisissez un fichier .apkg ou .colpkg exporté par Anki.',
@@ -37,9 +37,11 @@ export function vueAnki(ctx) {
   const zChercher = h('div', { id: 'anki-resultats' });
   const zJournal = h('div', { id: 'anki-journal-liste' });
   const fichier = h('input', { type: 'file', id: 'anki-fichier', accept: '.apkg,.colpkg,application/zip,application/octet-stream', hidden: true, tabindex: '-1' });
-  let actif = true, analyseEnCours = null, choixPaquet = '';
+  let actif = true, analyseEnCours = null;
 
-  // ——— Révision ———
+  // ——— Aujourd'hui ———
+  // La révision des fiches Anki se fait dans l'espace « Fiches » (#/fiches) : quatre notes, file du jour d'Anki (limites du paquet,
+  // apprentissage en minutes, sœurs), séances personnalisées, navigateur, statistiques. Ici : l'état du jour et le chemin vers l'étude.
   async function rendreRevision() {
     const c = await A.corpus(); if (!actif) return;
     if (!c.items.length) {
@@ -48,67 +50,13 @@ export function vueAnki(ctx) {
         : 'Aucune fiche Anki importée pour l’instant. Importez votre collection ci-dessous : vos cartes et leur progression seront reprises.'));
       return;
     }
-    const paquets = [...new Set(c.items.map((i) => i.paquet))].sort();
-    if (choixPaquet && !paquets.includes(choixPaquet)) choixPaquet = '';
-    const s = preparerSeanceAnki(c.items, ctx.maintenant(), { paquet: choixPaquet || null });
-    const choix = h('select', { id: 'anki-paquet-choix', class: 'fld-input' }, h('option', { value: '' }, 'Tous les paquets'), ...paquets.map((p) => { const o = h('option', { value: p }, brut(p)); if (p === choixPaquet) o.selected = true; return o; }));
-    choix.addEventListener('change', () => { choixPaquet = choix.value; rendreRevision(); });
-    const bloque = !j.canStartActivity();
+    const reglages = reglagesDepuisJournal(j.derived), cartes = cartesAnki(c.items, { reglages });
+    const f = fileDuJour(cartes, { maintenant: ctx.maintenant(), ...reglagesGeneraux(reglages, fuseauLocal) });
+    const n = f.compteurs, dues = n.aRevoir + n.apprentissage;
     zRev.replaceChildren(
-      h('p', { id: 'anki-a-revoir' }, s.total ? `${pl(s.dues.length, 'fiche')} à revoir aujourd’hui${s.nouvelles.length ? `, ${pl(s.nouvelles.length, 'nouvelle')} proposée${s.nouvelles.length > 1 ? 's' : ''}` : ''}.` : 'Rien à revoir aujourd’hui dans ces fiches.'),
-      h('div', { class: 'fld' }, h('label', { class: 'fld-label', for: 'anki-paquet-choix' }, 'Paquet'), choix),
-      bloque ? note({ type: 'avertissement', texte: 'Des actions précédentes ne sont pas encore enregistrées. Exportez-les ou réessayez depuis le bandeau avant de commencer.' }) : null,
-      s.total ? h('div', { class: 'barre-actions' }, bouton('Commencer la révision', 'btn-principal', async () => lancer(s))) : null,
-      h('p', { class: 'aide-courte' }, `Les échéances viennent d’Anki, puis de vos réponses ici. Au plus ${NOUVELLES_PAR_JOUR} nouvelles fiches par jour. Vous pouvez arrêter à tout moment : rien n’est perdu.`));
-  }
-
-  function lancer(s) {
-    if (!j.canStartActivity()) { ctx.echec(Object.assign(new Error('actions en attente'), { code: 'blocked' })); return; }
-    const file = [...s.dues, ...s.nouvelles].map((it) => ({ it, reprise: false }));
-    let i = 0, justes = 0, faites = 0;
-    const repris = new Set();
-    const fin = (arret) => {
-      const t = h('h3', { tabindex: '-1' }, arret ? 'Révision arrêtée' : 'Révision terminée');
-      zRev.replaceChildren(t, h('p', { class: 'ex-score' }, faites ? `${pl(faites, 'fiche')} revue${faites > 1 ? 's' : ''}, ${fmt(justes)} bien rappelée${justes > 1 ? 's' : ''}.` : 'Aucune fiche revue.'),
-        arret ? h('p', { class: 'aide-courte' }, 'Les fiches restantes vous attendent, sans retard compté.') : null,
-        h('div', { class: 'barre-actions' }, bouton('Retour aux fiches', 'btn-principal', async () => { await rendreRevision(); zRev.querySelector('button, a')?.focus(); })));
-      t.focus(); rendrePaquets();
-    };
-    const montrer = () => {
-      if (!actif) return;
-      if (i >= file.length) { fin(false); return; }
-      const { it } = file[i];
-      const f = facesCarte(it.note, it.modele, it.carte.ord);
-      const titre = h('h3', { tabindex: '-1', class: 'anki-progres' }, `Fiche ${fmt(i + 1)} sur ${fmt(file.length)}`);
-      const face = (liste, revele) => h('div', { class: 'anki-face' }, ...liste.map((x) => { const d = h('div', { class: 'anki-champ' }); if (JAPONAIS.test(texteBrut(x.valeur))) d.lang = 'ja'; d.append(champSur(x.valeur, { filtre: x.filtre, trou: f.cloze, revele })); return d; }));
-      const etiquette = it.etat.statut === 'nouvelle' ? 'Nouvelle fiche' : it.etat.statut === 'apprentissage' ? 'En cours d’apprentissage' : 'À revoir';
-      const zoneReponse = h('div', { class: 'anki-reponse' });
-      const arreter = bouton('Arrêter', 'btn-tertiaire', async () => fin(true));
-      const afficher = bouton('Afficher la réponse', 'btn-principal', async () => {
-        const l = A.liens(it).liens;
-        const lecons = [...new Set(l.map((x) => x.unite))].sort((a, b) => a - b);
-        zoneReponse.replaceChildren(h('hr', { class: 'anki-separation' }), face(f.verso, true),
-          lecons.length ? h('p', { class: 'aide-courte' }, 'Dans les leçons : ', ...lecons.flatMap((n, k) => [k ? ', ' : '', lien(hashPour('lecon', n), `leçon ${etiquetteLecon(n)}`)]), '.') : null,
-          h('p', { class: 'aide-courte', id: 'anki-question-note' }, 'Vous en souveniez-vous ?'),
-          h('div', { class: 'barre-actions', role: 'group', 'aria-labelledby': 'anki-question-note' },
-            bouton('À revoir', 'btn-secondaire', async () => noter(false)), bouton('Je savais', 'btn-principal', async () => noter(true))));
-        afficher.remove();
-        zoneReponse.querySelector('.barre-actions .btn-principal')?.focus();
-      });
-      const noter = async (ok) => {
-        try {
-          const r = await j.record('answer', it.sujet, { ok, ctx: 'pratique', fmt: 'anki' });
-          if (!r.saved) ctx.signaler('Votre réponse n’a pas pu être enregistrée sur cet appareil ; elle est gardée en attente (voir le bandeau).');
-        } catch (e) { ctx.echec(e); return; }
-        faites++; if (ok) justes++;
-        // Une fiche manquée revient une fois en fin de séance (rappel après un délai), puis le lendemain.
-        if (!ok && !repris.has(it.sujet)) { repris.add(it.sujet); file.push({ it, reprise: true }); }
-        i++; montrer();
-      };
-      zRev.replaceChildren(titre, h('p', { class: 'anki-etiquette' }, brut(it.paquet), ` · ${etiquette}`), face(f.recto, false), h('div', { class: 'barre-actions' }, afficher, arreter), zoneReponse);
-      titre.focus();
-    };
-    montrer();
+      h('p', { id: 'anki-a-revoir' }, dues || n.nouvelles ? `${pl(dues, 'fiche')} à revoir aujourd’hui, ${pl(n.nouvelles, 'nouvelle')} proposée${n.nouvelles > 1 ? 's' : ''}.` : 'Rien à revoir aujourd’hui dans ces fiches.'),
+      h('div', { class: 'barre-actions' }, lien('#/fiches', 'Étudier dans « Fiches »', dues || n.nouvelles ? 'btn btn-principal' : 'btn btn-secondaire')),
+      h('p', { class: 'aide-courte' }, 'La révision se fait dans l’espace « Fiches » : quatre notes (À revoir, Difficile, Correct, Facile) avec l’intervalle prévu, limites du jour de chaque paquet, séances personnalisées, recherche et statistiques. Les échéances viennent d’Anki, puis de vos réponses ici.'));
   }
 
   // ——— Paquets et imports ———
@@ -154,7 +102,7 @@ export function vueAnki(ctx) {
     const guidsPar = new Map();
     for (const n of notes.values()) { const l = ligVer.get(n.version); (guidsPar.get(l) || guidsPar.set(l, new Set()).get(l)).add(n.guid); }
     const connues = b.cartes.filter((x) => actives.has(x.version)).map((x) => { const n = notes.get(`${x.version}|${x.nid}`); return { cle: x.cle, lignee: x.lignee, id: x.id, guid: n?.guid ?? null, ord: x.ord, mid: n?.mid ?? null }; });
-    const reponses = new Map([...c.reponses.entries()].map(([k, v]) => [k, v.length]));
+    const reponses = new Map([...c.reponses.entries()].map(([k, v]) => [k, v.filter((x) => !x.reinitialiser).length]));
     return { versions: b.versions.filter((v) => actives.has(v.id)), lignees: b.lignees.map((l) => ({ id: l.id, nom: l.nom, guids: guidsPar.get(l.id) || new Set() })), connues, reponses };
   }
 
@@ -229,7 +177,7 @@ export function vueAnki(ctx) {
       const lignee = ligneeExistante || { id: newId('ku', 'lin', t), nom: nomPaquet, creeLe: t };
       const ident = identifierCartes(d, ex.connues, res.empreinteBase, lignee.id);
       const v = res.empreinteBase;
-      const version = { id: v, lignee: lignee.id, nomFichier: f.name, octets: f.size, importeLe: t, schema: d.schema, crt: d.crt, entree: res.entree, entreesMedias: res.entreesMedias, modeles: d.modeles, paquets: d.paquets, compte: { notes: d.notes.length, cartes: d.cartes.length, revisions: d.revisions.length }, empreinteGuids: res.empreinteGuids };
+      const version = { id: v, lignee: lignee.id, nomFichier: f.name, octets: f.size, importeLe: t, schema: d.schema, crt: d.crt, entree: res.entree, entreesMedias: res.entreesMedias, modeles: d.modeles, paquets: d.paquets, ...(d.options ? { options: d.options } : {}), compte: { notes: d.notes.length, cartes: d.cartes.length, revisions: d.revisions.length }, empreinteGuids: res.empreinteGuids };
       const notes = d.notes.map((n) => ({ k: `${v}|${n.id}`, version: v, ...n }));
       const cartes = d.cartes.map((c) => ({ k: `${v}|${c.id}`, version: v, ...c, ...ident.carte.get(c.id) }));
       const revisions = d.revisions.map((r) => ({ k: `${v}|${r.id}`, version: v, ...r }));
@@ -252,7 +200,7 @@ export function vueAnki(ctx) {
         h('p', {}, `Progression reprise : ${fmt(etats.maitrisees)} maîtrisée${etats.maitrisees > 1 ? 's' : ''}, ${fmt(etats.revision - etats.maitrisees + etats.apprentissage)} en cours, ${pl(etats.nouvelles, 'nouvelle')} ; ${pl(etats.dues, 'fiche')} à revoir aujourd’hui.`),
         h('p', {}, 'Votre progression KOTONOHA est inchangée ; une copie de sécurité a été faite avant l’import.'),
         h('p', { class: 'aide-courte', id: 'anki-sauv-etat', role: 'status' }, 'Créez maintenant une sauvegarde : elle contient votre progression et vos fiches Anki.'),
-        h('div', { class: 'barre-actions' }, bouton('Créer une sauvegarde', 'btn-principal', async () => sauver(zImport.querySelector('#anki-sauv-etat'))), bouton('Réviser mes fiches', 'btn-secondaire', async () => { racine.querySelector('#anki-rev-titre')?.scrollIntoView(); racine.querySelector('.anki-revision button')?.focus(); })));
+        h('div', { class: 'barre-actions' }, bouton('Créer une sauvegarde', 'btn-principal', async () => sauver(zImport.querySelector('#anki-sauv-etat'))), lien('#/fiches', 'Réviser mes fiches', 'btn btn-secondaire')));
       titre.focus();
       await Promise.all([rendreRevision(), rendrePaquets(), rendreJournal()]);
     } catch (e) {
@@ -299,9 +247,9 @@ export function vueAnki(ctx) {
     zJournal.replaceChildren(e.length ? h('ul', { class: 'anki-journal' }, ...e.slice(0, 50).map((x) => h('li', {}, `${new Date(x.t).toLocaleString('fr-FR')} · ${libelle[x.action] || x.action}`, x.fichier ? ' · ' : '', x.fichier ? brut(x.fichier) : '', x.action === 'import' ? ` · ${pl(x.cartes, 'carte')}, ${pl(x.revisions, 'révision')}${x.dejaConnues ? `, ${fmt(x.dejaConnues)} déjà connues` : ''}` : ''))) : h('p', {}, 'Aucun import pour l’instant.'));
   }
 
-  racine.append(h('h1', { tabindex: '-1' }, 'Fiches Anki'),
+  racine.append(h('h1', { tabindex: '-1' }, 'Paquets Anki'),
     h('p', {}, 'Vos fiches Anki importées, avec leur progression : maîtrisées, en cours, à revoir. Elles sont enregistrées sur cet appareil, à côté de votre progression KOTONOHA, qu’elles ne modifient pas.'),
-    h('section', { class: 'carte', 'aria-labelledby': 'anki-rev-titre' }, h('h2', { id: 'anki-rev-titre' }, 'Réviser'), zRev),
+    h('section', { class: 'carte', 'aria-labelledby': 'anki-rev-titre' }, h('h2', { id: 'anki-rev-titre' }, 'Aujourd’hui'), zRev),
     h('section', { class: 'carte', 'aria-labelledby': 'anki-paq-titre' }, h('h2', { id: 'anki-paq-titre' }, 'Vos paquets'), zPaquets),
     h('section', { class: 'carte', 'aria-labelledby': 'anki-imp-titre' }, h('h2', { id: 'anki-imp-titre' }, 'Importer depuis Anki'),
       h('p', {}, 'Dans Anki sur ordinateur : Fichier › Exporter…, format « Paquet de collection Anki (.colpkg) », sans les médias. Un paquet (.apkg) convient aussi s’il est exporté avec « Inclure la planification ».'),
@@ -318,5 +266,5 @@ export function vueAnki(ctx) {
       await Promise.all([rendreRevision(), rendrePaquets(), rendreJournal()]);
     } catch (e) { zRev.replaceChildren(note({ type: 'erreur', texte: `Les fiches Anki n’ont pas pu être lues sur cet appareil${NB}: ${e.message}.` })); }
   })();
-  return { cle: 'anki', titre: 'Fiches Anki', element: racine, maj: () => {}, fin: () => { actif = false; } };
+  return { cle: 'anki', titre: 'Paquets Anki', element: racine, maj: () => {}, fin: () => { actif = false; } };
 }

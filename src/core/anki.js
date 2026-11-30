@@ -9,11 +9,16 @@
 // - Identité d'une carte (§19.4) : (1) même `cards.id` avec même GUID et même rang, quelle que soit la lignée (même carte de la même
 //   collection) ; (2) sinon (GUID, rang, modèle) dans la lignée déclarée ; (3) sinon clé propre, « à rapprocher » en cas de collision.
 //   Clé d'état : (lignée, identité de carte). Annuler un import = masquer sa version (réversible) ; rien n'est supprimé.
-// - État : planification Anki d'origine (historique `revlog` rejoué dans FSRS-4.5, échéance Anki gardée telle quelle), puis
-//   réponses KOTONOHA postérieures à la dernière révision Anki. Une carte suspendue dans Anki reste suspendue.
+// - État (lot B+D1) : DÉRIVÉ par le moteur de planification (core/planif, conforme à Anki 26.09.4). Départ = état de la carte dans
+//   Anki (`etatDepuisCarteAnki` : type, échéance, intervalle, facilité, étapes restantes, état mémoire FSRS de `cards.data`), avec les
+//   options du préréglage de son paquet d'origine (`optionsPourCarteAnki`) ; puis les réponses KOTONOHA postérieures à la dernière
+//   révision Anki, rejouées note par note (`g`, sinon ok → Correct, ko → À revoir). Sans réponse KOTONOHA, l'échéance et l'intervalle
+//   sont EXACTEMENT ceux d'Anki. Une carte suspendue dans Anki reste suspendue tant que l'apprenant ne la réactive pas (`card.suspend`).
 // - Correspondance avec les leçons : écriture ET lecture identiques (vocabulaire), kanji identique (kanji) ; une écriture seule est
 //   « ambiguë » et n'est pas rattachée. Rien n'est jamais rapproché sur le seul sens ou la seule traduction.
-import { initial, review, interval } from './fsrs.js';
+import { initial, review } from './fsrs.js';
+import { etatDepuisCarteAnki, optionsPourCarteAnki, contexteJour } from './planif/index.js';
+import { rejeu, noteDe, fuseauLocal, valeurFuseau, appliquerReglagesPaquet, gestionDepuisJournal, reglagesDepuisJournal } from './fiches/planification.js';
 
 /** Intervalle à partir duquel Anki dit une carte « mûre » (ici : « maîtrisée »), en jours. */
 export const MATURE_JOURS = 21;
@@ -65,43 +70,63 @@ const compte = (r) => [0, 1, 2, 3].includes(r.type ?? 1) && r.ease >= 1 && r.eas
 export const difficulteDepuisFacteur = (f) => (Number.isFinite(f) && f > 0 ? Math.min(10, Math.max(1, 10 - ((f - 1300) / 2200) * 9)) : 5);
 
 /**
- * État d'une carte Anki, dérivé sans rien modifier : historique Anki rejoué dans FSRS-4.5, échéance Anki, puis réponses KOTONOHA.
- * @param {{carte: any, revisions?: any[], reponses?: {t: number, ok: boolean}[], crt?: number|null}} a
- *   `revisions` : révisions d'origine de CETTE carte (toutes versions de la lignée, sans doublon) ; `reponses` : réponses KOTONOHA, ordonnées.
+ * État d'une carte Anki, dérivé sans rien modifier : état d'Anki, puis réponses KOTONOHA postérieures, dans le moteur de planification.
+ * @param {{carte: any, revisions?: any[], reponses?: {t: number, ok?: boolean, g?: number, ms?: number|null, reinitialiser?: boolean}[], crt?: number|null,
+ *   optionsImport?: any, fuseau?: number|((ms: number) => number), gestion?: {suspendue: boolean|null, enfouieJour: number|null, drapeau: number}|null,
+ *   reglagesPaquet?: Record<string, any>|null}} a
+ *   `revisions` : révisions d'origine de CETTE carte (toutes versions de la lignée, sans doublon) ; `reponses` : réponses KOTONOHA
+ *   (et remises à neuf `{t, reinitialiser: true}`), ordonnées ; `optionsImport` : `version.options` (lot C) ; `fuseau` : décalage
+ *   horaire de l'apprenant ; `gestion` : suspension, enfouissement, drapeau dérivés du journal ; `reglagesPaquet` : réglages de
+ *   l'apprenant pour ce paquet (rétention, étapes, intervalle maximal).
  */
-export function etatCarte({ carte, revisions = [], reponses = [], crt = null }) {
+export function etatCarte({ carte, revisions = [], reponses = [], crt = null, optionsImport = null, fuseau = fuseauLocal, gestion = null, reglagesPaquet = null }) {
   const revs = revisions.filter(compte).sort((a, b) => a.id - b.id);
+  // Mémoire indicative (FSRS-4.5, historique Anki rejoué) : affichée seulement quand Anki n'a pas rangé d'état mémoire FSRS.
   let st = null, dernierJour = null, approx = false;
   for (const r of revs) {
     const j = jourLocal(r.id);
     st = st ? review(st, r.ease, j - dernierJour) : initial(r.ease);
     dernierJour = j;
   }
-  if (dernierJour === null) { try { const lrt = JSON.parse(carte.data || '{}').lrt; if (Number.isFinite(lrt) && lrt > 0) dernierJour = jourLocal(lrt * 1000); } catch { /* données de carte illisibles : sans date de dernière révision */ } }
-  const finAnki = Math.max(revs.length ? revs[revs.length - 1].id : 0, Number.isFinite(carte.mod) ? carte.mod * 1000 : 0);
-  // Échéance donnée par Anki (file 2 et 3 : jour depuis la création de la collection ; file 1 : instant en secondes).
-  let due = null;
-  if ((carte.queue === 2 || carte.queue === 3) && Number.isFinite(crt) && Number.isFinite(carte.due)) due = jourLocal((crt + carte.due * 86400) * 1000);
-  else if (carte.queue === 1 && Number.isFinite(carte.due)) due = jourLocal(carte.due * 1000);
-  else if ((carte.type === 2 || carte.type === 3) && dernierJour !== null && carte.ivl > 0) due = dernierJour + carte.ivl;
   if (!st && carte.type === 2 && carte.ivl > 0) { st = { s: carte.ivl, d: difficulteDepuisFacteur(carte.factor) }; approx = true; }
-  let statut = carte.type === 0 ? 'nouvelle' : carte.type === 2 ? 'revision' : 'apprentissage';
-  let ivl = carte.type === 2 ? carte.ivl : 0, dernier = finAnki || null;
-  const apres = reponses.filter((x) => x.t > finAnki);
-  for (const x of apres) {
-    const j = jourLocal(x.t), g = x.ok ? 3 : 1;
-    st = st ? review(st, g, dernierJour === null ? 0 : Math.max(0, j - dernierJour)) : initial(g);
-    dernierJour = j; dernier = x.t;
-    ivl = x.ok ? interval(st.s) : 0;
-    due = j + (x.ok ? ivl : 1);
-    statut = x.ok ? 'revision' : 'apprentissage';
+  const finAnki = Math.max(revs.length ? revs[revs.length - 1].id : 0, Number.isFinite(carte.mod) ? carte.mod * 1000 : 0);
+  // Options du moteur : préréglage du paquet d'origine (import), réglages éventuels de l'apprenant pour ce paquet ; jour dans le fuseau de l'apprenant.
+  let options = optionsPourCarteAnki(optionsImport, carte, { decalageMinutes: fuseau });
+  if (reglagesPaquet && Object.keys(reglagesPaquet).length) options = appliquerReglagesPaquet(options, reglagesPaquet);
+  const memoire = memoireAnkiCarte(carte);
+  const crtOk = Number.isFinite(crt);
+  const depart = etatDepuisCarteAnki({ ...carte, id: carte.id ?? 0, memoire: memoire ?? undefined }, { crt: crtOk ? crt : 0, decalageCreationMinutes: crtOk ? valeurFuseau(fuseau, crt * 1000) : 0, jour: options.jour });
+  if (depart.derniereRevision === null && revs.length) depart.derniereRevision = revs[revs.length - 1].id;
+  if (!crtOk && depart.type !== 'nouvelle' && !(carte.due > 1_000_000_000)) {
+    // Collection sans date de création : l'échéance d'Anki n'est pas lisible ; dernière révision + intervalle, comme avant.
+    const lrt = memoire?.derniereRevision ? jourLocal(memoire.derniereRevision * 1000) : dernierJour;
+    depart.echeanceJour = lrt !== null && carte.ivl > 0 ? lrt + carte.ivl : null;
+    const approx = depart.echeanceJour === null ? null : (depart.echeanceJour * 86400 + options.jour.heureDebut * 3600) * 1000;
+    depart.echeance = approx === null ? null : approx - valeurFuseau(fuseau, approx) * 60000;
   }
-  if (carte.queue === -1) statut = 'suspendue';
+  const apres = reponses.filter((x) => x.t > finAnki);
+  const { etat, etapes } = rejeu(apres.map((x) => (x.reinitialiser ? { t: x.t, reinitialiser: true } : { t: x.t, g: noteDe(x), ms: x.ms ?? null })), options, depart);
+  // Mémoire indicative mise à jour par les réponses KOTONOHA quand le moteur n'en tient pas (planificateur SM-2).
+  if (!etat.memoire) for (const x of apres) {
+    if (x.reinitialiser) { st = null; dernierJour = null; continue; }
+    const j = jourLocal(x.t), g = noteDe(x);
+    st = st ? review(st, g, dernierJour === null ? 0 : Math.max(0, j - dernierJour)) : initial(g);
+    dernierJour = j;
+  }
+  const suspendue = gestion?.suspendue ?? carte.queue === -1;
+  const statut = suspendue ? 'suspendue' : etat.type === 'nouvelle' ? 'nouvelle' : etat.type === 'revision' ? 'revision' : 'apprentissage';
+  const ivl = etat.type === 'revision' || etat.type === 'reapprentissage' ? etat.intervalle : 0;
+  const nRep = reponses.filter((x) => !x.reinitialiser).length, nApres = apres.filter((x) => !x.reinitialiser).length;
+  const derniere = apres.filter((x) => !x.reinitialiser).at(-1);
   return {
-    statut, due, ivl, s: st?.s ?? null, d: st?.d ?? null, approx,
-    maitrisee: statut !== 'suspendue' && ivl >= MATURE_JOURS,
-    repsAnki: carte.reps ?? 0, lapsesAnki: carte.lapses ?? 0, revisionsAnki: revs.length, reponsesKotonoha: reponses.length, reponsesApresAnki: apres.length,
-    dernier, source: apres.length ? (revs.length || carte.type !== 0 ? 'anki+kotonoha' : 'kotonoha') : 'anki',
+    statut, due: etat.echeanceJour, ivl,
+    s: etat.memoire ? etat.memoire.stabilite : st?.s ?? null, d: etat.memoire ? etat.memoire.difficulte : st?.d ?? null, approx: !etat.memoire && approx,
+    maitrisee: statut === 'revision' && ivl >= MATURE_JOURS,
+    repsAnki: carte.reps ?? 0, lapsesAnki: carte.lapses ?? 0, revisionsAnki: revs.length, reponsesKotonoha: nRep, reponsesApresAnki: nApres,
+    dernier: derniere ? derniere.t : finAnki || null, source: nApres ? (revs.length || carte.type !== 0 ? 'anki+kotonoha' : 'kotonoha') : 'anki',
+    // Moteur : état complet, échéance à la milliseconde (apprentissage en minutes), options, réponses rejouées ; gestion dérivée.
+    planif: etat, echeance: etat.echeance, options, etapes, finAnki,
+    enfouieJour: gestion?.enfouieJour ?? null, drapeau: gestion?.drapeau ?? (carte.flags ?? 0) & 7,
   };
 }
 
@@ -233,7 +258,7 @@ export function analyserImport({ donnees, meta, existant, index = null, maintena
   const revsPar = new Map(); for (const r of d.revisions) (revsPar.get(r.cid) || revsPar.set(r.cid, []).get(r.cid)).push(r);
   const etats = { nouvelles: 0, apprentissage: 0, revision: 0, maitrisees: 0, suspendues: 0, enfouies: 0, duesAujourdhui: 0, aVenir: 0 };
   for (const c of d.cartes) {
-    const e = etatCarte({ carte: c, revisions: revsPar.get(c.id) || [], crt: d.crt });
+    const e = etatCarte({ carte: c, revisions: revsPar.get(c.id) || [], crt: d.crt, optionsImport: d.options ?? null });
     if (e.statut === 'nouvelle') etats.nouvelles++; else if (e.statut === 'suspendue') etats.suspendues++; else if (e.statut === 'revision') etats.revision++; else etats.apprentissage++;
     if (e.maitrisee) etats.maitrisees++;
     if (c.queue === -2 || c.queue === -3) etats.enfouies++;
@@ -253,7 +278,42 @@ export function analyserImport({ donnees, meta, existant, index = null, maintena
     correspondances: index ? { liees, ambigues, sans, parType } : null,
     medias: meta.entreesMedias ?? 0, schema: d.schema, entree: meta.entree ?? null,
     planificationPresente: d.revisions.length > 0 || d.cartes.some((c) => c.type !== 0),
+    optionsAnki: resumerOptions(d.options, d.cartes),
   };
+}
+
+// ——— Options de planification et état mémoire enregistrés par Anki (lecture seule, lot C) ———
+
+/**
+ * État mémoire FSRS qu'Anki a rangé dans `cards.data` : `{stabilite, difficulte, retentionVisee, derniereRevision, declin, position, donneesPersonnalisees}`
+ * (seuls les champs présents). `carte.memoire` si l'import l'a déjà décodé ; sinon décodé depuis `carte.data` (versions importées avant le lot C :
+ * même résultat, rien à réimporter). `null` si Anki n'a rien enregistré d'exploitable. Ne modifie jamais la carte.
+ * @param {{memoire?: any, data?: any}} carte
+ */
+export function memoireAnkiCarte(carte) {
+  if (carte?.memoire) return carte.memoire;
+  let o; try { o = JSON.parse(typeof carte?.data === 'string' ? carte.data : ''); } catch { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const m = {}, n = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+  for (const [k, v] of [['stabilite', n(o.s)], ['difficulte', n(o.d)], ['retentionVisee', n(o.dr)], ['derniereRevision', n(o.lrt)], ['declin', n(o.decay)], ['position', n(o.pos)]]) if (v !== undefined) m[k] = v;
+  if (typeof o.cd === 'string' && o.cd) m.donneesPersonnalisees = o.cd;
+  return Object.keys(m).length ? m : null;
+}
+
+/**
+ * Préréglage d'options rattaché à un paquet Anki (`version.options`, ajoutées par le lot C ; absentes des versions plus anciennes : `null` = inconnu).
+ * @param {{presets?: any[], paquets?: any[]}|null|undefined} options @param {number} did identifiant Anki du paquet
+ */
+export function presetDuPaquet(options, did) {
+  const p = options?.paquets?.find((x) => x.id === did);
+  if (!p || p.presetId == null) return null;
+  return options.presets?.find((x) => x.id === p.presetId) ?? null;
+}
+
+/** Résumé des options lues (analyse avant import) : ce qu'Anki avait enregistré, sans interprétation. `null` si la lecture n'en fournit pas. */
+function resumerOptions(options, cartes) {
+  if (!options) return null;
+  return { source: options.source, presets: options.presets.length, paquets: options.paquets.length, fsrsActif: options.fsrsActif, jourDebutHeure: options.jourDebutHeure, cartesAvecEtatMemoire: cartes.reduce((n, c) => n + (memoireAnkiCarte(c) ? 1 : 0), 0) };
 }
 
 // ——— Corpus de travail (toutes versions) et séance ———
@@ -262,18 +322,25 @@ export function analyserImport({ donnees, meta, existant, index = null, maintena
  * Assemble le corpus à partir des enregistrements stockés. Les versions masquées (import annulé) sont ignorées en entier. Pour chaque
  * carte (clé d'état = lignée + clé), l'enregistrement retenu est celui de la version où la carte a été modifiée en dernier dans Anki
  * (`cards.mod`), puis la plus récemment importée : réimporter un export plus ancien ne fait jamais reculer l'état. Les révisions
- * d'origine de toutes les versions sont réunies (dédoublonnées par identifiant) ; les réponses KOTONOHA sont lues dans le journal.
+ * d'origine de toutes les versions sont réunies (dédoublonnées par identifiant) ; les réponses KOTONOHA, la gestion (suspension,
+ * enfouissement, drapeau, remise à neuf) et les réglages de paquet sont lus dans le journal. Chaque item porte `paquetId`
+ * (`anki:<lignée>#<did>`, portée des réglages) et l'état du moteur (`etat.planif`).
  * @param {{versions: any[], lignees: any[], notes: any[], cartes: any[], revisions: any[], masques?: Set<string>}} s
  * @param {{sorted: any[], neutralized?: string[]}|null} derived vue dérivée du journal
+ * @param {{fuseau?: number|((ms: number) => number)}} [o] décalage horaire de l'apprenant (par défaut : celui de l'appareil)
  */
-export function assemblerCorpus(s, derived) {
+export function assemblerCorpus(s, derived, { fuseau = fuseauLocal } = {}) {
   const masques = s.masques || new Set();
   const versions = s.versions.filter((v) => !masques.has(v.id)).sort((a, b) => a.importeLe - b.importeLe || (a.id < b.id ? -1 : 1));
   const rang = new Map(versions.map((v, i) => [v.id, i]));
   const verInfo = new Map(versions.map((v) => [v.id, v]));
   const notes = new Map(); for (const n of s.notes) if (rang.has(n.version)) notes.set(`${n.version}|${n.id}`, n);
   const off = new Set(derived?.neutralized || []), reponses = new Map();
-  for (const o of derived?.sorted || []) if (o.type === 'answer' && !off.has(o.op) && o.subject.startsWith('anki:')) (reponses.get(o.subject) || reponses.set(o.subject, []).get(o.subject)).push({ t: o.t, ok: o.payload.ok === true });
+  for (const o of derived?.sorted || []) {
+    if ((o.type !== 'answer' && o.type !== 'card.forget') || off.has(o.op) || !o.subject.startsWith('anki:')) continue;
+    (reponses.get(o.subject) || reponses.set(o.subject, []).get(o.subject)).push(o.type === 'card.forget' ? { t: o.t, reinitialiser: true } : { t: o.t, ok: o.payload.ok === true, g: noteDe(o.payload), ms: o.payload.ms ?? null });
+  }
+  const gestion = derived ? gestionDepuisJournal(derived) : new Map(), reglages = derived ? reglagesDepuisJournal(derived) : {};
   const cartes = new Map(), sujetDe = new Map(); // clé d'état → carte retenue ; (version|cid) → clé d'état
   for (const c of s.cartes) {
     if (!rang.has(c.version)) continue;
@@ -287,9 +354,11 @@ export function assemblerCorpus(s, derived) {
   const items = [];
   for (const [k, x] of cartes) {
     const note = notes.get(`${x.carte.version}|${x.carte.nid}`) || null;
-    const etat = etatCarte({ carte: x.carte, revisions: [...(revs.get(k)?.values() || [])], reponses: reponses.get(k) || [], crt: x.version.crt });
+    const paquetId = `anki:${String(x.lignee).replace(/^ku:lin:/, '')}#${x.carte.odid || x.carte.did}`;
+    const revisions = [...(revs.get(k)?.values() || [])];
+    const etat = etatCarte({ carte: x.carte, revisions, reponses: reponses.get(k) || [], crt: x.version.crt, optionsImport: x.version.options ?? null, fuseau, gestion: gestion.get(k) ?? null, reglagesPaquet: reglages[paquetId] ?? null });
     const paquet = (x.version.paquets || []).find((p) => p.id === x.carte.did)?.nom ?? 'Sans paquet';
-    items.push({ ...x, note, paquet, modele: (x.version.modeles || []).find((m) => m.id === note?.mid) || null, etat });
+    items.push({ ...x, note, paquet, paquetId, revisions, modele: (x.version.modeles || []).find((m) => m.id === note?.mid) || null, etat });
   }
   items.sort((a, b) => (a.sujet < b.sujet ? -1 : 1));
   const lignees = s.lignees.map((l) => ({ ...l, versions: s.versions.filter((v) => v.lignee === l.id).map((v) => ({ ...v, masque: masques.has(v.id) })) }));
@@ -297,13 +366,16 @@ export function assemblerCorpus(s, derived) {
 }
 
 /**
- * Séance du jour : cartes dues (échéance passée ou du jour), puis au plus `nouvelles` cartes jamais étudiées, dans l'ordre d'Anki.
- * Les imports annulés (versions masquées) et les cartes suspendues ne sont jamais servis. L'arriéré n'est pas imposé : la séance s'arrête quand on veut.
+ * Séance du jour de l'écran « Fiches Anki » actuel : cartes dues (échéance du moteur passée ou du jour), puis au plus `nouvelles`
+ * cartes jamais étudiées, dans l'ordre d'Anki. Les imports annulés (versions masquées), les cartes suspendues et les cartes enfouies
+ * aujourd'hui ne sont jamais servis. L'arriéré n'est pas imposé : la séance s'arrête quand on veut. La file complète « comme Anki »
+ * (compteurs, limites des paquets, apprentissage en minutes, sœurs) est `fileDuJour` (core/fiches/file.js).
  * @param {any[]} items @param {number} maintenant @param {{nouvelles?: number, paquet?: string|null}} [o]
  */
 export function preparerSeanceAnki(items, maintenant, { nouvelles = NOUVELLES_PAR_JOUR, paquet = null } = {}) {
   const jour = jourLocal(maintenant);
-  const actifs = items.filter((i) => (!paquet || i.paquet === paquet) && i.note);
+  const enfouie = (i) => i.etat.enfouieJour != null && i.etat.options && contexteJour(maintenant, i.etat.options.jour).jour === i.etat.enfouieJour;
+  const actifs = items.filter((i) => (!paquet || i.paquet === paquet) && i.note && !enfouie(i));
   const dues = actifs.filter((i) => (i.etat.statut === 'revision' || i.etat.statut === 'apprentissage') && i.etat.due !== null && i.etat.due <= jour)
     .sort((a, b) => a.etat.due - b.etat.due || (a.sujet < b.sujet ? -1 : 1));
   // Nouvelles déjà commencées aujourd'hui (première réponse KOTONOHA du jour sur une carte nouvelle dans Anki) : comptées dans la limite.

@@ -23,7 +23,7 @@ export const ONGLETS = Object.freeze([
     { vue: 'atelier', titre: 'Atelier', hash: '#/atelier' },
     { vue: 'examens', titre: 'Examens', hash: '#/examens' },
     { vue: 'erreurs', titre: 'Carnet d’erreurs', hash: '#/erreurs' },
-    { vue: 'anki', titre: 'Fiches Anki', hash: '#/anki' },
+    { vue: 'fiches', titre: 'Fiches', hash: '#/fiches' },
   ] },
   { id: 'voyager', k: '旅', titre: 'Voyager', hash: '#/voyage', rubriques: [
     { vue: 'voyage', titre: 'Voyage', hash: '#/voyage' },
@@ -47,7 +47,7 @@ export const ONGLETS = Object.freeze([
 ].map((o) => Object.freeze({ ...o, rubriques: Object.freeze(o.rubriques.map((r) => Object.freeze(r))) })));
 
 /** Vues rattachées à une rubrique voisine (elles n'ont pas d'entrée propre). */
-const PARENT = Object.freeze({ lecon: 'parcours', examen: 'examens', positionnement: 'accueil', compte: 'profil', effacement: 'reglages' });
+const PARENT = Object.freeze({ lecon: 'parcours', examen: 'examens', positionnement: 'accueil', compte: 'profil', effacement: 'reglages', anki: 'fiches' });
 
 /** Rubrique (vue) à marquer comme courante, ou null. @param {{vue: string}} r */
 export function rubriqueDe(r) {
