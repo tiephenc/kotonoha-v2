@@ -1,0 +1,20 @@
+{
+  "name": "KOTONOHA · 言の葉",
+  "short_name": "KOTONOHA",
+  "description": "Préparation gratuite au JLPT en français, du N5 au N1.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2A180E",
+  "theme_color": "#5E331C",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

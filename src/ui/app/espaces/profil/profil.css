@@ -1,0 +1,249 @@
+/* KOTONOHA 2 · feuille commune des espaces de suivi : Profil (seuil et plaque), Progrès (livre de compte), Maîtrise (étagère
+   et pierres de gué), Calendrier (koyomi), Carnet (cahier relié). Tout est préfixé par `.esp-perso` (classe de chaque vue).
+   Jetons : monde.css et jetons.css ; chaque couleur a sa valeur de nuit par ces jetons. Aucun style en ligne. */
+
+/* ——— Communs : en-tête, sous-navigation, champs, listes ——— */
+.esp-perso { gap: var(--space-6); max-width: var(--wrap); }
+.esp-perso .sr-seul { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.esp-perso .esp-entete { display: grid; gap: var(--space-4); }
+.esp-perso .esp-titre { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.esp-perso .esp-kanji { font: 800 clamp(34px, 5vw, 56px) / 1 var(--font-title); color: var(--color-link); }
+.esp-perso .esp-chapeau { max-width: var(--measure-fr); margin: 0; }
+.esp-perso .esp-erreur { padding: var(--space-4); border: 1.5px solid var(--color-error); border-radius: 4px; display: grid; gap: var(--space-3); justify-items: start; }
+.esp-perso .esp-chargement { display: flex; align-items: center; gap: var(--space-3); margin: 0; }
+
+.esp-perso .champ { display: grid; gap: var(--space-1); min-width: 0; }
+.esp-perso .champ > label, .esp-perso .pf-ajout > label { font: 700 14px / 1.4 var(--font-body); }
+.esp-perso .champ-rang { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.esp-perso .champ-texte, .esp-perso .champ-date, .esp-perso textarea.lignes { font: var(--type-body); color: var(--color-text); background: var(--color-surface); border: var(--border-field) solid var(--color-field-border); border-radius: var(--radius-sm); min-height: 44px; padding: var(--space-2) var(--space-3); box-sizing: border-box; min-width: 0; }
+.esp-perso .champ-texte { flex: 1 1 14em; width: 100%; }
+.esp-perso .champ-select { min-width: 0; max-width: 100%; }
+.esp-perso .champ-texte:focus-visible, .esp-perso .champ-date:focus-visible, .esp-perso textarea.lignes:focus-visible { outline: var(--border-focus) solid var(--color-focus); outline-offset: 2px; }
+.esp-perso .btn-discret { padding: 0 var(--space-3); font-size: 13.5px; }
+.esp-perso .pf-liste { list-style: none; padding: 0; display: grid; gap: 0; }
+.esp-perso .pf-liste > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px dashed var(--filet-encre); }
+.esp-perso .pf-liste > li:first-child { border-top: 0; }
+.esp-perso .pf-ajout { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+.esp-perso .obj-fait .chk span:last-child { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.esp-perso details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font: 700 15px / 1.4 var(--font-body); }
+.esp-perso .pf-faits { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-4); margin: 0; }
+.esp-perso .pf-faits dt, .esp-perso .pf-faits dd { margin: 0; padding: var(--space-2) 0; border-top: 1px dotted var(--filet-encre); min-width: 0; }
+.esp-perso .pf-faits dt:first-of-type, .esp-perso .pf-faits dt:first-of-type + dd { border-top: 0; }
+.esp-perso .pf-faits dd { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* conflit : deux versions côte à côte, choix explicite */
+.esp-perso .conflit { border: 2px dashed var(--color-info); border-radius: 4px; padding: var(--space-4); display: grid; gap: var(--space-3); background: color-mix(in srgb, var(--color-info) 7%, var(--color-surface)); }
+.esp-perso .conflit h3, .esp-perso .conflit h4 { margin: 0; font: 700 16px / 1.4 var(--font-title); }
+.esp-perso .conflit-liste { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-3); }
+.esp-perso .conflit-version { border: 1px solid var(--color-border-strong); background: var(--color-surface); border-radius: 4px; padding: var(--space-3); display: grid; gap: var(--space-2); align-content: start; }
+.esp-perso .conflit-date { font-weight: 400; font-size: 13px; color: var(--color-text-2); }
+.esp-perso .bandeau-conflit { margin: 0; padding: var(--space-3) var(--space-4); border-left: 4px solid var(--color-info); background: color-mix(in srgb, var(--color-info) 10%, var(--color-surface)); }
+
+@keyframes esp-apparait { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.esp-perso .feuillet, .esp-perso .page-note, .esp-perso .compartiment { animation: esp-apparait var(--dur-base) var(--ease) both; }
+
+/* ——— Profil : le seuil de la maison et sa plaque nominative ——— */
+@media (min-width: 900px) {
+  .vue-profil { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .vue-profil > .esp-entete, .vue-profil > .seuil, .vue-profil > .pf-portes { grid-column: 1 / -1; }
+}
+.vue-profil .seuil { position: relative; padding-top: 14px; }
+.vue-profil .seuil-poutre { position: absolute; left: -10px; right: -10px; top: 0; height: 14px; border-radius: 7px; background: var(--veine) 0 0 / 420px 14px, linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 55%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); }
+.vue-profil .plaque { position: relative; display: grid; gap: var(--space-4); padding: var(--space-6) clamp(var(--space-5), 4vw, 40px); background: var(--grain), linear-gradient(color-mix(in srgb, var(--plaque) 80%, transparent), color-mix(in srgb, var(--plaque) 80%, transparent)), var(--veine) 0 0 / 420px 60px, var(--plaque); color: var(--plaque-texte); border: 2px solid var(--plaque-bord); border-radius: 4px; box-shadow: var(--ombre-tissu), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.vue-profil .plaque::before, .vue-profil .plaque::after { content: ""; position: absolute; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #d8cdb8, #5a4a38); box-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
+.vue-profil .plaque::before { left: 12px; } .vue-profil .plaque::after { right: 12px; }
+.vue-profil .plaque h2 { margin: 0; color: var(--plaque-texte); }
+.vue-profil .plaque-kanji { position: absolute; right: clamp(24px, 4vw, 44px); top: 18px; font: 800 clamp(26px, 4vw, 40px) / 1 var(--font-title); letter-spacing: .12em; color: var(--plaque-texte); }
+.vue-profil .plaque-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); }
+.vue-profil .plaque .champ-large { grid-column: 1 / -1; }
+.vue-profil .plaque .champ-select, .vue-profil .plaque .champ-date { background: var(--color-surface); color: var(--color-text); }
+.vue-profil .plaque .btn-secondaire { color: var(--plaque-texte); border-color: var(--plaque-texte); }
+.vue-profil .plaque .btn-secondaire:hover:not([aria-disabled="true"]) { background: var(--plaque-texte); color: var(--plaque); }
+.vue-profil .plaque .aide-courte, .vue-profil .plaque-info { color: var(--plaque-texte); margin: 0; }
+.vue-profil .plaque a:not(.btn) { color: var(--plaque-texte); }
+.vue-profil .plaque-info { font-weight: 700; padding: var(--space-3) 0; border-top: 1px solid var(--plaque-bord); }
+.vue-profil .plaque-sessions { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--space-1) var(--space-4); }
+.vue-profil .plaque-sessions li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.vue-profil .pf-portes-liste { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.vue-profil .pf-portes-liste li { display: grid; gap: var(--space-1); align-content: start; padding: 0 0 var(--space-3); border-bottom: 3px solid var(--bois-clair); }
+.vue-profil .porte { display: flex; align-items: center; justify-content: space-between; min-height: 48px; text-decoration: none; color: var(--color-text); }
+.vue-profil .porte::after { content: ""; width: 8px; height: 8px; border: solid var(--color-link); border-width: 2px 2px 0 0; transform: rotate(45deg); margin-right: 4px; }
+.vue-profil .porte-nom { font: 800 19px / 1.3 var(--font-title); }
+.vue-profil .porte:hover .porte-nom { text-decoration: underline; }
+.vue-profil .porte-texte { color: var(--color-text-2); font-size: 14.5px; }
+
+/* ——— Progrès : livre de compte relié ——— */
+.vue-progres .livre { display: grid; grid-template-columns: clamp(14px, 3vw, 30px) minmax(0, 1fr); box-shadow: var(--ombre-tissu); border-radius: 3px; }
+.vue-progres .livre-dos { background: var(--grain), var(--teinture); border-radius: 3px 0 0 3px; position: relative; }
+.vue-progres .livre-dos::after { content: ""; position: absolute; inset: 14px 30% 14px 30%; background: repeating-linear-gradient(180deg, var(--reserve) 0 10px, transparent 10px 36px); opacity: .55; }
+.vue-progres .livre-pages { background: var(--color-surface); border: 1px solid var(--filet-encre); border-left: 0; border-radius: 0 3px 3px 0; padding: var(--space-5) clamp(var(--space-4), 3vw, 34px); display: grid; gap: var(--space-5); min-width: 0; }
+.vue-progres .feuillet { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 3px double var(--filet-encre); min-width: 0; }
+.vue-progres .feuillet:first-child { border-top: 0; padding-top: 0; }
+.vue-progres .ens-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-5) var(--space-6); align-items: start; }
+.vue-progres .registre { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.vue-progres .registre caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.vue-progres .registre th, .vue-progres .registre td { padding: var(--space-2) var(--space-2); text-align: right; border-bottom: 1px dotted var(--filet-encre); overflow-wrap: anywhere; vertical-align: baseline; }
+.vue-progres .registre thead th { font: 700 13px / 1.3 var(--font-body); border-bottom: 2px solid var(--color-action); color: var(--color-text-2); vertical-align: bottom; }
+.vue-progres .registre tbody th { text-align: left; font: 800 16px / 1.3 var(--font-title); border-right: 1px solid color-mix(in srgb, var(--color-action) 40%, transparent); }
+.vue-progres .registre thead th:first-child { text-align: left; }
+.vue-progres .gr-duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-5); }
+.vue-progres .graphique { margin: 0; display: grid; gap: var(--space-2); }
+.vue-progres .gr-cadre { position: relative; height: 150px; padding-top: 18px; border-left: 1.5px solid var(--color-text-2); border-bottom: 1.5px solid var(--color-text-2); }
+.vue-progres .gr-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.vue-progres .gr-barre { fill: var(--color-info); }
+.vue-progres .gr-repere { stroke: var(--color-border-strong); stroke-dasharray: 3 4; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vue-progres .gr-courbe polyline { stroke: var(--color-action); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vue-progres .gr-courbe circle { fill: var(--color-surface); stroke: var(--color-action); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.vue-progres .gr-max { position: absolute; left: 6px; top: 0; font: 700 12px / 1 var(--font-body); color: var(--color-text-2); }
+.vue-progres .gr-axe { display: flex; justify-content: space-between; font: 700 12px / 1.3 var(--font-body); color: var(--color-text-2); }
+.vue-progres .graphique figcaption { font-size: 14px; color: var(--color-text-2); }
+.vue-progres .gr-valeurs { font-size: 14px; }
+.vue-progres .gr-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.vue-progres .gr-table th, .vue-progres .gr-table td { text-align: left; padding: 2px var(--space-2); border-bottom: 1px dotted var(--filet-encre); }
+.vue-progres .gr-table caption { text-align: left; font-weight: 700; padding: var(--space-2) 0; }
+.vue-progres .hm-cadre { max-width: 420px; }
+.vue-progres .hm-svg { width: 100%; height: auto; display: block; }
+.vue-progres .hm { fill: none; stroke: var(--color-border-strong); stroke-width: 1; }
+.vue-progres .hm-1 { fill: color-mix(in srgb, var(--color-success) 35%, transparent); stroke: var(--color-success); }
+.vue-progres .hm-2 { fill: color-mix(in srgb, var(--color-success) 65%, transparent); stroke: var(--color-success); }
+.vue-progres .hm-3 { fill: var(--color-success); stroke: var(--color-success); }
+.vue-progres .etapes { list-style: none; padding: 0; display: grid; gap: 0; }
+.vue-progres .etapes li { padding: var(--space-3) 0; border-top: 1px dashed var(--filet-encre); }
+.vue-progres .etapes li:first-child { border-top: 0; }
+
+/* ——— Maîtrise : l'étagère et les pierres de gué ——— */
+.vue-maitrise .maitrise-corps { display: grid; gap: var(--space-6); }
+.vue-maitrise .gue-section { display: grid; gap: var(--space-3); padding: var(--space-5) clamp(var(--space-4), 3vw, 34px); border-radius: 4px; border: 1px solid var(--filet-encre); background: linear-gradient(180deg, color-mix(in srgb, var(--color-info) 8%, var(--color-surface)), color-mix(in srgb, var(--color-info) 16%, var(--color-surface))); }
+.vue-maitrise .gue { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); align-items: start; }
+.vue-maitrise .gue-pierre { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border: 2px solid var(--pierre-bord); border-radius: 32px 26px 30px 24px / 26px 30px 24px 32px; background: var(--pierre); color: var(--color-text); box-shadow: 0 5px 0 -2px var(--pierre-bord); }
+.vue-maitrise .gue-pierre:nth-child(even) { margin-top: var(--space-4); }
+.vue-maitrise .gue-pierre h3 { margin: 0; }
+.vue-maitrise .gue-pierre p { margin: 0; font-size: 14.5px; }
+.vue-maitrise .gue-nb { font-weight: 700; }
+.vue-maitrise .pips { display: inline-flex; gap: 3px; }
+.vue-maitrise .pips i { width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 2px; display: block; }
+.vue-maitrise .pips i.plein { background: currentColor; }
+.vue-maitrise .degre-aucun { background: transparent; border-style: dashed; }
+.vue-maitrise .degre-consulte { background: var(--pierre); }
+.vue-maitrise .degre-etudie { background: var(--pierre); border-width: 3px; }
+.vue-maitrise .degre-compris { background: var(--mousse-pale); border-color: var(--mousse); }
+.vue-maitrise .degre-maitrise { background: var(--mousse); border-color: var(--mousse); color: var(--reserve); box-shadow: 0 5px 0 -2px var(--teinture-2); }
+.vue-maitrise .etagere { display: grid; gap: var(--space-4); }
+.vue-maitrise .champ-filtre { max-width: 20em; }
+.vue-maitrise .compartiment { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-4) 0; background: color-mix(in srgb, var(--bois-clair) 14%, var(--color-surface)); border: 1px solid var(--filet-encre); border-bottom: 0; border-radius: 4px 4px 0 0; position: relative; margin-bottom: 14px; }
+.vue-maitrise .compartiment::after { content: ""; display: block; height: 14px; margin: var(--space-3) calc(var(--space-4) * -1) 0; background: var(--veine) 0 0 / 420px 14px, linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 60%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); }
+.vue-maitrise .compartiment h3 { margin: 0; }
+.vue-maitrise .pierres { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+.vue-maitrise .pierre { display: grid; place-items: center; align-content: center; gap: 3px; min-height: 52px; min-width: 44px; border: 2px solid var(--pierre-bord); border-radius: 44% 56% 48% 52% / 56% 46% 54% 44%; text-decoration: none; color: var(--color-text); font: 700 13px / 1 var(--font-body); }
+.vue-maitrise .pierre.degre-maitrise { color: var(--reserve); }
+.vue-maitrise .pierre:hover { transform: translateY(-2px); }
+.vue-maitrise .pierre.degre-aucun { background: color-mix(in srgb, var(--color-bg) 70%, transparent); }
+.vue-maitrise .lacunes { display: grid; gap: var(--space-4); }
+.vue-maitrise .lacunes-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-5); align-items: start; }
+.vue-maitrise .lacunes-large { grid-column: 1 / -1; }
+.vue-maitrise .lacunes h3 { margin: 0 0 var(--space-2); }
+.vue-maitrise .lacunes-liste { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+.vue-maitrise .lacune-libre { display: grid; gap: var(--space-2); justify-items: start; }
+.vue-maitrise .jetons { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vue-maitrise .jetons li { display: inline-flex; align-items: baseline; gap: var(--space-1); padding: 2px var(--space-3); border: 1px solid var(--pierre-bord); border-radius: 12px; background: var(--pierre); }
+.vue-maitrise .jeton-ja { font: 800 24px / 1.3 var(--font-title); }
+
+/* ——— Calendrier : le koyomi, calendrier mural de papier ——— */
+.vue-calendrier .cal-haut, .vue-calendrier .cal-bas { display: grid; gap: var(--space-4); }
+.vue-calendrier .cal-haut-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); align-items: start; }
+.vue-calendrier .cal-retour { border-left: 4px solid var(--color-info); }
+.vue-calendrier .koyomi { position: relative; margin-top: 18px; background: var(--color-surface); border: 1px solid var(--filet-encre); border-radius: 3px; box-shadow: var(--ombre-tissu); }
+.vue-calendrier .koyomi-cordon { position: absolute; top: -18px; left: 50%; width: 22px; height: 22px; margin-left: -11px; border: 3px solid var(--bois-moyen); border-radius: 50%; background: var(--color-bg); z-index: 1; }
+.vue-calendrier .koyomi-planche { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) clamp(var(--space-4), 3vw, 34px) var(--space-4); background: var(--grain), var(--teinture); color: var(--reserve); border-radius: 3px 3px 0 0; }
+.vue-calendrier .koyomi-planche h2 { margin: 0; color: var(--reserve); font: 800 clamp(22px, 3vw, 30px) / 1.2 var(--font-title); text-transform: capitalize; }
+.vue-calendrier .koyomi-kanji { font: 800 clamp(34px, 5vw, 52px) / 1 var(--font-title); color: var(--reserve); }
+.vue-calendrier .koyomi-barre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) clamp(var(--space-3), 3vw, 34px); border-bottom: 1px solid var(--filet-encre); }
+.vue-calendrier .cal-modes { display: inline-flex; gap: var(--space-1); margin-left: auto; }
+.vue-calendrier .cal-nav, .vue-calendrier .cal-mode { min-width: 44px; }
+.vue-calendrier .cal-mode[aria-pressed="true"] { background: var(--color-text); color: var(--color-bg); }
+.vue-calendrier .koyomi-feuille { padding: var(--space-3) clamp(var(--space-2), 2vw, 26px) var(--space-4); display: grid; gap: var(--space-3); }
+.vue-calendrier .koyomi-grille { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.vue-calendrier .koyomi-grille th { font: 700 12.5px / 1.2 var(--font-body); padding: var(--space-2) 0; color: var(--color-text-2); text-transform: capitalize; }
+.vue-calendrier .koyomi-grille td { padding: 0; border: 1px solid var(--filet-encre); vertical-align: top; }
+.vue-calendrier .jour { appearance: none; display: grid; grid-template-rows: auto 1fr auto; width: 100%; min-height: 58px; padding: 4px 4px 3px; border: 0; background: transparent; color: var(--color-text); text-align: left; font: 700 13px / 1.2 var(--font-body); cursor: pointer; box-sizing: border-box; position: relative; }
+.vue-calendrier .jour:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.vue-calendrier .jour:focus-visible { outline: var(--border-focus) solid var(--color-focus); outline-offset: -3px; }
+.vue-calendrier .jour-num { font: 800 16px / 1 var(--font-title); }
+.vue-calendrier .jour[aria-current="date"] .jour-num { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.vue-calendrier .jour-marque { font-size: 13px; font-weight: 700; }
+.vue-calendrier .jour-min { font: 500 11px / 1 var(--font-body); color: var(--color-text-2); }
+.vue-calendrier .jour.hors-mois { background: color-mix(in srgb, var(--color-bg) 60%, transparent); color: var(--color-text-3); }
+.vue-calendrier .etat-faite { background: color-mix(in srgb, var(--color-success) 20%, var(--color-surface)); }
+.vue-calendrier .etat-bonus { background: color-mix(in srgb, var(--color-success) 10%, var(--color-surface)); box-shadow: inset 0 -3px 0 var(--color-success); }
+.vue-calendrier .etat-prevue { box-shadow: inset 0 0 0 2px var(--color-text-2); }
+.vue-calendrier .etat-nonfaite { box-shadow: inset 0 0 0 1.5px var(--color-text-3); background: repeating-linear-gradient(0deg, transparent 0 5px, var(--filet-encre) 5px 6px); }
+.vue-calendrier .etat-reportee { background: color-mix(in srgb, var(--color-info) 13%, var(--color-surface)); }
+.vue-calendrier .etat-repos { background: color-mix(in srgb, var(--bois-clair) 16%, var(--color-surface)); }
+.vue-calendrier .etat-pause { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--bois-moyen) 22%, var(--color-surface)) 0 6px, var(--color-surface) 6px 12px); }
+.vue-calendrier .jour-examen { box-shadow: inset 0 0 0 3px var(--color-action); }
+.vue-calendrier .jour-choisi { outline: 3px solid var(--color-text); outline-offset: -3px; }
+.vue-calendrier .koyomi-semaine { list-style: none; padding: 0; display: grid; gap: var(--space-2); }
+.vue-calendrier .koyomi-semaine li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-3); align-items: center; border: 1px solid var(--filet-encre); }
+.vue-calendrier .koyomi-semaine .jour { min-height: 64px; }
+.vue-calendrier .semaine-texte { padding-right: var(--space-2); font-size: 15px; }
+.vue-calendrier .legende { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: 13.5px; }
+.vue-calendrier .legende li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.vue-calendrier .leg-marque { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1px solid var(--filet-encre); font-weight: 700; }
+.vue-calendrier .cal-jour { gap: var(--space-4); }
+.vue-calendrier .cal-jour h2 { text-transform: capitalize; margin: 0; }
+.vue-calendrier .cal-jour-etat { margin: 0; }
+.vue-calendrier .cal-hist ul { padding-left: var(--space-5); }
+.vue-calendrier .cal-actions { display: grid; gap: var(--space-3); }
+.vue-calendrier .cal-actions h3, .vue-calendrier .cal-hist h3 { margin: 0; }
+.vue-calendrier .cal-seance { display: grid; gap: var(--space-2); padding: var(--space-3); border: 1px dashed var(--color-border-strong); border-radius: 4px; }
+.vue-calendrier .cal-seance p { margin: 0; }
+.vue-calendrier .cal-pause-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--space-3); align-items: end; margin-top: var(--space-4); }
+.vue-calendrier .ruban { display: flex; gap: 1px; height: 22px; margin: var(--space-2) 0; }
+.vue-calendrier .ruban-jour { flex: 1; border: 1px solid var(--filet-encre); background: transparent; }
+.vue-calendrier .ruban-jour.travail { background: var(--color-success); border-color: var(--color-success); }
+.vue-calendrier .ruban-jour.pause { background: repeating-linear-gradient(135deg, var(--bois-moyen) 0 2px, transparent 2px 4px); }
+.vue-calendrier .periodes { list-style: none; padding: 0; display: grid; gap: var(--space-1); }
+
+/* ——— Carnet : le cahier relié aux pages lignées ——— */
+.vue-carnet .cahier { display: grid; grid-template-columns: clamp(16px, 3.5vw, 36px) minmax(0, 1fr); box-shadow: var(--ombre-tissu); border-radius: 3px; }
+.vue-carnet .cahier-reliure { background: var(--grain), var(--teinture); border-radius: 3px 0 0 3px; position: relative; }
+.vue-carnet .cahier-reliure::after { content: ""; position: absolute; inset: 10px 35% 10px 35%; background: repeating-linear-gradient(180deg, var(--reserve) 0 14px, transparent 14px 40px); border-radius: 3px; opacity: .6; }
+.vue-carnet .cahier-pages { position: relative; display: grid; gap: var(--space-4); align-content: start; padding: var(--space-5) clamp(var(--space-4), 3vw, 40px) var(--space-6) clamp(var(--space-5), 5vw, 64px); background: var(--color-surface); border: 1px solid var(--filet-encre); border-left: 0; border-radius: 0 3px 3px 0; min-width: 0; }
+.vue-carnet .cahier-pages::before { content: ""; position: absolute; top: 0; bottom: 0; left: clamp(var(--space-3), 3vw, 44px); width: 2px; background: color-mix(in srgb, var(--garance-pan) 55%, transparent); }
+.vue-carnet .cahier-pages > * { min-width: 0; }
+.vue-carnet .cahier-outils { display: grid; gap: var(--space-3); }
+.vue-carnet .outils-rang { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: end; }
+.vue-carnet .champ-recherche { flex: 1 1 14em; }
+.vue-carnet .etiquettes { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vue-carnet .puce { min-height: 44px; padding: 0 var(--space-3); border: 1.5px solid var(--color-text-2); border-radius: 22px; background: transparent; color: var(--color-text); font: 700 13.5px / 1 var(--font-body); cursor: pointer; }
+.vue-carnet .puce:hover { background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.vue-carnet .puce[aria-pressed="true"] { background: var(--color-text); color: var(--color-bg); }
+.vue-carnet .puce[aria-pressed="true"]::before { content: "✓ "; }
+.vue-carnet .puce-nb { font-weight: 400; }
+.vue-carnet .page-edition { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1.5px solid var(--color-border-strong); border-radius: 3px; background: color-mix(in srgb, var(--color-bg) 50%, var(--color-surface)); }
+.vue-carnet .page-edition h2 { margin: 0; }
+.vue-carnet textarea.lignes { width: 100%; line-height: 32px; font: var(--type-body-ja); line-height: 32px; resize: vertical; padding-block: 0; background-image: repeating-linear-gradient(transparent 0 31px, var(--filet-encre) 31px 32px); background-attachment: local; }
+.vue-carnet .pages-liste { list-style: none; padding: 0; display: grid; gap: var(--space-5); }
+.vue-carnet .page-note { display: grid; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px dashed var(--color-border-strong); }
+.vue-carnet .page-note h3 { margin: 0; font: 800 20px / 1.4 var(--font-title); }
+.vue-carnet .note-meta { margin: 0; font-size: 13.5px; color: var(--color-text-2); }
+.vue-carnet .note-genre { font-weight: 700; }
+.vue-carnet .note-texte { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 32px; font-size: 17px; background-image: repeating-linear-gradient(transparent 0 31px, var(--filet-encre) 31px 32px); }
+.vue-carnet .note-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vue-carnet .conflit-note .note-texte { max-height: 14em; overflow: auto; }
+.vue-carnet .cn-corbeille { margin-top: var(--space-4); }
+
+/* ——— Téléphone et mouvement réduit ——— */
+@media (max-width: 640px) {
+  .esp-perso .jour-min { display: none; }
+  .vue-calendrier .jour { min-height: 52px; padding: 3px 2px; }
+  .vue-calendrier .koyomi-grille th { font-size: 11px; }
+  .vue-calendrier .cal-modes { margin-left: 0; }
+  .vue-profil .plaque-kanji { display: none; }
+  .vue-carnet .cahier-pages::before { display: none; }
+  .vue-maitrise .gue-pierre:nth-child(even) { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .esp-perso *, .esp-perso *::before, .esp-perso *::after { animation: none !important; transition: none !important; }
+}
+html[data-mouvement="reduit"] .esp-perso *, html[data-mouvement="reduit"] .esp-perso *::before, html[data-mouvement="reduit"] .esp-perso *::after { animation: none !important; transition: none !important; }

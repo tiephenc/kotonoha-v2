@@ -30,6 +30,10 @@ import { vueErreurs } from './vue-erreurs.js';
 import { exporterSauvegarde } from './sauvegarde.js';
 import { appliquerTheme, THEME_DEFAUT } from './theme.js';
 import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
+import { documents } from '../../app/documents.js';
+import { REGISTRE } from './espaces/registre.js';
+import { installerRecherche } from './recherche.js';
+import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -84,6 +88,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     return;
   }
   ctx.journal = journal;
+  ctx.docs = documents(journal);
   // Stockage persistant (07 §17.8) : demandé dès qu'il existe une progression à protéger, sans bloquer le démarrage.
   if (journal.ops?.length) requestPersist().catch(() => {});
   ctx.prefs = () => journal.view.prefs;
@@ -174,9 +179,27 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   // Différé (D-2) : le catalogue (≈ 4 Mo) n'est demandé que lorsqu'une vue qui en dépend est affichée, puis gardé en mémoire.
   const cat = { statut: 'inactif', erreur: null };
   let courante = null, premier = true;
+  // Navigation : six onglets (l'onglet courant est marqué) et la bande de rubriques de l'onglet courant.
   const nav = document.querySelectorAll('#nav-principale a');
+  const sousNav = $('sous-nav');
+  let ongletAffiche = null;
+  function marquerNavigation(r) {
+    const o = ongletDe(r), rub = rubriqueDe(r);
+    for (const a of nav) { if (a.dataset.onglet === o) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    document.body.dataset.onglet = o ?? '';
+    if (!sousNav) return;
+    const def = onglet(o);
+    sousNav.hidden = !def;
+    if (!def) { ongletAffiche = null; return; }
+    if (ongletAffiche !== o) {
+      ongletAffiche = o;
+      sousNav.setAttribute('aria-label', `Rubriques ${def.titre}`);
+      sousNav.replaceChildren(h('ul', { class: 'sous-nav-liste' }, ...def.rubriques.map((x) => h('li', {}, h('a', { href: x.hash, 'data-rubrique': x.vue }, x.titre)))));
+    }
+    for (const a of sousNav.querySelectorAll('a')) { if (a.dataset.rubrique === rub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  }
   // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons des niveaux ouverts).
-  const besoinCatalogue = (vue = analyser(location.hash).vue) => !SANS_CATALOGUE.includes(vue) || vue === 'anki' || ((vue === 'revision' || vue === 'positionnement') && lirePref(journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true);
+  const besoinCatalogue = (vue = analyser(location.hash).vue) => (REGISTRE[vue]?.catalogue === true) || !SANS_CATALOGUE.includes(vue) || vue === 'anki' || ((vue === 'revision' || vue === 'positionnement') && lirePref(journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true);
   async function chargerCatalogueEtModules() {
     cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
     try {
@@ -205,15 +228,39 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   let retourEtude = null;
   const retenirRetour = (adresse) => { retourEtude = adresse; try { sessionStorage.setItem(CLE_RETOUR, adresse); } catch { /* sans mémoire de session */ } };
   ctx.retourEtude = () => { if (retourEtude) return retourEtude; try { return sessionStorage.getItem(CLE_RETOUR) || null; } catch { return null; } };
+  // Espaces chargés à la demande : module importé une fois, feuille de style ajoutée une fois.
+  const espaces = new Map();
+  function espace(nom) {
+    let e = espaces.get(nom);
+    if (e) return e;
+    const def = REGISTRE[nom];
+    e = { statut: 'chargement', module: null, erreur: null };
+    espaces.set(nom, e);
+    if (def.css && !document.querySelector(`link[data-espace="${def.css}"]`)) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./espaces/${def.css}`, import.meta.url).href; l.dataset.espace = def.css; document.head.append(l);
+    }
+    def.charger().then((m) => { e.module = m; e.statut = 'pret'; }, (x) => { e.erreur = x; e.statut = 'erreur'; })
+      .then(() => { if (analyser(location.hash).vue === nom) rendre({ focus: true }); });
+    return e;
+  }
+  const ecranEspace = (nom, e) => (e.statut === 'erreur'
+    ? { titre: 'Ouverture impossible', element: h('div', { class: 'vue vue-erreur' }, h('h1', { tabindex: '-1' }, 'Cet espace n’a pas pu s’ouvrir'),
+      note({ type: 'erreur', texte: `Vérifiez votre connexion puis réessayez ; vos données ne sont pas touchées. Détail${NB}: ${e.erreur?.message ?? 'inconnu'}` }),
+      h('p', {}, h('button', { type: 'button', class: 'btn btn-principal', on: { click: () => { espaces.delete(nom); rendre({ focus: true }); } } }, 'Réessayer'))) }
+    : { titre: 'Ouverture', element: h('div', { class: 'vue vue-chargement' }, h('h1', { tabindex: '-1' }, 'Ouverture'), h('p', { role: 'status', class: 'chargement' }, h('span', { class: 'chargement-trait', 'aria-hidden': 'true' }), 'Ouverture de l’espace…')) });
   function rendre({ focus }) {
     const r = analyser(location.hash);
     // Le Focus ne se remonte pas quand seul le catalogue change d'état : le minuteur affiché (et les champs en cours de saisie) restent intacts.
     if (!focus && (r.vue === 'focus' || r.vue === 'pause' || r.vue === 'anki') && courante?.cle === r.vue) return;
-    // Dernière vue d'étude : « Reprendre l'étude » de l'écran de pause y ramène exactement (vue ou leçon).
-    if (r.vue !== 'focus' && r.vue !== 'pause' && r.vue !== 'introuvable') retenirRetour(location.hash || '#/');
+    // Dernière vue d'étude : « Reprendre l'étude » de l'écran de pause y ramène exactement (vue ou leçon). L'accueil n'est qu'un
+    // passage vers le Focus (onglet Aujourd'hui) : il ne remplace pas une vue d'étude déjà retenue.
+    if (r.vue !== 'focus' && r.vue !== 'pause' && r.vue !== 'introuvable' && !(r.vue === 'accueil' && ctx.retourEtude())) retenirRetour(location.hash || '#/');
     courante?.fin?.();
     let v;
     if (r.vue === 'introuvable') v = introuvable();
+    else if (REGISTRE[r.vue] && REGISTRE[r.vue].catalogue && cat.statut === 'erreur') v = ecranErreur(cat.erreur);
+    else if (REGISTRE[r.vue] && REGISTRE[r.vue].catalogue && cat.statut !== 'pret') v = ecranChargement();
+    else if (REGISTRE[r.vue]) { const e = espace(r.vue); v = e.statut === 'pret' ? e.module.vue(ctx, r) : ecranEspace(r.vue, e); }
     else if (r.vue === 'reglages') v = vueReglages(ctx);
     else if (r.vue === 'revision' && (!besoinCatalogue(r.vue) || cat.statut === 'pret')) v = vueRevision(ctx);
     else if (r.vue === 'positionnement' && (!besoinCatalogue(r.vue) || cat.statut === 'pret')) v = vuePositionnement(ctx);
@@ -232,8 +279,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     vue.replaceChildren(v.element);
     vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && besoinCatalogue(r.vue)));
     document.title = `${v.titre} · KOTONOHA`;
-    const cur = entreeCourante(r);
-    for (const a of nav) { if (a.dataset.vue === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    marquerNavigation(r);
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
   }
   window.addEventListener('hashchange', () => { rendre({ focus: true }); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
@@ -241,6 +287,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') html.dataset.clavier = '1'; }, true);
   document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
+  installerRecherche(ctx);
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;

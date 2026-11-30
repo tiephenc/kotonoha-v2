@@ -314,8 +314,14 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   // ——— Un cycle ———
 
   /** Un cycle complet : figer, lire le serveur, envoyer, marquer, annuler, détruire. Ne lève jamais : `state` dit ce qui se passe. */
-  async function cycle() {
+  // Politique d'économie des quotas (port Firestore réel) : un cycle complet au plus toutes les effacementMs, sauf travail local en
+  // attente (lot figé, annulation demandée, effacement engagé ou définitif) ou cycle forcé. Sans politique : chaque cycle est complet.
+  let dernierCycle = -Infinity;
+  async function cycle({ force = false } = {}) {
     if (!remote) { state = 'local'; return { state }; }
+    const pol = remote.politique;
+    if (pol?.effacementMs && !force && now() - dernierCycle < pol.effacementMs && !(await allRecs()).some((r) => ['fige', 'lot', 'marques', 'definitif'].includes(r.status) || r.wantUnerase) && !journal.pendingErases().length) return { state, saute: true };
+    dernierCycle = now();
     return exclusif(store, async () => {
       try {
         if (halt && (await halt())) { state = 'suppression-compte'; return { state }; } // compte gelé (08 §19.11) : aucune écriture ne passerait

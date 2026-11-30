@@ -12,8 +12,49 @@ import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
 import { ankiDe } from './anki-etat.js';
 import { preparerSeanceAnki } from '../../core/anki.js';
+import { elementScene } from './art/scene.js';
+import { renard } from './art/renard.js';
+import { enteteVue } from './art/ornements.js';
 
 const NB = ' ';
+
+/** Les pièces de la maison : accès aux espaces, présentés comme des lieux (kanji décoratif, nom, usage). */
+const LIEUX = Object.freeze([
+  { hash: '#/defi', k: '道場', nom: 'Le dōjō', titre: 'Défi du jour', desc: 'Une série courte, chaque jour.' },
+  { hash: '#/vocab', k: '箪笥', nom: 'Le tansu', titre: 'Vocabulaire', desc: 'Le casier des mots, fiche par fiche.' },
+  { hash: '#/kanji', k: '漢字', nom: 'L’écritoire', titre: 'Kanji', desc: 'Sens, lectures et tracés.' },
+  { hash: '#/lire', k: '書見台', nom: 'Le pupitre', titre: 'Lire', desc: 'Des textes, avec le dictionnaire.' },
+  { hash: '#/ecoute', k: '縁側', nom: 'L’engawa', titre: 'Écoute', desc: 'Des dialogues, au calme.' },
+  { hash: '#/atelier', k: '文机', nom: 'Le bureau bas', titre: 'Atelier', desc: 'Écrire et comparer à un modèle.' },
+  { hash: '#/voyage', k: '地図', nom: 'La carte', titre: 'Voyage', desc: 'Le carnet de route de vos efforts.' },
+  { hash: '#/detente', k: '囲炉裏', nom: 'Le coin du feu', titre: 'Salle lofi', desc: 'Une pièce du soir pour la pause.' },
+]);
+
+/** Espaces reconnus dans le journal (préfixe de l'élément répondu) pour « reprendre là où l'on était ». */
+const PREFIXES = [['vocab:', 'Vocabulaire', '#/vocab'], ['kanji:', 'Kanji', '#/kanji'], ['ecoute:', 'Écoute', '#/ecoute'], ['lire:', 'Lire', '#/lire'], ['defi:', 'Défi du jour', '#/defi'], ['niv0', 'Kana', '#/kana']];
+
+/** Dernière activité reconnaissable du journal : leçon (section étudiée) ou espace (réponse), avec sa date. */
+function derniereActivite(ctx) {
+  const ops = ctx.journal?.derived?.sorted ?? ctx.journal?.ops ?? [];
+  for (let i = ops.length - 1, vus = 0; i >= 0 && vus < 600; i--, vus++) {
+    const o = ops[i];
+    if (!o || typeof o.subject !== 'string') continue;
+    if (o.type === 'pref') {
+      const m = /^etude\.l(\d+)/.exec(o.subject);
+      const l = m && o.payload?.v === true ? ctx.cat?.lecon(Number(m[1])) : null;
+      if (l && NIVEAUX_OUVERTS.includes(l.niveau)) return { titre: `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`, hash: hashPour('lecon', l.numero), t: o.t };
+    } else if (o.type === 'answer') {
+      const cle = `${o.payload?.item ?? ''} ${o.subject}`;
+      const p = PREFIXES.find(([x]) => cle.includes(`kc:${x}`) || (x === 'niv0' && cle.includes('niv0')));
+      if (p) return { titre: p[1], hash: p[2], t: o.t };
+    }
+  }
+  return null;
+}
+const ilYa = (t, maintenant) => {
+  const s = Math.max(0, Math.round((maintenant - t) / 1000)), rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+  return s < 3600 ? rtf.format(-Math.max(1, Math.round(s / 60)), 'minute') : s < 86400 ? rtf.format(-Math.round(s / 3600), 'hour') : rtf.format(-Math.round(s / 86400), 'day');
+};
 const pastille = () => h('span', { class: 'prog-pastille', 'aria-hidden': 'true' });
 
 function texteEtat(l, e) {
@@ -34,6 +75,7 @@ export function vueAccueil(ctx) {
   const zoneJour = h('section', { class: 'carte carte-jour', 'aria-labelledby': 'acc-jour' });
   const zoneAcquis = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
   const zoneRappel = h('div', { id: 'acc-rappel-export' });
+  const zoneReprise = h('div', { id: 'acc-reprise', class: 'reprise', hidden: true });
   const total = NIVEAUX_OUVERTS.reduce((s, n) => s + leconsDu(ctx, n).length, 0);
   let actif = true, tour = 0;
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -100,6 +142,12 @@ export function vueAccueil(ctx) {
         ligneAnki.hidden = false;
       } catch { /* encart facultatif */ }
     })();
+    // Reprise : la dernière activité reconnue du journal (jamais un compteur ni une série).
+    const der = derniereActivite(ctx);
+    zoneReprise.hidden = !der;
+    zoneReprise.replaceChildren(...(der ? [h('span', { class: 'reprise-k', lang: 'ja', 'aria-hidden': 'true' }, '続'),
+      h('p', { class: 'reprise-texte' }, h('span', { class: 'reprise-quand' }, `Dernière activité, ${ilYa(der.t, ctx.maintenant())}`), h('span', { class: 'reprise-quoi' }, der.titre)),
+      lien(der.hash, 'Reprendre', 'btn btn-secondaire')] : []));
     // Rappel d'export : sans synchronisation, un fichier téléchargé est la seule protection hors de ce navigateur.
     const rappel = rappelExport({ operations: ctx.journal?.ops?.length ?? 0, dernier: dernierExport(), now: ctx.maintenant(), synchronise: !!ctx.remote });
     zoneRappel.replaceChildren(...(rappel ? [note({ type: 'info', texte: rappel.jours == null
@@ -125,25 +173,44 @@ export function vueAccueil(ctx) {
   };
   rendre();
   const niv = niveauCourant(ctx, ctx.prefs()).n;
-  racine.append(h('header', { class: 'tete-noren' }, titre,
-      h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
-      h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
-      h('span', { class: 'tn-fente', 'aria-hidden': 'true' }), h('span', { class: 'tn-fente', 'aria-hidden': 'true' })),
+  // La scène change avec l'heure et la saison ; le thème nuit allume la maison (monde.css).
+  const sc = elementScene(document, ctx.maintenant(), { classe: 'scene-accueil' });
+  racine.dataset.moment = sc.moment;
+  racine.append(h('header', { class: 'accueil-tete' }, sc.element,
+      h('div', { class: 'tete-noren' }, titre,
+        h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
+        h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
+        h('span', { class: 'tn-fente', 'aria-hidden': 'true' }), h('span', { class: 'tn-fente', 'aria-hidden': 'true' }))),
     h('div', { class: 'accueil-grille' },
-      h('div', { class: 'accueil-principal' }, zoneJour, zoneRappel,
+      h('div', { class: 'accueil-principal' },
+        h('div', { class: 'seance' },
+          h('div', { class: 'seance-tete' }, h('span', { class: 'seance-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
+            h('p', { class: 'seance-keiko', lang: 'ja', 'aria-hidden': 'true' }, '本日の稽古'),
+            h('p', { class: 'seance-salut' }, h('span', { lang: 'ja' }, sc.salut.ja), h('span', { class: 'seance-salut-fr' }, `${sc.salut.fr}. Voici la séance du jour.`))),
+          zoneJour),
+        zoneReprise, zoneRappel),
+      h('div', { class: 'accueil-cote' }, zoneAcquis)),
+    h('section', { class: 'lieux', 'aria-labelledby': 'acc-lieux' },
+      h('div', { class: 'lieux-tete' }, h('h2', { id: 'acc-lieux' }, 'Les pièces de la maison'),
+        h('p', { class: 'aide-courte' }, 'Chaque espace a sa place. Entrez où vous voulez : rien n’est verrouillé.')),
+      h('ul', { class: 'lieux-liste' }, ...LIEUX.map((x) => h('li', { class: 'lieu' },
+        h('a', { href: x.hash, class: 'lieu-lien' },
+          h('span', { class: 'lieu-k', lang: 'ja', 'aria-hidden': 'true' }, x.k),
+          h('span', { class: 'lieu-titre' }, x.titre),
+          h('span', { class: 'lieu-nom' }, `${x.nom}. ${x.desc}`)))))),
+    h('div', { class: 'accueil-pied' },
         h('section', { class: 'carte', 'aria-labelledby': 'acc-outils' }, h('h2', { id: 'acc-outils' }, 'Autres activités'),
           h('ul', { class: 'liste-liens' },
             h('li', {}, lien('#/kana', 'Les kana : lecture et écriture')),
             h('li', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`)),
             h('li', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
             h('li', {}, lien('#/focus', 'Séance chronométrée (Focus)')),
-            h('li', {}, lien('#/anki', 'Vos fiches Anki'))))),
-      h('div', { class: 'accueil-cote' }, zoneAcquis,
+            h('li', {}, lien('#/anki', 'Vos fiches Anki')))),
         h('details', { class: 'carte limites' }, h('summary', {}, 'Ce que cette version ne fait pas encore'),
           h('ul', {},
             h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
             h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
-            h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.'))))));
+            h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.')))));
   return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; } };
 }
 
@@ -159,13 +226,15 @@ export function vueParcours(ctx, r = {}) {
   const liste = h('div', { class: 'modules' });
   const onglets = h('nav', { class: 'niveaux', 'aria-label': 'Niveaux du parcours' },
     h('ul', { class: 'barre-actions' }, ...NIVEAUX_OUVERTS.map((n) => h('li', {}, h('a', { class: `btn ${n === niv ? 'btn-principal' : 'btn-secondaire'}`, href: hashPour('parcours', n), ...(n === niv ? { 'aria-current': 'page' } : {}) }, `Niveau ${n}`)))));
-  racine.append(h('h1', { tabindex: '-1' }, `Parcours ${niv}`), onglets,
-    h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
-    h('p', {}, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.')),
-    resume, liste,
-    h('section', { class: 'carte', 'aria-labelledby': 'parc-examen' }, h('h2', { id: 'parc-examen' }, 'S’entraîner comme à l’examen'),
-      h('p', {}, `Un examen tiré de tout le parcours ${niv}, en quatre parties, avec corrigé expliqué et résultat indicatif.`),
-      h('p', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-secondaire'))));
+  racine.append(enteteVue('道', h('h1', { tabindex: '-1' }, `Parcours ${niv}`),
+      h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
+      h('p', { class: 'entete-vue-meta' }, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.'))),
+    onglets,
+    h('div', { class: 'parcours-corps' }, liste,
+      h('aside', { class: 'parcours-cote', 'aria-label': `Bilan du parcours ${niv}` }, resume,
+        h('section', { class: 'carte', 'aria-labelledby': 'parc-examen' }, h('h2', { id: 'parc-examen' }, 'S’entraîner comme à l’examen'),
+          h('p', {}, `Un examen tiré de tout le parcours ${niv}, en quatre parties, avec corrigé expliqué et résultat indicatif.`),
+          h('p', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-secondaire'))))));
   const rendre = () => {
     const prefs = ctx.prefs(), toutes = groupes.flatMap((g) => g.lecons);
     const sv = suivi(ctx);

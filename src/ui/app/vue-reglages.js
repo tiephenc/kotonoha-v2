@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { interrupteur, bouton, note } from './composants-app.js';
 import { reglerPref, lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { verifyBackup, planRestore, applyRestore, serialize, BACKUP_MAX_BYTES } from '../../infra/backup.js';
-import { exporterSauvegarde } from './sauvegarde.js';
+import { exporterSauvegarde, blocSauvegardesCompte, blocDossier } from './sauvegarde.js';
 import { pointsAuto, sauvegardeDuPoint, dernierExport } from '../../app/sauvegarde-auto.js';
 import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
@@ -12,6 +12,8 @@ import { voixJaponaise, surVoix } from './voix.js';
 import { THEMES, THEME_DEFAUT } from './theme.js';
 import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/seance.js';
 import { sectionMigrationV1 } from './migration-v1-apercu.js';
+import { serviceCompte } from '../../infra/compte.js';
+import { enteteVue } from './art/ornements.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -169,6 +171,27 @@ export function vueReglages(ctx) {
   };
   remplirPoints();
   window.addEventListener('kx:sauvegarde-auto', remplirPoints);
+  // Sauvegardes du compte (en ligne) et dossier local : restauration par le même aperçu (union, copie préalable, confirmation).
+  const sauvCompte = blocSauvegardesCompte(ctx, { proposer, dire: (t) => { sauvegarde.textContent = t; } });
+  const sauvDossier = blocDossier(ctx);
+
+  // ——— Rubrique Compte : état réel du service de comptes (infra/compte.js) ———
+  const sectionCompte = () => {
+    const svc = serviceCompte(), e = svc?.etat;
+    const lienCompte = (t) => h('p', {}, h('a', { class: 'lnk', href: '#/compte' }, t));
+    if (!svc?.configure) {
+      return [h('p', { id: 'reg-compte-etat', class: 'etat-compte' }, h('strong', {}, 'Non configuré')),
+        h('p', {}, 'Le service de comptes n’est pas configuré : votre travail est enregistré sur cet appareil seulement. Aucun mot de passe n’est demandé ni envoyé.'),
+        note({ type: 'info', texte: 'Pensez à créer une sauvegarde ci-dessous pour ne pas dépendre d’un seul appareil.' }), lienCompte('Compte et second appareil')];
+    }
+    if (e?.connecte && ctx.remote) {
+      return [h('p', { id: 'reg-compte-etat', class: 'etat-compte' }, h('strong', {}, 'Compte connecté')),
+        h('p', {}, `Compte${NB}: ${e.email || ''}. Votre travail est synchronisé entre vos appareils et sauvegardé chaque jour en ligne.`), lienCompte('Compte, synchronisation et déconnexion')];
+    }
+    return [h('p', { id: 'reg-compte-etat', class: 'etat-compte' }, h('strong', {}, 'Sur cet appareil uniquement')),
+      h('p', {}, 'Aucun compte n’est connecté : votre travail est enregistré sur cet appareil seulement. Un compte KOTONOHA 2 le retrouve sur un autre appareil (ordinateur, téléphone) et le sauvegarde en ligne chaque jour. Aucun mot de passe n’est demandé tant que vous ne l’avez pas choisi.'),
+      note({ type: 'info', texte: 'Sans compte, créez une sauvegarde ci-dessous pour ne pas dépendre d’un seul appareil.' }), lienCompte('Se connecter ou créer un compte')];
+  };
 
   const majVoix = () => {
     const v = voixJaponaise();
@@ -176,12 +199,13 @@ export function vueReglages(ctx) {
   };
   majVoix();
 
-  racine.append(h('h1', { tabindex: '-1' }, 'Réglages'),
+  const corps = h('div', { class: 'reglages-corps' });
+  const sommaire = h('ol', { class: 'reglages-sommaire-liste' });
+  racine.append(enteteVue('設', h('h1', { tabindex: '-1' }, 'Réglages'), h('p', { class: 'chapeau' }, 'Votre séance, l’affichage, la voix et la protection de vos données. Tout est enregistré sur cet appareil et dans vos sauvegardes.')),
+    h('div', { class: 'reglages-cadre' }, h('nav', { class: 'reglages-sommaire', 'aria-label': 'Rubriques des réglages' }, sommaire), corps));
+  corps.append(
     h('section', { class: 'carte', 'aria-labelledby': 'reg-compte' }, h('h2', { id: 'reg-compte' }, 'Compte'),
-      h('p', { id: 'reg-compte-etat', class: 'etat-compte' }, h('strong', {}, 'Non configuré')),
-      h('p', {}, 'La connexion à un compte n’est pas encore disponible dans cette version : votre travail est enregistré sur cet appareil seulement. Aucun mot de passe n’est demandé ni envoyé.'),
-      note({ type: 'info', texte: 'Pensez à créer une sauvegarde ci-dessous pour ne pas dépendre d’un seul appareil.' }),
-      h('p', {}, h('a', { class: 'lnk', href: '#/compte' }, 'Compte et second appareil'))),
+      ...sectionCompte()),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-aff' }, h('h2', { id: 'reg-aff' }, 'Affichage'),
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
@@ -202,8 +226,14 @@ export function vueReglages(ctx) {
       h('div', { class: 'barre-actions' }, btnSauver, btnRestaurer, fichier), zoneExport, sauvegarde,
       h('h3', { id: 'reg-points-titre' }, 'Points de restauration automatiques'),
       h('p', { class: 'aide-courte' }, 'Chaque jour d’étude, une copie vérifiée est gardée sur cet appareil. Restaurer un point ajoute ce qui manque, sans rien retirer. Ces copies ne remplacent pas un fichier téléchargé : elles disparaissent si les données du site sont effacées.'),
-      zonePoints, apercu));
+      zonePoints, sauvCompte.element, sauvDossier.element, apercu));
+  // Sommaire (grand écran) : un bouton par rubrique ; l'adresse `#/…` appartient au routeur, d'où un défilement plutôt qu'une ancre.
+  for (const s of corps.querySelectorAll(':scope > section')) {
+    const t = s.querySelector('h2');
+    if (!t) continue;
+    sommaire.append(h('li', {}, h('button', { type: 'button', class: 'reglages-sommaire-lien', 'aria-label': `Aller à la rubrique ${t.textContent}`, on: { click: () => { t.setAttribute('tabindex', '-1'); s.scrollIntoView({ block: 'start' }); t.focus({ preventScroll: true }); } } }, t.textContent)));
+  }
   const finVoix = surVoix(majVoix);
-  const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); };
+  const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
   return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
 }

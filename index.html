@@ -11,6 +11,13 @@
 <meta name="theme-color" content="#1B2640" media="(prefers-color-scheme: dark)">
 <meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveaux N5 à N1).">
 <title>KOTONOHA · préparation au JLPT</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KOTONOHA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script src="src/ui/app/theme-tot.js"></script>
 <link rel="stylesheet" href="polices/polices.css">
 <link rel="stylesheet" href="src/ui/jetons.css">
@@ -31,12 +38,12 @@
     <p class="marque"><svg class="lanterne" viewBox="0 0 22 30" aria-hidden="true" focusable="false"><path class="l-trait" d="M11 0v2"/><rect class="l-cap" x="6.5" y="2" width="9" height="3" rx="1"/><path class="l-corps" d="M5.2 5.5Q11 3.6 16.8 5.5Q21.4 15 16.8 24.5Q11 26.4 5.2 24.5Q.6 15 5.2 5.5Z"/><path class="l-cotes" d="M3.4 10h15.2M2.4 15h17.2M3.4 20h15.2"/><rect class="l-cap" x="6.5" y="25" width="9" height="3" rx="1"/></svg><span lang="ja">言の葉</span> <span class="marque-latin">KOTONOHA</span></p>
     <nav aria-label="Navigation principale">
       <ul id="nav-principale" class="nav">
-        <li><a href="#/" data-vue="accueil" data-k="今">Accueil</a></li>
-        <li><a href="#/parcours" data-vue="parcours" data-k="道">Parcours</a></li>
-        <li><a href="#/kana" data-vue="kana" data-k="仮">Kana</a></li>
-        <li><a href="#/revision" data-vue="revision" data-k="復">Révisions</a></li>
-        <li><a href="#/focus" data-vue="focus" data-k="灯">Focus</a></li>
-        <li><a href="#/reglages" data-vue="reglages" data-k="設">Réglages</a></li>
+        <li><a href="#/" data-onglet="aujourdhui" data-k="今">Aujourd’hui</a></li>
+        <li><a href="#/parcours" data-onglet="apprendre" data-k="学">Apprendre</a></li>
+        <li><a href="#/revision" data-onglet="pratiquer" data-k="練">Pratiquer</a></li>
+        <li><a href="#/voyage" data-onglet="voyager" data-k="旅">Voyager</a></li>
+        <li><a href="#/detente" data-onglet="detente" data-k="憩">Détente</a></li>
+        <li><a href="#/profil" data-onglet="profil" data-k="私">Profil</a></li>
       </ul>
     </nav>
     <div class="sync-zone">
@@ -44,6 +51,7 @@
       <div id="sync-panneau" class="sync-panneau" hidden></div>
     </div>
   </div>
+  <nav id="sous-nav" class="sous-nav" aria-label="Rubriques" hidden></nav>
   <div id="bannieres" class="note-bannieres"></div>
 </header>
 <main id="contenu" tabindex="-1">

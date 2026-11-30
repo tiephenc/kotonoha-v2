@@ -15,9 +15,10 @@ import { D_MS, M_MS, dateTerme } from './effacement-etat.js';
 import { dbName, DB_PREFIX } from './store-idb.js';
 import { POINTER_KEY } from './storage.js';
 
+const SAUV = new Set(['sauv', 'sauv-m']);
 const typed = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
 /** Collections du compte, dans l'ordre de suppression : lots et objets d'abord, le registre des effacements en dernier. */
-export const ORDRE = Object.freeze([['lots', 'objets'], ['obj', 'objets'], ['erased', 'registre'], ['erase-lot', 'registre'], ['unerase', 'registre']]);
+export const ORDRE = Object.freeze([['lots', 'objets'], ['obj', 'objets'], ['sauv', 'objets'], ['sauv-m', 'objets'], ['erased', 'registre'], ['erase-lot', 'registre'], ['unerase', 'registre']]);
 
 /**
  * @param {{remote: any}} o
@@ -55,7 +56,16 @@ export function createAccountDeletion({ remote }) {
   }
 
   /** Les appareils ne synchronisent plus rien à partir du terme (gel). À brancher sur `createSync({halt})` et `createErasure({halt})`. */
-  async function gele() { const st = await status(); return st.phase === 'gel' || st.phase === 'purgeable'; }
+  // Politique (port réel) : la réponse « aucune suppression demandée » est gardée geleMs (deux lectures de moins par cycle). Le gel
+  // reste garanti par les règles du serveur, qui refusent toute écriture à partir du terme, quel que soit ce cache.
+  let cache = null;
+  async function gele() {
+    const ms = remote.politique?.geleMs;
+    if (ms && cache && Date.now() - cache.at < ms) return false;
+    const st = await status();
+    cache = st.phase === 'aucune' ? { at: Date.now() } : null;
+    return st.phase === 'gel' || st.phase === 'purgeable';
+  }
 
   /**
    * Procédure de suppression, reprenable : lots, objets, puis le registre des effacements. Refusée avant T + M.
@@ -71,7 +81,10 @@ export function createAccountDeletion({ remote }) {
         const reste = (await remote.listDocIds('lots')).length + (await remote.listDocIds('obj')).length;
         if (reste) return { done: false, supprimes };
       }
-      for (const id of await remote.listDocIds(coll)) { await remote.purgeDelete(coll, id); supprimes[coll] = (supprimes[coll] || 0) + 1; }
+      let ids;
+      // Sauvegardes distantes : un port qui ne les connaît pas (serveur factice, ancien port) n'en détient aucune.
+      try { ids = await remote.listDocIds(coll); } catch (e) { if (e.code === 'invalid' && SAUV.has(coll)) continue; throw e; }
+      for (const id of ids) { await remote.purgeDelete(coll, id); supprimes[coll] = (supprimes[coll] || 0) + 1; }
     }
     return { done: true, supprimes };
   }

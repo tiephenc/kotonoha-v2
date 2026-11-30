@@ -1,14 +1,17 @@
-// KOTONOHA 2.0 · « Venir de KOTONOHA V1 » (Réglages) : analyse À BLANC d'un export de la V1 sur cet appareil. Le fichier est lu,
-// contrôlé (compatibilité, identifiants V1, nid et GUID Anki, 1 890 identifiants bloqués) et converti en mémoire ; le rapport est
-// affiché et téléchargeable. RIEN n'est écrit dans la base ni envoyé : le transfert réel reste fermé (garde `base-reelle-refusee`
-// de infra/migration-v1.js) tant que l'apprenant n'a pas validé le rapport (MIGRATION-V1.md §9).
+// KOTONOHA 2 · « Venir de KOTONOHA V1 » (Réglages). 1) Analyse À BLANC d'un export de la V1 (ou de la progression V1 de ce navigateur) :
+// lu, contrôlé (compatibilité, identifiants V1, nid et GUID Anki, 1 890 identifiants bloqués), converti en mémoire, rapport affiché et
+// téléchargeable ; rien n'est écrit. 2) Import, proposé SEULEMENT si les contrôles d'intégrité réussissent, en trois étapes imposées :
+// sauvegarde complète de KOTONOHA 2 téléchargée et vérifiée, accord explicite, import (infra/migration-v1.js prend en plus sa propre
+// sauvegarde préalable relue). 3) Annulation en place, réversible et synchronisée (coupure `undo-restore` des opérations importées).
+// La V1 n'est jamais modifiée : sa progression n'est que lue.
 import { h } from './dom.js';
 import { bouton, note } from './composants-app.js';
 import { migrerV1 } from '../../infra/migration-v1.js';
 import { catalogueMigration } from '../../core/correspondance-v1.js';
+import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { chargerBloques } from '../../core/bloques.js';
 import { SEUILS } from '../../core/migration-v1-controle.js';
-import { telecharger } from './sauvegarde.js';
+import { telecharger, sauvegardeComplete, nomSauvegarde } from './sauvegarde.js';
 
 const NB = ' ';
 const CLE_V1 = 'kotonoha.progress.v1';   // clé de la V1 (index.html de la V1, l. 9143)
@@ -20,7 +23,9 @@ const STATUTS = { converti: 'transférables', 'sans-etat': 'sans progression à 
 export function sectionMigrationV1(ctx) {
   const resultat = h('div', { id: 'reg-v1-resultat', class: 'v1-resultat', 'aria-live': 'polite' });
   const fichier = h('input', { type: 'file', id: 'reg-v1-fichier', accept: 'application/json,.json', hidden: true, tabindex: '-1' });
-  let bloques = null;
+  let bloques = null, catalogueLocal = null;
+  // Le catalogue sert aux correspondances V1 → V2 ; Réglages ne le charge pas : il est lu ici s'il manque (vérifié par empreinte).
+  const leconsCatalogue = async () => (ctx.cat ?? (catalogueLocal ??= await chargerCatalogueServi())).lecons();
   const chargerManifeste = async () => bloques ??= await chargerBloques(await (await fetch('donnees/identifiants-bloques-1890.tsv', { cache: 'no-cache' })).text());
 
   fichier.addEventListener('change', async () => {
@@ -32,8 +37,9 @@ export function sectionMigrationV1(ctx) {
 
   async function analyser(texte, source) {
     try {
-      const r = await migrerV1({ entree: texte, catalogue: catalogueMigration(ctx.cat?.lecons() ?? []), bloques: await chargerManifeste() });
+      const r = await migrerV1({ entree: texte, catalogue: catalogueMigration(await leconsCatalogue()), bloques: await chargerManifeste() });
       if (!r.ok) { resultat.replaceChildren(note({ type: 'erreur', texte: `Ce fichier ne peut pas être analysé${NB}: ${r.message} Rien n’a été modifié.` })); return; }
+      r.__texte = texte;
       afficher(r, source);
     } catch (e) { resultat.replaceChildren(note({ type: 'erreur', texte: `L’analyse a échoué${NB}: ${e.message}. Rien n’a été modifié.` })); }
   }
@@ -67,14 +73,71 @@ export function sectionMigrationV1(ctx) {
       note({ type: ok ? 'succes' : 'erreur', texte: ok
         ? `Contrôles d’intégrité réussis${NB}: aucun identifiant de la V1 perdu, identifiants Anki conservés à l’identique, aucun des 1${NB}890 identifiants bloqués produit, chaque élément inventorié une seule fois.`
         : `Contrôles d’intégrité en échec (${Object.entries(r.integrite?.controles ?? {}).filter(([, c]) => !c.ok).map(([k]) => k).join(', ')}) : ce fichier ne serait pas transféré.` }),
-      note({ type: 'info', texte: 'Rien n’a été écrit ni envoyé : cette analyse se fait sur cet appareil. Le transfert lui-même sera proposé une fois ce rapport validé. Gardez votre fichier d’export, et la V1 reste disponible telle quelle.' }),
+      note({ type: 'info', texte: 'Rien n’a été écrit ni envoyé : cette analyse se fait sur cet appareil. L’import, s’il vous convient, se fait ci-dessous en trois étapes. Gardez votre fichier d’export, et la V1 reste disponible telle quelle.' }),
       h('div', { class: 'barre-actions' }, bouton('Télécharger le rapport', 'btn-secondaire', async () => telecharger(`kotonoha-rapport-migration-v1-${rp.archive.sha256.slice(0, 8)}.json`, JSON.stringify({ rapport: rp, integrite: r.integrite, controle: r.controle }, null, 1)))));
+    if (ok) resultat.append(etapesImport(r));
     titre.focus();
+  }
+
+  // ——— Import réel : trois étapes, dans l'ordre ———
+  function etapesImport(r) {
+    let empreinte = null;
+    const texteAnalyse = r.__texte;
+    const etat = h('p', { id: 'reg-v1-import-etat', role: 'status', class: 'aide-courte' });
+    const accord = h('input', { type: 'checkbox', id: 'reg-v1-accord', disabled: true });
+    const btnImport = h('button', { type: 'button', id: 'reg-v1-importer', class: 'btn btn-principal', disabled: true }, 'Importer ma progression V1');
+    const maj = () => { accord.disabled = !empreinte; btnImport.disabled = !(empreinte && accord.checked); };
+    accord.addEventListener('change', maj);
+    const btnSauve = bouton('Télécharger la sauvegarde de KOTONOHA 2', 'btn-secondaire', async () => {
+      try {
+        const s = await sauvegardeComplete(ctx, ctx.maintenant());
+        telecharger(nomSauvegarde(), s.text);
+        empreinte = JSON.parse(s.text).sha256;
+        etat.textContent = `Sauvegarde téléchargée et vérifiée (empreinte ${empreinte.slice(0, 12)}…). Gardez ce fichier : il permet de tout restaurer.`;
+        maj();
+      } catch (e) { etat.textContent = `La sauvegarde a échoué${NB}: ${e.message}. Rien n’a été modifié.`; }
+    });
+    btnImport.addEventListener('click', async () => {
+      btnImport.disabled = true; etat.textContent = 'Import en cours… ne fermez pas la page.';
+      try {
+        const x = await migrerV1({ entree: texteAnalyse, catalogue: catalogueMigration(await leconsCatalogue()), bloques: await chargerManifeste(), mode: 'ecriture', store: ctx.journal.store, now: ctx.maintenant, accordReel: { accord: true, exportVerifie: empreinte } });
+        if (!x.ok) { etat.textContent = `Import refusé${NB}: ${x.message}`; maj(); return; }
+        await ctx.journal.reload();
+        ctx.cycle?.();
+        resultat.replaceChildren(h('h3', { tabindex: '-1', id: 'reg-v1-titre' }, 'Progression V1 importée'),
+          note({ type: 'succes', texte: `${fmt(x.ops.length)} élément${x.ops.length > 1 ? 's' : ''} de progression ajouté${x.ops.length > 1 ? 's' : ''} à KOTONOHA 2 ; contrôles d’intégrité réussis après écriture. Une sauvegarde de l’état d’avant est enregistrée sur cet appareil, en plus du fichier téléchargé.` }),
+          zoneAnnulation());
+        resultat.querySelector('h3').focus();
+      } catch (e) { etat.textContent = `L’import a échoué${NB}: ${e.message}. ${e.sauvegarde ? 'Une sauvegarde de l’état d’avant a été prise : restaurez-la depuis les réglages si besoin.' : 'Rien n’a été écrit.'}`; maj(); }
+    });
+    return h('section', { class: 'v1-import', 'aria-labelledby': 'reg-v1-import' },
+      h('h3', { id: 'reg-v1-import' }, 'Importer dans KOTONOHA 2'),
+      h('p', {}, 'L’import ajoute votre progression V1 à celle de KOTONOHA 2 sans rien remplacer. Il se fait en trois étapes, dans l’ordre.'),
+      h('ol', { class: 'v1-etapes' },
+        h('li', {}, h('p', {}, 'Téléchargez une sauvegarde complète de KOTONOHA 2 : elle est vérifiée avant d’être proposée.'), h('div', { class: 'barre-actions' }, btnSauve)),
+        h('li', {}, h('label', { class: 'case', for: 'reg-v1-accord' }, accord, h('span', {}, 'J’ai lu le rapport et je veux importer ces éléments dans KOTONOHA 2.'))),
+        h('li', {}, h('div', { class: 'barre-actions' }, btnImport))),
+      etat);
+  }
+  const importActif = () => { const neutres = new Set(ctx.journal.derived.neutralized); return ctx.journal.ops.some((o) => o.origin === 'v1-import' && !neutres.has(o.op)); };
+  /** Annulation de l'import : neutralise les opérations importées (réversible, synchronisée), ne détruit rien. */
+  function zoneAnnulation() {
+    const importees = () => ctx.journal.ops.filter((o) => o.origin === 'v1-import').map((o) => o.op);
+    const etat = h('p', { role: 'status', class: 'aide-courte' });
+    return h('div', { class: 'v1-annulation' },
+      h('p', {}, 'Si le résultat ne vous convient pas, vous pouvez annuler l’import : la progression V1 cesse d’être comptée, sans rien effacer, et l’annulation elle-même peut être défaite.'),
+      h('div', { class: 'barre-actions' }, bouton('Annuler l’import V1', 'btn-secondaire', async () => {
+        const ids = importees();
+        if (!ids.length) { etat.textContent = 'Aucun élément importé à annuler.'; return; }
+        try { const c = await ctx.journal.undoRestore(ids); etat.textContent = c.saved ? `Import annulé : ${fmt(ids.length)} éléments ne sont plus comptés.` : 'Annulation en attente d’enregistrement : exportez vos actions ou réessayez.'; }
+        catch (e) { etat.textContent = `L’annulation a échoué${NB}: ${e.message}.`; }
+      })), etat);
   }
 
   return h('section', { class: 'carte', 'aria-labelledby': 'reg-v1' }, h('h2', { id: 'reg-v1' }, 'Venir de KOTONOHA V1'),
     h('p', {}, 'Votre progression de la V1 reste dans la V1 : rien n’y est modifié. Pour préparer son transfert, analysez-la ici, directement si vous utilisez la V1 dans ce navigateur, ou à partir d’un fichier exporté depuis la V1 (bouton « Sauvegarder »).'),
     progressionLocale ? note({ type: 'info', texte: 'Une progression de la V1 est présente dans ce navigateur. Elle est seulement lue, jamais modifiée.' }) : '',
     h('p', { class: 'aide-courte' }, 'L’analyse se fait sur cet appareil : le fichier n’est ni envoyé ni enregistré, et votre progression actuelle n’est pas touchée.'),
+    importActif() ? h('div', { class: 'v1-deja' }, h('h3', {}, 'Import V1 en place'), zoneAnnulation()) : '',
     h('div', { class: 'barre-actions' }, btnLocal, bouton('Analyser un export de la V1…', 'btn-secondaire', async () => { fichier.click(); }), fichier), resultat);
 }

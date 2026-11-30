@@ -8,6 +8,13 @@
 const API = 'https://firestore.googleapis.com/v1';
 const AUTH_API = 'https://identitytoolkit.googleapis.com/v1';
 const err = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
+/** Taille visée d'une requête `commit` groupée (la limite de Firestore est de 10 Mio par requête). */
+const BATCH_BYTES = 4_000_000;
+/**
+ * Politique par défaut pour l'offre gratuite (Spark : 50 000 lectures, 20 000 écritures par jour et par PROJET) : cycles espacés,
+ * opérations regroupées en lots, réconciliation complète remplacée par un comptage quand rien ne diffère. Voir v2/SYNCHRONISATION.md.
+ */
+export const POLITIQUE_SPARK = Object.freeze({ intervalleMs: 60_000, regroupementMs: 120_000, reconciliationCompleteMs: 7 * 864e5, effacementMs: 10 * 60_000, geleMs: 10 * 60_000 });
 
 /** Valeurs Firestore ↔ JavaScript, pour les seuls types employés ici. */
 const enc = (v) => (typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : Number.isSafeInteger(v) ? { integerValue: String(v) } : (() => { throw new Error(`valeur non prise en charge : ${typeof v}`); })());
@@ -19,7 +26,8 @@ const fromDoc = (d) => { const o = {}; for (const [k, v] of Object.entries(d.fie
  * @param {{projectId: string, uid: string, getToken: () => Promise<string>, fetch?: typeof fetch, database?: string, apiKey?: string, authApi?: string}} o
  *   `apiKey` (clé d'API publique du projet) ouvre `supprimerCompteAuth` ; sans elle, cette méthode n'existe pas.
  */
-export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThis.fetch.bind(globalThis), database = '(default)', apiKey = '', authApi = AUTH_API }) {
+export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThis.fetch.bind(globalThis), database = '(default)', apiKey = '', authApi = AUTH_API, politique = null }) {
+  if (['kotonoha-8c959', 'voltframe-app'].includes(projectId)) throw new Error('projet refusé : la V2 n’écrit jamais dans ce projet');
   if (!/^[a-z0-9-]{4,40}$/.test(projectId)) throw new Error('identifiant de projet invalide');
   if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new Error('identifiant de compte invalide');
   const db = `projects/${projectId}/databases/${database}`;
@@ -108,9 +116,59 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     throw err('invalid', `requête refusée (${res.status} ${raw})`);
   }
 
+  /**
+   * Création seule de plusieurs documents d'une collection, par `commit` groupés (≤ `BATCH_BYTES` par requête, sous la limite de
+   * 10 Mio d'une requête Firestore). Un groupe refusé (document déjà présent après une réponse perdue) est repris document par
+   * document : un document existant à l'identique est un succès, un document existant différent lève `exists`.
+   * @param {string} coll @param {{id: string, data: Record<string, any>}[]} docs
+   */
+  async function createMany(coll, docs) {
+    const groups = [];
+    let cur = [], bytes = 0;
+    for (const d of docs) { const n = JSON.stringify(d.data).length + 200; if (cur.length && (bytes + n > BATCH_BYTES || cur.length >= 100)) { groups.push(cur); cur = []; bytes = 0; } cur.push(d); bytes += n; }
+    if (cur.length) groups.push(cur);
+    for (const g of groups) {
+      const writes = g.map((d) => ({ update: { name: resName(coll, d.id), fields: fieldsOf(d.data) }, updateTransforms: [{ fieldPath: 'receivedAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }));
+      try { await call('POST', `${db}/documents:commit`, { writes }); } catch (e) {
+        if (e.code !== 'denied' && e.code !== 'exists' && e.code !== 'invalid') throw e;
+        for (const d of g) {
+          try { await create(coll, d.id, d.data); } catch (x) {
+            if (x.code !== 'exists') throw x;
+            const there = await get(coll, d.id);
+            if (!there || Object.keys(d.data).some((k) => there[k] !== d.data[k])) throw err('exists', `document différent déjà présent : ${d.id}`);
+          }
+        }
+      }
+    }
+    return { n: docs.length };
+  }
+
   return {
     kind: 'firestore-rest',
+    /** Politique d'économie des quotas (offre gratuite) lue par la synchronisation et l'effacement ; absente : comportement d'origine. */
+    ...(politique ? { politique } : {}),
     ...(apiKey ? { supprimerCompteAuth } : {}),
+    /** Nombre de lots du compte (requête d'agrégation `count` : une lecture facturée par tranche de 1 000 lots). */
+    async countLots() {
+      const r = await call('POST', `${root}:runAggregationQuery`, { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'lots' }] }, aggregations: [{ alias: 'n', count: {} }] } });
+      const v = (r || []).map((x) => x.result?.aggregateFields?.n?.integerValue).find((x) => x !== undefined);
+      if (v === undefined) throw err('invalid', 'réponse de comptage illisible');
+      return Number(v);
+    },
+    // ——— Sauvegardes distantes (sauvegarde-distante.js) : users/{uid}/sauv (têtes) et users/{uid}/sauv-m (morceaux), création seule ———
+    /** Écrit les morceaux PUIS la tête : une tête présente annonce un maillon complet. */
+    async createSauvegarde(tete, morceaux) {
+      await createMany('sauv-m', morceaux.map((m) => ({ id: m.id, data: { i: m.i, data: m.data, sha256: m.sha256 } })));
+      const { id, ...champs } = tete;
+      try { return await create('sauv', id, champs); } catch (e) {
+        if (e.code !== 'exists') throw e;
+        const there = await get('sauv', id);
+        if (!there || there.sha256 !== tete.sha256) throw e;
+        return { receivedAt: there.receivedAt };
+      }
+    },
+    async listSauvegardes() { return listAll('sauv', 'receivedAt'); },
+    getSauvegardeMorceau: (id) => get('sauv-m', id),
     createLot: ({ id, dev, schema, n, sha256, body }) => create('lots', id, { dev, schema, n, sha256, body }),
     getLot: (id) => get('lots', id),
     async listLots({ since }) {
