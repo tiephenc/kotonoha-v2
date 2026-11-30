@@ -8,6 +8,7 @@ import { reglerPref } from '../../app/etude.js';
 import { graineSession } from './graine.js';
 import { hashPour, hashEcriture } from './routeur.js';
 import { vueKanaEcriture } from './vue-kana-ecriture.js';
+import { enteteVue } from './art/ornements.js';
 import { groupesParcours, etatGroupe, groupeReussi, confondables, itemsDuGroupe, itemsLongueurs, sujetGroupe, ETATS_GROUPE, LIBELLE_HORS_NIVEAU, SEUIL_GROUPE } from '../../core/niv0-lecon.js';
 
 const BASE = new URL('../../../donnees/niv0/', import.meta.url).href;
@@ -43,7 +44,7 @@ export function vueKana(ctx, r) {
   const racine = h('div', { class: 'vue vue-kana' });
   const titre = h('h1', { tabindex: '-1' }, 'Kana');
   const corps = h('div', { class: 'kana-corps' });
-  racine.append(titre, corps);
+  racine.append(enteteVue('仮', titre), corps);
   const v = { titre: 'Kana', element: racine, maj: () => {}, fin: () => { vivant = false; } };
   let vivant = true, d = null;
   const poserTitre = (t) => { v.titre = t; if (vivant) document.title = `${t} · KOTONOHA`; };

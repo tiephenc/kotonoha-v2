@@ -1,0 +1,47 @@
+/* KOTONOHA 2 · espace Défi du jour : tablette votive (ema) en bois, bandes de papier (omikuji) pour les questions et les cartes. */
+.vue-defi .df-defi { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--space-6); align-items: start; padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--filet-encre); border-top: 6px solid var(--bois-moyen); border-radius: 2px; box-shadow: var(--shadow-paper); }
+.vue-defi .df-corps, .vue-defi .df-serie { display: grid; gap: var(--space-4); min-width: 0; }
+.vue-defi .df-defi > .df-serie, .vue-defi .df-defi > .df-chrono, .vue-defi .df-defi > h2 { grid-column: 1 / -1; }
+.vue-defi .df-defi:has(> .df-serie) { grid-template-columns: minmax(0, 1fr); }
+.vue-defi .df-options { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+.vue-defi .df-score { font: 800 clamp(22px, 3vw, 30px) / 1.3 var(--font-title); }
+.vue-defi .df-chrono { font: 700 15px / 1.4 var(--font-body); color: var(--color-text-2); padding: var(--space-2) var(--space-3); border-left: 4px solid var(--mousse); background: var(--color-surface-2); }
+
+/* Tablette votive */
+.vue-defi .em-figure { margin: 0; display: grid; justify-items: center; gap: var(--space-2); }
+.vue-defi .em-svg { width: 100%; max-width: 220px; height: auto; filter: drop-shadow(0 8px 8px rgba(40, 20, 5, .35)); }
+.vue-defi .em-corde { fill: none; stroke: var(--garance-pan); stroke-width: 3; stroke-linecap: round; }
+.vue-defi .em-noeud { fill: var(--garance-pan); }
+.vue-defi .em-bois { fill: var(--plaque); }
+.vue-defi .em-bord { fill: none; stroke: var(--plaque-bord); stroke-width: 4; stroke-linejoin: round; }
+.vue-defi .em-veine { stroke: var(--plaque-bord); stroke-width: 1.4; opacity: .5; stroke-dasharray: 60 6 22 9; }
+.vue-defi .em-kanji { font: 800 46px var(--font-title); fill: var(--plaque-texte); letter-spacing: .08em; }
+.vue-defi .em-trait { stroke: var(--garance-pan); stroke-width: 3; stroke-linecap: round; }
+:root[data-theme="nuit"] .vue-defi .em-trait { stroke: #F0705F; }
+.vue-defi .em-rond { fill: none; stroke: var(--plaque-texte); stroke-width: 1.8; }
+.vue-defi .em-rond-plein { fill: var(--mousse); stroke: var(--mousse); }
+:root[data-theme="nuit"] .vue-defi .em-rond-plein { fill: #B3CC8B; stroke: #B3CC8B; }
+.vue-defi .em-figure figcaption { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.vue-defi .em-date { font: 700 14px / 1.4 var(--font-body); text-transform: capitalize; }
+.vue-defi .em-compte { font: var(--type-meta); color: var(--color-text-2); }
+
+/* Bandes de papier (omikuji) */
+.vue-defi .df-bandes { list-style: none; padding: 0; display: grid; gap: var(--space-3); counter-reset: bande; }
+.vue-defi .df-bande { position: relative; counter-increment: bande; padding: var(--space-4) var(--space-4) var(--space-4) 62px; background: var(--reserve); color: #22180F; border: 1px solid var(--pierre-bord); border-radius: 2px; box-shadow: var(--shadow-paper); display: grid; gap: var(--space-2); }
+:root[data-theme="nuit"] .vue-defi .df-bande { background: #2A2018; color: #F2E5CB; border-color: var(--pierre-bord); }
+.vue-defi .df-bande::before { content: counter(bande); position: absolute; left: 0; top: 0; bottom: 0; width: 46px; display: grid; place-items: center; font: 800 20px / 1 var(--font-title); color: #FBF3E4; background: var(--garance-pan); border-right: 2px dashed rgba(251, 243, 228, .6); }
+.vue-defi .df-bande[data-ok="1"]::before { background: var(--mousse); }
+.vue-defi .df-bande p { margin: 0; }
+.vue-defi .df-bande .aide-courte { color: inherit; opacity: .85; }
+.vue-defi .df-bande a { color: inherit; }
+.vue-defi .df-cartes { display: grid; gap: var(--space-4); }
+.vue-defi .df-cartes-serie { display: grid; gap: var(--space-4); }
+
+@media (max-width: 720px) {
+  .vue-defi .df-defi { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
+  .vue-defi .em-svg { max-width: 150px; }
+  .vue-defi .df-bande { padding-left: 54px; }
+  .vue-defi .df-bande::before { width: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .vue-defi * { transition: none !important; animation: none !important; } }
+:root[data-mouvement="reduit"] .vue-defi * { transition: none !important; animation: none !important; }

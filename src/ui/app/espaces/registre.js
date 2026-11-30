@@ -1,0 +1,25 @@
+// KOTONOHA 2 · registre des espaces chargés à la demande. Chaque module exporte `vue(ctx, r)` et rend `{titre, element, fin?, maj?}`
+// comme les autres vues ; `r.args` porte les segments d'adresse après le nom de l'espace (#/vocab/liste/jm-01 → ['liste', 'jm-01']).
+// `catalogue` : l'espace a besoin du catalogue des leçons (ctx.cat), que la coquille charge avant de l'afficher.
+// `css` : feuille propre à l'espace, chargée une fois (la politique de sécurité interdit les styles en ligne).
+/** @type {Readonly<Record<string, {charger: () => Promise<any>, catalogue: boolean, css?: string}>>} */
+export const REGISTRE = Object.freeze({
+  defi: { charger: () => import('./defi/vue.js'), catalogue: true, css: 'defi/defi.css' },
+  vocab: { charger: () => import('./vocab/vue.js'), catalogue: true, css: 'vocab/vocab.css' },
+  kanji: { charger: () => import('./kanji/vue.js'), catalogue: true, css: 'kanji/kanji.css' },
+  lire: { charger: () => import('./lire/vue.js'), catalogue: true, css: 'lire/lire.css' },
+  ecoute: { charger: () => import('./ecoute/vue.js'), catalogue: true, css: 'ecoute/ecoute.css' },
+  atelier: { charger: () => import('./atelier/vue.js'), catalogue: false, css: 'atelier/atelier.css' },
+  examens: { charger: () => import('./examens/vue.js'), catalogue: true, css: 'examens/examens.css' },
+  progres: { charger: () => import('./profil/progres.js'), catalogue: true, css: 'profil/profil.css' },
+  maitrise: { charger: () => import('./profil/maitrise.js'), catalogue: true, css: 'profil/profil.css' },
+  calendrier: { charger: () => import('./profil/calendrier.js'), catalogue: false, css: 'profil/profil.css' },
+  carnet: { charger: () => import('./profil/carnet.js'), catalogue: false, css: 'profil/profil.css' },
+  profil: { charger: () => import('./profil/profil.js'), catalogue: false, css: 'profil/profil.css' },
+  voyage: { charger: () => import('./voyage/voyage.js'), catalogue: false, css: 'voyage/voyage.css' },
+  kamon: { charger: () => import('./voyage/kamon.js'), catalogue: false, css: 'voyage/voyage.css' },
+  culture: { charger: () => import('./voyage/culture.js'), catalogue: false, css: 'voyage/voyage.css' },
+  detente: { charger: () => import('./detente/lofi.js'), catalogue: false, css: 'detente/detente.css' },
+  apropos: { charger: () => import('./apropos/vue.js'), catalogue: false, css: 'apropos/apropos.css' },
+  jeux: { charger: () => import('./detente/jeux.js'), catalogue: false, css: 'detente/detente.css' },
+});

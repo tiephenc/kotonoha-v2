@@ -16,6 +16,7 @@ import { blocEcoute } from './support.js';
 import { lectureAvecDico } from './lecture-dico.js';
 import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 import { blocAnkiLecon } from './anki-lecon.js';
+import { enteteVue } from './art/ornements.js';
 
 const NB = ' ';
 /** Un outil ne conclut pas à la conformité d'un contenu : il signale ce qu'il détecte. */
@@ -182,18 +183,25 @@ export function vueLecon(ctx, { numero }) {
     try { const r = await reglerPref(ctx.journal, 'affichage.furigana', on); ctx.confirmer(r, on ? 'Furigana affichés.' : 'Furigana masqués.'); } catch (e) { ctx.echec(e); sw.regler(!on); }
   });
   const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolComplet(l);
+  // Composition : en-tête (sceau, titre), puis le texte de la leçon dans une colonne de lecture et, sur grand écran,
+  // un panneau latéral collant (avancement, actions, sommaire des sections).
+  const texte = h('div', { class: 'lecon-texte' });
+  const sommaire = h('ol', { class: 'lecon-sommaire-liste' });
   racine.append(
     h('p', { class: 'fil' }, lien(hashPour('parcours', l.niveau), `← Parcours ${l.niveau}`)),
-    h('h1', { tabindex: '-1' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`),
-    l.sousTitre ? h('p', { class: 'sous-titre' }, melange(l.sousTitre)) : null,
-    h('p', { class: 'meta-lecon' }, h('span', { class: 'etiquette' }, label({ statut: l.statutNiveau, niveau: l.niveau })), ' ', h('span', {}, `Module ${etiquetteModule(l.module, ctx.modules)}`)),
-    h('details', { class: 'aide-niveau' }, h('summary', {}, 'Que signifie « estimé » ?'),
-      h('p', {}, 'Ce niveau vient du contenu d’origine de KOTONOHA. Il n’a pas encore été vérifié par deux références indépendantes : c’est une estimation, pas un classement JLPT. Chaque contenu indique aussi s’il a fait l’objet d’un contrôle.')),
-    h('div', { class: 'carte barre-lecon' }, bar.element, etat, h('div', { class: 'barre-actions' }, btnLecon, sw.element)));
+    enteteVue('課', h('h1', { tabindex: '-1' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`),
+      l.sousTitre ? h('p', { class: 'sous-titre' }, melange(l.sousTitre)) : null,
+      h('p', { class: 'meta-lecon' }, h('span', { class: 'etiquette' }, label({ statut: l.statutNiveau, niveau: l.niveau })), ' ', h('span', {}, `Module ${etiquetteModule(l.module, ctx.modules)}`)),
+      h('details', { class: 'aide-niveau' }, h('summary', {}, 'Que signifie « estimé » ?'),
+        h('p', {}, 'Ce niveau vient du contenu d’origine de KOTONOHA. Il n’a pas encore été vérifié par deux références indépendantes : c’est une estimation, pas un classement JLPT. Chaque contenu indique aussi s’il a fait l’objet d’un contrôle.'))),
+    h('div', { class: 'lecon-corps' },
+      h('div', { class: 'carte barre-lecon' }, bar.element, etat, h('div', { class: 'barre-actions' }, btnLecon, sw.element),
+        h('nav', { class: 'lecon-sommaire', 'aria-label': 'Sections de la leçon' }, h('p', { class: 'lecon-sommaire-titre' }, 'Dans cette leçon'), sommaire)),
+      texte));
   for (const cle of l.ordreChamps) {
     if (cle === 'quiz') {
       if (!pool.length) continue;
-      racine.append(h('section', { class: 'section', id: 's-quiz', 'aria-labelledby': 't-quiz' }, h('h2', { id: 't-quiz' }, 'Exercices'), sectionExercices(ctx, l, pool).element));
+      texte.append(h('section', { class: 'section', id: 's-quiz', 'aria-labelledby': 't-quiz' }, h('h2', { id: 't-quiz' }, 'Exercices'), sectionExercices(ctx, l, pool).element));
       continue;
     }
     const info = secs.find((s) => s.cle === cle);
@@ -208,10 +216,18 @@ export function vueLecon(ctx, { numero }) {
       maj();
     });
     majs.push(() => { coche.input.checked = sectionEtudiee(prefs(), l.numero, cle); });
-    racine.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
+    texte.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
   }
-  if (l.champs.kind || l.champs.bilan) { const m = sectionsMethode(ctx, l); racine.append(...m.sections); majs.push(...m.majs); }
-  racine.append(blocAnkiLecon(ctx, l));
+  if (l.champs.kind || l.champs.bilan) { const m = sectionsMethode(ctx, l); texte.append(...m.sections); majs.push(...m.majs); }
+  texte.append(blocAnkiLecon(ctx, l));
+  // Sommaire : un bouton par section (l'adresse `#/…` est celle du routeur : pas d'ancre), qui fait défiler et place le focus sur le titre.
+  for (const s of texte.querySelectorAll(':scope > section.section')) {
+    const t = s.querySelector('h2');
+    if (!t) continue;
+    sommaire.append(h('li', {}, h('button', { type: 'button', class: 'lecon-sommaire-lien', 'aria-label': `Aller à la section ${t.textContent}`, on: { click: () => {
+      t.setAttribute('tabindex', '-1'); s.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.mouvement === 'reduit' ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true });
+    } } }, t.textContent)));
+  }
   function maj() {
     const e = etatLecon(l, prefs());
     bar.maj(e.faites, Math.max(e.total, 1));

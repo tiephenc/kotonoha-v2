@@ -1,0 +1,170 @@
+/* KOTONOHA 2 · Kanji : un écritoire. Plateau de bois veiné, feuille de washi quadrillée, pinceau ; le caractère en grand, l'ordre des traits lisible. */
+.vue-kanji { max-width: 1040px; width: 100%; gap: var(--space-5); }
+.vue-kanji .kj-corps { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
+
+/* Navigation : planchettes de bois */
+.vue-kanji .kj-nav ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0; }
+.vue-kanji .kj-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--plaque-bord); border-radius: 2px; background: var(--veine) 0 0 / 420px 46px, var(--plaque); color: var(--plaque-texte); font: 700 14.5px / 1 var(--font-body); text-decoration: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--plaque) 70%, #fff 30%); }
+.vue-kanji .kj-nav a:hover { filter: brightness(1.06); }
+.vue-kanji .kj-nav a[aria-current="page"] { background: var(--grain), var(--garance-pan); color: var(--reserve); border-color: var(--teinture-2); box-shadow: var(--ombre-poutre); }
+.vue-kanji .kj-nav a:focus-visible, .vue-kanji .kj-entree:focus-visible, .vue-kanji .kj-tuile:focus-visible, .vue-kanji .kj-lecon:focus-visible, .vue-kanji .kj-niveau:focus-visible, .vue-kanji .kj-puce:focus-visible, .vue-kanji .kj-source:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* Écritoire : plateau de bois, feuille de washi quadrillée */
+.vue-kanji .kj-ecritoire { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: var(--space-6); align-items: center; padding: var(--space-5); background: var(--veine) 0 0 / 420px 60px, var(--bois-moyen); border: 3px solid var(--bois-sombre); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .18), var(--ombre-tissu); color: var(--reserve); }
+.vue-kanji .kj-feuille { padding: var(--space-3); background: var(--washi), var(--reserve); border: 1px solid var(--pierre-bord); box-shadow: 0 6px 12px -6px rgba(20, 8, 0, .8); transform: rotate(-.6deg); color: #22180F; }
+.vue-kanji .kj-feuille-ecriture { transform: none; }
+.vue-kanji .kj-cadre { position: relative; aspect-ratio: 1; width: 100%; background-image: repeating-linear-gradient(0deg, transparent 0 19px, rgba(94, 51, 28, .10) 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, rgba(94, 51, 28, .10) 19px 20px); display: grid; place-items: center; min-width: 0; }
+:root[data-theme="nuit"] .vue-kanji .kj-feuille { background: var(--washi), #2A2118; border-color: var(--pierre-bord); color: var(--reserve); }
+:root[data-theme="nuit"] .vue-kanji .kj-cadre { background-image: repeating-linear-gradient(0deg, transparent 0 19px, rgba(242, 229, 203, .08) 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, rgba(242, 229, 203, .08) 19px 20px); }
+.vue-kanji .kj-cadre .zt-apercu, .vue-kanji .kj-vedette-trace .zt-apercu { width: 100%; height: auto; aspect-ratio: 1; border: 0; background: transparent; }
+.vue-kanji .kj-vedette-trace, .vue-kanji .kj-fiche-trace { width: 100%; min-width: 0; }
+.vue-kanji .kj-attente { margin: 0; padding: var(--space-4); text-align: center; font: 400 14px / 1.5 var(--font-body); color: inherit; }
+.vue-kanji .kj-vedette-texte { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; }
+.vue-kanji .kj-vedette-texte h2 { margin: 0; color: var(--reserve); font: 800 22px / 1.3 var(--font-title); }
+.vue-kanji .kj-vedette-texte .kj-pinceau { width: 120px; height: auto; }
+.vue-kanji .kj-vedette-sens { margin: 0; font: 700 clamp(20px, 3vw, 28px) / 1.4 var(--font-title); color: var(--reserve); }
+.vue-kanji .kj-vedette-car { font-size: clamp(48px, 8vw, 84px); line-height: 1.2; margin-right: var(--space-3); vertical-align: middle; }
+.vue-kanji .kj-lectures { margin: 0; font: 400 16px / 1.6 var(--font-body); }
+.vue-kanji .kj-ecritoire .kj-lectures { color: var(--reserve); }
+.vue-kanji .kj-pinceau-manche { fill: #8A6440; }
+.vue-kanji .kj-pinceau-virole { fill: #D9CCB0; }
+.vue-kanji .kj-pinceau-poils { fill: #1B1410; stroke: var(--reserve); stroke-width: .6; }
+.vue-kanji .kj-ecritoire .btn-secondaire { background: var(--reserve); color: #22180F; border-color: var(--reserve); }
+
+/* Entrées : plaques de bois */
+.vue-kanji .kj-casier { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-4); padding: var(--space-4); background: var(--veine) 0 0 / 420px 60px, var(--bois-moyen); border: 3px solid var(--bois-sombre); border-radius: 4px; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .18), var(--ombre-tissu); }
+.vue-kanji .kj-entree { display: grid; gap: var(--space-2); align-content: start; min-height: 44px; padding: var(--space-3); background: var(--veine) 0 0 / 420px 46px, var(--bois-clair); border: 2px solid var(--bois-sombre); border-radius: 3px; text-decoration: none; color: #22180F; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), 0 4px 0 var(--bois-sombre); transition: transform var(--dur-fast) var(--ease); }
+.vue-kanji .kj-entree:hover { transform: translateY(-2px); }
+.vue-kanji .kj-plaque { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--plaque); color: var(--plaque-texte); border: 1px solid var(--plaque-bord); border-radius: 2px; }
+.vue-kanji .kj-plaque-glyphe { font: 800 26px / 1 var(--font-title); }
+.vue-kanji .kj-plaque-nom { font: 700 14.5px / 1.3 var(--font-body); }
+.vue-kanji .kj-entree-detail { font: 700 13.5px / 1.4 var(--font-body); color: #FBF3E4; text-shadow: 0 1px 1px rgba(30, 15, 5, .85); padding: 0 var(--space-1); }
+
+/* États : jamais la couleur seule (glyphe et texte) */
+.vue-kanji .kj-etat { display: inline-flex; align-items: center; gap: var(--space-2); font: 700 13px / 1.2 var(--font-body); white-space: nowrap; padding: 2px 8px; border: 1px solid currentColor; border-radius: 2px; }
+.vue-kanji .kj-etat[data-etat="nouveau"] { color: var(--color-text-2); }
+.vue-kanji .kj-etat[data-etat="en-cours"] { color: var(--color-info); }
+.vue-kanji .kj-etat[data-etat="maitrise"] { color: var(--color-success); }
+.vue-kanji .kj-etat[data-etat="a-revoir"] { color: var(--color-error); }
+.vue-kanji .kj-ecritoire .kj-etat, .vue-kanji .kj-fiche-feuille .kj-etat { background: #F7F0E0; }
+.vue-kanji .kj-ecritoire .kj-etat[data-etat="nouveau"] { color: #4A3D2E; }
+.vue-kanji .kj-frise { display: flex; height: 10px; min-width: 60px; overflow: hidden; border-radius: 5px; border: 1px solid var(--color-border-strong); background: var(--color-surface-2); }
+.vue-kanji .kj-seg { flex: var(--n, 0) 1 0; min-width: 0; }
+.vue-kanji .kj-seg[data-etat="nouveau"] { background: repeating-linear-gradient(45deg, transparent 0 3px, var(--color-border-strong) 3px 4px); }
+.vue-kanji .kj-seg[data-etat="en-cours"] { background: var(--color-info); }
+.vue-kanji .kj-seg[data-etat="maitrise"] { background: var(--color-success); }
+.vue-kanji .kj-seg[data-etat="a-revoir"] { background: var(--color-error); }
+
+/* Livre de route */
+.vue-kanji .kj-livre { background: var(--color-surface); border: 1px solid var(--filet-encre); border-left: 6px solid var(--teinture); border-radius: 2px; box-shadow: var(--shadow-paper); padding: var(--space-5); display: grid; gap: var(--space-4); min-width: 0; }
+.vue-kanji .kj-livre h2, .vue-kanji .kj-livre h3 { margin: 0; }
+.vue-kanji .kj-defile { overflow-x: auto; max-width: 100%; }
+.vue-kanji .kj-defile:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.vue-kanji .kj-table { min-width: 32rem; }
+.vue-kanji .kj-table { width: 100%; border-collapse: collapse; font: 400 15px / 1.4 var(--font-body); }
+.vue-kanji .kj-table caption { text-align: left; color: var(--color-text-2); padding-bottom: var(--space-3); font-size: 13.5px; }
+.vue-kanji .kj-table th, .vue-kanji .kj-table td { padding: var(--space-3); text-align: right; border-bottom: 1px solid var(--filet-encre); }
+.vue-kanji .kj-table th[scope="col"], .vue-kanji .kj-table th[scope="row"] { text-align: right; font-weight: 700; }
+.vue-kanji .kj-table th:first-child { text-align: left; }
+.vue-kanji .kj-td-frise { min-width: 110px; }
+.vue-kanji .kj-legende { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); align-items: center; margin: 0; }
+.vue-kanji .kj-legende dd { margin: 0; color: var(--color-text-2); font-size: 14.5px; }
+
+/* Parcourir et listes */
+.vue-kanji .kj-niveaux, .vue-kanji .kj-filtres { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.vue-kanji .kj-niveau { display: inline-grid; place-items: center; min-width: 76px; min-height: 46px; padding: 0 var(--space-3); border: 1px solid var(--plaque-bord); border-radius: 2px; background: var(--veine) 0 0 / 420px 46px, var(--plaque); color: var(--plaque-texte); font: 800 16px / 1 var(--font-title); text-decoration: none; }
+.vue-kanji .kj-niveau[aria-current="true"] { background: var(--grain), var(--garance-pan); color: var(--reserve); border-color: var(--teinture-2); }
+.vue-kanji .kj-puce { min-height: 44px; min-width: 44px; padding: 0 var(--space-4); border: 1.5px solid var(--color-text-2); border-radius: 2px; background: transparent; color: var(--color-text); font: 700 14px / 1 var(--font-body); cursor: pointer; }
+.vue-kanji .kj-puce[aria-pressed="true"] { background: var(--color-text); color: var(--color-bg); }
+.vue-kanji .kj-lecons { list-style: none; margin: 0; padding: 0; background: var(--color-surface); border: 1px solid var(--filet-encre); border-left: 6px solid var(--teinture); border-radius: 2px; box-shadow: var(--shadow-paper); }
+.vue-kanji .kj-lecons li + li { border-top: 1px dashed var(--filet-encre); }
+.vue-kanji .kj-lecon { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr) minmax(0, 1.2fr) 90px; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-4); color: var(--color-text); text-decoration: none; }
+.vue-kanji .kj-lecon:hover { background: color-mix(in srgb, var(--bois-clair) 14%, transparent); }
+.vue-kanji .kj-lecon-num { font: 800 18px / 1 var(--font-title); }
+.vue-kanji .kj-lecon-titre { font: 700 15.5px / 1.4 var(--font-body); }
+.vue-kanji .kj-lecon-kanji { font: 700 20px / 1.5 var(--font-title); overflow-wrap: anywhere; }
+.vue-kanji .kj-grille-bloc { display: grid; gap: var(--space-3); }
+.vue-kanji .kj-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: var(--space-3); }
+.vue-kanji .kj-vide { grid-column: 1 / -1; padding: var(--space-5); color: var(--color-text-2); }
+.vue-kanji .kj-tuile { display: grid; justify-items: center; gap: var(--space-1); align-content: start; min-height: 150px; height: 100%; padding: var(--space-3) var(--space-2); text-align: center; color: var(--color-text); text-decoration: none; background: var(--washi), var(--color-surface); border: 1px solid var(--pierre-bord); border-radius: 2px; box-shadow: var(--shadow-paper); }
+.vue-kanji .kj-tuile:hover { border-color: var(--garance-pan); }
+.vue-kanji .kj-tuile-car { font: 800 44px / 1.2 var(--font-title); }
+.vue-kanji .kj-tuile-sens { font: 400 14px / 1.35 var(--font-body); color: var(--color-text-2); overflow-wrap: anywhere; }
+.vue-kanji .kj-recherche { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.vue-kanji .kj-recherche .fld { flex: 1 1 260px; max-width: none; }
+.vue-kanji .kj-resultats { display: grid; gap: var(--space-3); }
+
+/* Fiche */
+.vue-kanji .kj-fiche { display: grid; grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); gap: var(--space-6); padding: var(--space-5); background: var(--veine) 0 0 / 420px 60px, var(--bois-moyen); border: 3px solid var(--bois-sombre); border-radius: 4px; box-shadow: var(--ombre-tissu); }
+.vue-kanji .kj-fiche-feuille { display: grid; gap: var(--space-3); align-content: start; min-width: 0; color: var(--reserve); }
+.vue-kanji .kj-fiche-texte { display: grid; gap: var(--space-3); align-content: start; background: var(--washi), var(--color-surface); border: 1px solid var(--pierre-bord); padding: var(--space-5); min-width: 0; }
+.vue-kanji .kj-fiche-car { margin: 0; font: 800 clamp(64px, 12vw, 120px) / 1.2 var(--font-title); }
+.vue-kanji .kj-fiche-sens { margin: 0; font: 700 clamp(22px, 3vw, 30px) / 1.3 var(--font-title); }
+.vue-kanji .kj-fiche-sous { margin: 0; }
+.vue-kanji .kj-champs { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-5); margin: 0; }
+.vue-kanji .kj-champs dt { font: 700 13px / 1.6 var(--font-body); color: var(--color-text-2); }
+.vue-kanji .kj-champs dd { margin: 0; font: 400 17px / 1.6 var(--font-body); }
+.vue-kanji .kj-champs dd[lang="ja"] { font-size: 20px; }
+.vue-kanji .kj-exemples { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); font-size: 20px; }
+.vue-kanji .kj-voisins { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.vue-kanji .kj-fiche-feuille .aide-courte { color: var(--reserve); }
+
+/* Séances */
+.vue-kanji .kj-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.vue-kanji .kj-source { display: block; min-height: 44px; padding: var(--space-3) var(--space-4); border: 1.5px solid var(--color-field-border); border-radius: 2px; background: var(--color-surface); color: var(--color-text); text-decoration: none; font: 400 15px / 1.5 var(--font-body); }
+.vue-kanji a.kj-source:hover { border-color: var(--color-action); }
+.vue-kanji .kj-source-vide { color: var(--color-text-2); border-style: dashed; }
+.vue-kanji .kj-seance-tete { display: grid; gap: var(--space-2); }
+.vue-kanji .kj-progression { margin: 0; font: 700 14px / 1.4 var(--font-body); }
+.vue-kanji .kj-barre { height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--bois-clair) 26%, var(--color-surface)); box-shadow: inset 0 1px 2px rgba(40, 20, 5, .35); overflow: hidden; }
+.vue-kanji .kj-barre-rempli { display: block; height: 100%; width: var(--p, 0%); background: var(--grain), var(--color-success); transition: width var(--dur-base) var(--ease); }
+.vue-kanji .kj-seance { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); grid-template-areas: "texte zone" "retour zone"; grid-template-rows: auto 1fr; gap: var(--space-5) var(--space-6); align-items: start; }
+.vue-kanji .kj-seance-texte { grid-area: texte; }
+.vue-kanji .kj-seance-zone { grid-area: zone; }
+.vue-kanji .kj-seance > .kj-retour { grid-area: retour; }
+.vue-kanji .kj-seance-texte { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.vue-kanji .kj-seance-zone { display: grid; gap: var(--space-3); min-width: 0; }
+.vue-kanji .kj-feuille-ecriture .zone-trace { justify-items: stretch; }
+.vue-kanji .kj-feuille-ecriture .zt-cadre { width: 100%; }
+.vue-kanji .kj-consigne { margin: 0; font: 700 16px / 1.5 var(--font-body); color: var(--color-text-2); }
+.vue-kanji .kj-copie-modele { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+.vue-kanji .kj-copie-modele .zt-apercu { width: 9rem; height: 9rem; }
+.vue-kanji .kj-grand { font: 800 clamp(72px, 14vw, 128px) / 1.1 var(--font-title); }
+.vue-kanji .kj-sens-ligne { margin: 0; font: 700 clamp(20px, 3vw, 26px) / 1.3 var(--font-title); }
+.vue-kanji .kj-sens-grand { margin: 0; font: 800 clamp(28px, 5vw, 44px) / 1.25 var(--font-title); overflow-wrap: anywhere; }
+.vue-kanji .kj-indices { margin: 0; font: 700 22px / 1.6 var(--font-title); overflow-wrap: anywhere; }
+.vue-kanji .kj-retour:empty { display: none; }
+.vue-kanji .kj-retour { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-left: 3px solid var(--color-action); background: var(--color-surface-2); }
+.vue-kanji .kj-verdict { margin: 0; font: 800 19px / 1.4 var(--font-title); }
+.vue-kanji .kj-ok::before { content: "✓ "; color: var(--color-success); }
+.vue-kanji .kj-ko::before { content: "✕ "; color: var(--color-error); }
+.vue-kanji .kj-bilan-traits { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font: 400 15px / 1.5 var(--font-body); }
+.vue-kanji .kj-bilan-traits li[data-statut="ok"] .kj-trait-glyphe { color: var(--color-success); }
+.vue-kanji .kj-bilan-traits li:not([data-statut="ok"]) { font-weight: 700; }
+.vue-kanji .kj-bilan-traits li:not([data-statut="ok"]) .kj-trait-glyphe { color: var(--color-error); }
+.vue-kanji .kj-a-revoir { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.vue-kanji .kj-lien-fiche { display: inline-flex; align-items: center; min-height: 44px; }
+.vue-kanji .kj-mini-car { font: 800 24px / 1 var(--font-title); margin-right: var(--space-2); }
+.vue-kanji .kj-pied { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
+
+@media (max-width: 860px) {
+  .vue-kanji .kj-ecritoire, .vue-kanji .kj-fiche { grid-template-columns: minmax(0, 1fr); }
+  .vue-kanji .kj-seance { grid-template-columns: minmax(0, 1fr); grid-template-areas: "texte" "zone" "retour"; grid-template-rows: auto; }
+  .vue-kanji .kj-ecritoire { padding: var(--space-4); }
+  .vue-kanji .kj-feuille { max-width: 20rem; }
+  .vue-kanji .kj-lecon { grid-template-columns: 3rem minmax(0, 1fr); grid-template-areas: "num titre" "num kanji" "frise frise"; }
+  .vue-kanji .kj-lecon-num { grid-area: num; }
+  .vue-kanji .kj-lecon-titre { grid-area: titre; }
+  .vue-kanji .kj-lecon-kanji { grid-area: kanji; }
+  .vue-kanji .kj-lecon .kj-frise { grid-area: frise; }
+  .vue-kanji .kj-champs { grid-template-columns: 1fr; gap: 0; }
+  .vue-kanji .kj-champs dd { margin-bottom: var(--space-2); }
+  .vue-kanji .kj-livre, .vue-kanji .kj-fiche-texte { padding: var(--space-4); }
+  .vue-kanji .kj-casier, .vue-kanji .kj-fiche { padding: var(--space-3); }
+}
+@media (prefers-reduced-motion: reduce) { .vue-kanji .kj-entree, .vue-kanji .kj-barre-rempli { transition: none; } }
+:root[data-mouvement="reduit"] .vue-kanji .kj-entree, :root[data-mouvement="reduit"] .vue-kanji .kj-barre-rempli { transition: none; }
+
+/* La nuit, le washi moucheté s'efface au profit d'un papier uni sombre */
+:root[data-theme="nuit"] .vue-kanji .kj-fiche-texte, :root[data-theme="nuit"] .vue-kanji .kj-tuile { background: var(--color-surface); }
+:root[data-theme="nuit"] .vue-kanji .kj-feuille { background: #2A2118; }

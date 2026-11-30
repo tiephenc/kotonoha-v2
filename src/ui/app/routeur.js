@@ -25,10 +25,20 @@ export function etiquetteModule(m, modules) {
   return `${niv}-${m - modules.findIndex((x) => x[3] === niv) + 1}`;
 }
 
+/** Espaces chargés à la demande (src/ui/app/espaces/registre.js) ; adresse `#/<espace>[/<segment>…]`. */
+export const ESPACES = Object.freeze(['defi', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'detente', 'jeux', 'profil', 'apropos']);
+/** Adresses de la V1 sans équivalent direct, ramenées à l'espace de la V2 qui les remplace. */
+export const ADRESSES_V1 = Object.freeze({ aujourdhui: '#/', entrainer: '#/revision', labo: '#/ecoute', ecrire: '#/kanji', lecture: '#/lire', redaction: '#/atelier', conversation: '#/atelier',
+  paquets: '#/anki', chemin: '#/parcours', carte: '#/voyage', 'detente-jeux': '#/jeux', soutenir: '#/apropos/soutenir', mentions: '#/apropos/mentions', export: '#/reglages' });
+/** Segment d'adresse d'un espace : jeton court, jamais de texte libre. */
+export const SEGMENT = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+
 /** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'erreurs'|'anki'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'examen'|'introuvable', numero?: number, niveau?: string, groupe?: string}} */
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
+  // Anciennes adresses de la V1 (`#labo`, `#redaction`…) : l'espace équivalent de la V2, jamais une page introuvable.
+  if (Object.hasOwn(ADRESSES_V1, h)) return analyser(ADRESSES_V1[h]);
   const p = h.split('/');
   if (p.length === 1 && p[0] === 'parcours') return { vue: 'parcours' };
   if (p.length === 2 && p[0] === 'parcours' && NIVEAUX_OUVERTS.includes(p[1])) return { vue: 'parcours', niveau: p[1] };
@@ -40,6 +50,9 @@ export function analyser(hash) {
   if (p.length === 2 && p[0] === 'kana' && p[1] === 'ecrire') return { vue: 'kana', mode: 'ecrire' };
   if (p.length === 3 && p[0] === 'kana' && p[1] === 'ecrire' && /^g\d{2}$/.test(p[2])) return { vue: 'kana', mode: 'ecrire', groupe: p[2] };
   if (p.length === 1 && (p[0] === 'revision' || p[0] === 'erreurs' || p[0] === 'anki' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'pause' || p[0] === 'effacement')) return { vue: p[0] };
+  // Espaces (Vocabulaire, Lire, Atelier, Voyage, Détente, Profil…) : premier segment connu, puis au plus trois segments courts.
+  if (ESPACES.includes(p[0]) && p.length <= 4 && p.slice(1).every((x) => SEGMENT.test(x))) return { vue: p[0], args: p.slice(1) };
+  if (p.length === 1 && p[0] === 'examens') return { vue: 'examens' };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
     if (numero <= DERNIERE_UNITE) return { vue: 'lecon', numero };
@@ -68,7 +81,12 @@ export function hashPour(vue, numero) {
     case 'pause': return '#/pause';
     case 'effacement': return '#/effacement';
     case 'lecon': return `#/lecon/${numero}`;
-    default: throw new RangeError(`vue inconnue : ${vue}`);
+    case 'examens': return '#/examens';
+    default:
+      if (!ESPACES.includes(vue)) throw new RangeError(`vue inconnue : ${vue}`);
+      if (numero === undefined || numero === null || numero === '') return `#/${vue}`;
+      if (!SEGMENT.test(String(numero))) throw new RangeError(`segment invalide : ${numero}`);
+      return `#/${vue}/${numero}`;
   }
 }
 
@@ -76,4 +94,5 @@ export function hashPour(vue, numero) {
 export const entreeCourante = (r) => (r.vue === 'lecon' || r.vue === 'examen' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue === 'positionnement' ? 'accueil' : r.vue === 'compte' || r.vue === 'effacement' ? 'reglages' : r.vue === 'pause' ? 'focus' : r.vue === 'anki' || r.vue === 'erreurs' ? 'revision' : r.vue);
 /** Vues qui ne dépendent pas du catalogue des leçons : elles s'affichent même s'il charge ou échoue. */
 // `anki` : affichée sans attendre le catalogue, qui est chargé en arrière-plan pour les correspondances avec les leçons.
-export const SANS_CATALOGUE = Object.freeze(['anki', 'reglages', 'revision', 'positionnement', 'compte', 'focus', 'pause', 'effacement', 'kana', 'introuvable']);
+// Espaces : chacun déclare dans le registre s'il a besoin du catalogue ; la coquille le charge alors à la demande.
+export const SANS_CATALOGUE = Object.freeze([...ESPACES, 'examens', 'anki', 'reglages', 'revision', 'positionnement', 'compte', 'focus', 'pause', 'effacement', 'kana', 'introuvable']);

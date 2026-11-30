@@ -20,7 +20,9 @@ export const OVERLAP_MS = 10 * 60_000;       // [Hyp] recouvrement de lecture (V
 export const RECONCILE_MS = 24 * 3600_000;   // [Hyp] réconciliation complète au moins quotidienne
 export const STATES = Object.freeze(['local', 'reconciliation', 'a-jour', 'en-attente', 'hors-ligne', 'session-expiree', 'mise-a-jour-requise', 'erreur', 'suppression-compte']);
 
-const K = { cursor: 'sync:curseur', reconciled: 'sync:reconcilie', missing: 'sync:objets-manquants', unsent: 'sync:objets-retenus' };
+const K = { cursor: 'sync:curseur', reconciled: 'sync:reconcilie', missing: 'sync:objets-manquants', unsent: 'sync:objets-retenus', full: 'sync:reconcilie-complet' };
+/** Statuts locaux d'un lot que le serveur détient (comptage de la réconciliation légère). */
+const SUR_LE_SERVEUR = new Set(['recu', 'reconnu', 'reconnu-partiel', 'refuse']);
 const lotKey = 'lot:';
 
 /** Attente avant une nouvelle tentative : croissante, plafonnée, avec une part aléatoire. */
@@ -45,6 +47,10 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
   const store = journal.store, listeners = new Set();
   let state = remote ? 'reconciliation' : 'local', received = false, attempt = 0, updateRequired = false, lastError = null;
   const anomalies = [];
+  // Politique d'économie des quotas portée par le port distant (remote-firestore.js, POLITIQUE_SPARK). Sans elle (serveur factice,
+  // émulateur), le comportement est celui d'origine : envoi immédiat, cycles non espacés, réconciliation complète.
+  const pol = remote?.politique || null;
+  let grouped = false; // le dernier envoi a laissé des opérations trop récentes en attente de regroupement
   const set = (s, detail) => { if (s !== state) { state = s; for (const f of listeners) f({ state, detail }); } };
   const anomaly = (type, detail) => { const a = { type, at: now(), ...detail }; anomalies.push(a); log(a); };
   const records = async () => new Map((await store.listMeta(lotKey)).map((r) => [r.id, r]));
@@ -139,12 +145,27 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
     return rec;
   }
 
-  async function push() {
+  /**
+   * Regroupement (politique) : les opérations en file attendent que la plus ancienne ait `regroupementMs`, ou qu'un lot plein
+   * soit prêt, ou un envoi forcé (`flush` : page masquée, « Synchroniser maintenant »). Moins de lots = moins d'écritures et de
+   * lectures pour la réconciliation. Rien n'est perdu : la file est durable.
+   */
+  async function readyToFreeze(flush) {
+    if (!pol?.regroupementMs || flush) return true;
+    const pending = new Set(await store.pendingIds());
+    if (pending.size >= LOT_MAX_OPS) return true;
+    const oldest = Math.min(...journal.ops.filter((o) => pending.has(o.op)).map((o) => o.t));
+    return !Number.isFinite(oldest) || now() - oldest >= pol.regroupementMs;
+  }
+
+  async function push({ flush = false } = {}) {
+    grouped = false;
     if (!received) return { sent: 0, reason: 'premiere-reception-attendue' }; // démarrage sûr (08 §7.7)
     if (updateRequired) return { sent: 0, reason: 'mise-a-jour-requise' };
     let sent = 0;
     if ((await store.getMeta(K.unsent))?.length) await sendObjects([]); // objets retenus par un effacement, devenus visibles
     for (const rec of [...(await records()).values()].filter((r) => r.status === 'fige').sort((a, b) => a.at - b.at)) if (await sendLot(rec)) sent++;
+    if (!(await readyToFreeze(flush))) { grouped = true; return { sent, reason: 'regroupement' }; }
     for (let rec = await freeze(); rec; rec = await freeze()) { if (await sendLot(rec)) sent++; else break; }
     return { sent };
   }
@@ -205,7 +226,16 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
   }
 
   /** Réconciliation complète (08 §7.3) : listes de lots locale et distante comparées. */
-  async function reconcile() {
+  async function reconcile({ complete = false } = {}) {
+    // Réconciliation LÉGÈRE (politique et port capable de compter) : si le serveur compte autant de lots que cet appareil en connaît
+    // et que la dernière réconciliation complète est récente, rien ne diffère (aucun lot ne peut disparaître : création seule).
+    // Sinon, ou périodiquement, réconciliation complète. Une lecture au lieu d'une par lot.
+    if (!complete && pol && typeof remote.countLots === 'function') {
+      const recs0 = await records();
+      const known = [...recs0.values()].filter((r) => SUR_LE_SERVEUR.has(r.status)).length;
+      const n = await remote.countLots(), full = (await store.getMeta(K.full)) || 0;
+      if (n === known && now() - full < (pol.reconciliationCompleteMs ?? RECONCILE_MS)) { await store.setMeta(K.reconciled, now()); return { unknown: 0, requeued: 0, light: true, count: n }; }
+    }
     const remoteIds = new Set(await remote.listLotIds()), recs = await records();
     const unknown = [...remoteIds].filter((id) => !recs.has(id));
     if (unknown.length) await pull({ full: true });
@@ -218,12 +248,16 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
       if (r.status === 'recu' && !remoteIds.has(r.id)) anomaly('lot-recu-absent-du-serveur', { lot: r.id });
     }
     await store.setMeta(K.reconciled, now());
+    await store.setMeta(K.full, now());
     return { unknown: unknown.length, requeued };
   }
 
   /** Un cycle complet : réception, envoi, réconciliation si elle date. Ne lève jamais : l'état dit ce qui se passe. */
-  async function cycle() {
+  /** Reprise après une panne (hors ligne, erreur, session close) : ce qui attend part tout de suite, sans regroupement. */
+  const enReprise = () => state === 'hors-ligne' || state === 'erreur' || state === 'session-expiree';
+  async function cycle({ flush = false } = {}) {
     if (!remote) { set('local'); return { state }; }
+    const reprise = enReprise();
     set(received ? state : 'reconciliation');
     try {
       if (halt && (await halt())) { set('suppression-compte'); return { state, retryIn: null }; } // suppression du compte arrivée à son terme (08 §19.11) : rien ne se synchronise plus
@@ -231,7 +265,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
       if (first) await reconcile();
       await pull();
       if (!first && now() - ((await store.getMeta(K.reconciled)) || 0) > RECONCILE_MS) await reconcile();
-      await push();
+      await push({ flush: flush || reprise });
       attempt = 0; lastError = null;
       const pending = (await store.pendingIds()).length;
       set(updateRequired ? 'mise-a-jour-requise' : pending ? 'en-attente' : 'a-jour', { pending });
@@ -240,11 +274,34 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
       attempt++;
       set(e.code === 'offline' ? 'hors-ligne' : e.code === 'auth' ? 'session-expiree' : 'erreur', lastError);
     }
-    return { state, retryIn: state === 'hors-ligne' || state === 'erreur' ? backoff(attempt - 1, random) : null };
+    // Opérations gardées pour le regroupement : un nouveau cycle est demandé à la coquille (retryIn), rien n'attend une autre action.
+    const retryIn = state === 'hors-ligne' || state === 'erreur' ? backoff(attempt - 1, random) : grouped && state === 'en-attente' ? pol.regroupementMs : null;
+    return { state, retryIn };
   }
 
-  /** Verrou entre onglets : un seul cycle à la fois pour une même base. */
-  const run = () => (globalThis.navigator?.locks ? navigator.locks.request(`kotonoha2-sync-${store.name}`, cycle) : cycle());
+  /**
+   * Verrou entre onglets : un seul cycle à la fois pour une même base. Avec une politique, les cycles sont espacés d'au moins
+   * `intervalleMs` : un cycle demandé trop tôt est reporté (un seul report en attente), sauf s'il est forcé (`force`).
+   * @param {{force?: boolean, flush?: boolean}} [o]
+   */
+  let lastRun = -Infinity, deferred = null;
+  const reporte = (ms) => {
+    deferred = setTimeout(() => {
+      deferred = null;
+      Promise.resolve(run({ force: true })).then((r) => { if (r?.retryIn && !deferred) reporte(r.retryIn); }, () => {});
+    }, ms);
+  };
+  const run = (o = {}) => {
+    if (pol?.intervalleMs && !o.force && !enReprise() && now() - lastRun < pol.intervalleMs) {
+      // Le cycle reporté se reprogramme lui-même s'il demande une reprise (regroupement, hors ligne) : personne d'autre ne lit son résultat.
+      if (!deferred) reporte(Math.max(50, pol.intervalleMs - (now() - lastRun)));
+      return Promise.resolve({ state, retryIn: null, deferred: true });
+    }
+    if (deferred) { clearTimeout(deferred); deferred = null; }
+    lastRun = now();
+    const go = () => cycle(o);
+    return globalThis.navigator?.locks ? navigator.locks.request(`kotonoha2-sync-${store.name}`, go) : go();
+  };
 
   return {
     get state() { return state; },
@@ -253,6 +310,10 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
     get firstReceptionDone() { return received; },
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     cycle: run, pull, push, reconcile,
+    /** Envoi immédiat de tout ce qui attend (page masquée, demande explicite) : cycle forcé, sans regroupement. */
+    flush: () => run({ force: true, flush: true }),
+    /** Politique d'économie des quotas en vigueur (null : aucune). */
+    get politique() { return pol; },
     /** Libellé de 08 §7.7 : « Synchronisé » seulement si la file est vide ET la réconciliation récente. */
     async label() {
       const pending = (await store.pendingIds()).length, at = (await store.getMeta(K.reconciled)) || 0;

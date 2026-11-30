@@ -1,0 +1,19 @@
+/* À propos : page de lecture, papier washi, sommaire latéral sur grand écran. */
+.vue-apropos { max-width: 1080px; }
+.vue-apropos .ap-tete { position: relative; padding: var(--space-6, 32px) 0 var(--space-4, 20px); border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); margin-bottom: var(--space-5, 24px); }
+.vue-apropos .ap-kanji { margin: 0 0 6px; font: 800 clamp(40px, 7vw, 72px) / 1 var(--font-title); color: var(--garance, #A3302A); letter-spacing: .08em; }
+.vue-apropos .ap-corps { display: grid; gap: var(--space-5, 24px); }
+.vue-apropos .ap-sommaire ul { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; }
+.vue-apropos .ap-sommaire a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 4px; }
+.vue-apropos .ap-texte { display: grid; gap: var(--space-6, 32px); }
+.vue-apropos section { scroll-margin-top: 140px; }
+.vue-apropos section > h2 { margin: 0 0 var(--space-3, 12px); font-family: var(--font-title); }
+.vue-apropos section p, .vue-apropos .ap-liste { max-width: 68ch; line-height: 1.75; }
+.vue-apropos .ap-liste { padding-left: 1.1em; }
+.vue-apropos .ap-liste li + li { margin-top: 8px; }
+.vue-apropos .ap-soutien { padding: var(--space-5, 24px); border-radius: 6px; background: var(--washi, none), color-mix(in srgb, var(--garance, #A3302A) 7%, transparent); border: 1px solid color-mix(in srgb, var(--garance, #A3302A) 22%, transparent); }
+@media (min-width: 1080px) {
+  .vue-apropos .ap-corps { grid-template-columns: 220px 1fr; align-items: start; }
+  .vue-apropos .ap-sommaire { position: sticky; top: 140px; }
+  .vue-apropos .ap-sommaire ul { flex-direction: column; gap: 2px; border-left: 2px solid color-mix(in srgb, currentColor 15%, transparent); padding-left: 14px; }
+}

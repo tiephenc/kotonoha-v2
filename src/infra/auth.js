@@ -22,6 +22,10 @@ const MESSAGES = {
   WEAK_PASSWORD: `Le mot de passe doit compter au moins ${MIN_PASSWORD} caractères.`,
   PASSWORD_DOES_NOT_MEET_REQUIREMENTS: `Le mot de passe doit compter au moins ${MIN_PASSWORD} caractères.`,
   INVALID_EMAIL: 'Adresse électronique invalide.',
+  MISSING_PASSWORD: 'Indiquez votre mot de passe.',
+  MISSING_EMAIL: 'Indiquez votre adresse électronique.',
+  RESET_PASSWORD_EXCEED_LIMIT: 'Trop de demandes : réessayez plus tard.',
+  OPERATION_NOT_ALLOWED: 'Ce mode de connexion n’est pas activé sur le service de comptes.',
 };
 
 /** Contrôle local du mot de passe (D-108) ; le serveur doit appliquer la même règle (V-AUTH-01). */
@@ -75,6 +79,18 @@ export function firebaseAuth({ apiKey, fetch: f = globalThis.fetch.bind(globalTh
       return session.idToken;
     },
     get uid() { return session?.uid || null; },
+    get email() { return session?.email || null; },
+    /** La session porte-t-elle des jetons ? Faux : jamais connecté, déconnecté, ou session close par le service (« Reconnectez-vous »). */
+    get active() { return !!session?.refreshToken; },
+    /**
+     * Courriel de réinitialisation du mot de passe (`accounts:sendOobCode`, offert par l'offre gratuite). Même réponse que l'adresse
+     * existe ou non : `EMAIL_NOT_FOUND` est traité comme un envoi, rien ne révèle l'existence d'un compte.
+     * @param {string} email
+     */
+    async sendPasswordReset(email) {
+      try { await post(`${ID}:sendOobCode?key=${apiKey}`, { requestType: 'PASSWORD_RESET', email }); } catch (e) { if (e.provider !== 'EMAIL_NOT_FOUND') throw e; }
+      return { envoye: true };
+    },
     /** Déconnexion locale : jetons effacés ; les données de l'appareil restent (T-AUTH-04). */
     async signOut() { session = null; if (storage) await storage.clear(); },
   };

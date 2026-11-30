@@ -60,13 +60,17 @@ export async function sauvegardeAvantMigration(store, { t, account = null }) {
  * avant/après (`integrite`) → [écriture : sauvegarde vérifiée, écriture, relecture, empreintes]. Tout refus est un résultat
  * `{ok: false, code, message}` sans écriture ; une erreur après la sauvegarde préalable porte `error.sauvegarde` (retour arrière).
  * `bloques` : ensemble des 1 890 identifiants bloqués (core/bloques) ; s'il est fourni, aucun ne doit être produit.
- * @param {{entree: string|object, catalogue?: any, appareil?: string, mode?: 'blanc'|'ecriture', store?: any, now?: () => number, bloques?: ReadonlySet<string>|null}} a
+ * Base réelle de l'apprenant : admise SEULEMENT avec `accordReel` = { accord: true, exportVerifie: <empreinte SHA-256 de la sauvegarde
+ * complète que l'apprenant vient de télécharger, vérifiée par verifyBackup> } (directive : export récent, sauvegarde vérifiée,
+ * autorisation explicite). La sauvegarde préalable vérifiée est en plus prise et relue dans le magasin, comme pour une base de test.
+ * @param {{entree: string|object, catalogue?: any, appareil?: string, mode?: 'blanc'|'ecriture', store?: any, now?: () => number, bloques?: ReadonlySet<string>|null, accordReel?: {accord: boolean, exportVerifie: string}|null}} a
  * @returns {Promise<{ok: boolean, mode: string, code?: string, message?: string, rapport?: any, ops?: any[], alias?: any[], inventaire?: any[], sauvegarde?: any}>}
  */
-export async function migrerV1({ entree, catalogue, appareil, mode = 'blanc', store = null, now = () => Date.now(), bloques = null }) {
+export async function migrerV1({ entree, catalogue, appareil, mode = 'blanc', store = null, now = () => Date.now(), bloques = null, accordReel = null }) {
   if (mode !== 'blanc' && mode !== 'ecriture') throw erreur('mode-inconnu', `mode inconnu : ${mode}`);
   // Garde d'abord, avant toute lecture : une base réelle n'est jamais touchée, même pour un export illisible.
-  if (mode === 'ecriture' && !estMagasinDeTest(store)) throw erreur('base-reelle-refusee', 'écriture refusée : seule une base de test (mémoire ou « kotonoha2-test-… ») est admise');
+  if (mode === 'ecriture' && !store) throw erreur('base-reelle-refusee', 'écriture refusée : aucun magasin');
+  if (mode === 'ecriture' && !estMagasinDeTest(store) && !(accordReel?.accord === true && /^[0-9a-f]{64}$/.test(accordReel?.exportVerifie ?? ''))) throw erreur('base-reelle-refusee', 'écriture refusée : une base réelle exige l’accord explicite de l’apprenant et un export complet vérifié juste avant');
   const controle = await controleCompatibilite(entree, { bloques });
   if (!controle.ok) return { ok: false, mode, code: controle.code, message: controle.message, controle: { niveau: controle.niveau, constats: controle.constats, stats: controle.stats } };
   const lu = controle.lu;

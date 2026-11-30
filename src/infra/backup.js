@@ -113,14 +113,20 @@ export async function backupJournal(journal, t, kind = 'complete', { excludeObjs
  * écriture. Une sauvegarde d'un autre compte est refusée : l'ajout « comme données d'un autre compte »
  * (08 §10.5) suppose un espace séparé, qui n'existe pas en PH-1.
  * @param {any} journal @param {string|any} input sauvegarde (texte ou objet)
- * @param {{mode?: 'union'|'partielle', cats?: string[]}} [o]
+ * `adopterSansCompte` : une sauvegarde faite SANS compte (`header.account === null`) peut être ajoutée à un compte, sur choix
+ * explicite de l'apprenant (rattachement à la connexion, fichier fait avant la création du compte). Un autre compte reste refusé.
+ * @param {{mode?: 'union'|'partielle', cats?: string[], adopterSansCompte?: boolean}} [o]
  */
-export async function planRestore(journal, input, { mode = 'union', cats = [] } = {}) {
+export async function planRestore(journal, input, { mode = 'union', cats = [], adopterSansCompte = false } = {}) {
   const refuse = (code, msg) => ({ ok: false, code, message: msg });
   const v = await verifyBackup(input);
   if (!v.ok) return refuse(v.code, `Sauvegarde refusée : ${v.errors.join(' ; ')}. Rien n’a été modifié.`);
   const b = v.backup;
-  if (b.header.account !== journal.account) return refuse('autre-compte', 'Cette sauvegarde vient d’un autre compte : elle n’est pas ajoutée à ce compte.');
+  const adoptee = adopterSansCompte === true && b.header.account === null && typeof journal.account === 'string';
+  if (b.header.account !== journal.account && !adoptee) {
+    if (b.header.account === null && typeof journal.account === 'string') return { ...refuse('autre-compte', 'Cette sauvegarde a été faite sans compte : elle n’est ajoutée à ce compte que sur votre choix explicite.'), sansCompte: true };
+    return refuse('autre-compte', 'Cette sauvegarde vient d’un autre compte : elle n’est pas ajoutée à ce compte.');
+  }
   const inScope = (o) => mode === 'union' || cats.includes(categoryOf(o.type));
   const have = new Map(journal.ops.map((o) => [o.op, canonical(o)]));
   const candidates = [], identical = [], conflicts = [];
