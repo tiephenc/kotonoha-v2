@@ -231,12 +231,7 @@ export function vueAccueil(ctx) {
             h('li', {}, lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`)),
             h('li', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
             h('li', {}, lien('#/focus', 'Séance chronométrée (Focus)')),
-            h('li', {}, lien('#/fiches', 'Vos fiches de révision')))),
-        h('details', { class: 'carte limites' }, h('summary', {}, 'Ce que cette version ne fait pas encore'),
-          h('ul', {},
-            h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
-            h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
-            h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.')))));
+            h('li', {}, lien('#/fiches', 'Vos fiches de révision'))))));
   // Le renard de la séance suit le Focus (lancé ou arrêté dans un autre onglet, ou fin d'un bloc) : relu toutes les 15 s.
   const minuteurRenard = setInterval(() => { if (actif) majRenard(momentDe(ctx.maintenant()).moment, reglagesDe(ctx), jourLocal(ctx.maintenant())); }, 15000);
   return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; clearInterval(minuteurRenard); faits.fin(); journalSem.fin(); } };
