@@ -9,7 +9,7 @@
   --vy-filet: var(--filet-encre, rgba(34, 24, 15, .14));
 }
 .km-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.vue-voyage, .vue-kamon, .vue-culture { max-width: 1240px; width: 100%; }
+.vue-voyage, .vue-kamon, .vue-culture { max-width: none; width: 100%; }
 .vue-voyage .chapeau, .vue-kamon .chapeau, .vue-culture .chapeau { max-width: 78ch; }
 
 /* ═══════════════ VOYAGE : carte sur washi et carnet de route ═══════════════ */

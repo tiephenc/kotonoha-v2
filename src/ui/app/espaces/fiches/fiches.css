@@ -1,7 +1,7 @@
 /* KOTONOHA 2 · espace Fiches : un tableau de paquets en planchettes, la fiche de washi au centre de la séance, quatre boutons de note.
    Couleurs des compteurs comme dans Anki (nouvelles en bleu indigo, apprentissage en garance, à revoir en mousse), toujours
    accompagnées de leur libellé. Aucun style en ligne (politique de sécurité) : tout passe par des classes et des attributs. */
-.vue-fiches { max-width: 1040px; width: 100%; gap: var(--space-5); }
+.vue-fiches { max-width: none; width: 100%; gap: var(--space-5); }
 .vue-fiches .fi-corps { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
 .vue-fiches .fi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .vue-fiches .fi-statut:empty { display: none; }

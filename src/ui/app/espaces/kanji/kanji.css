@@ -1,5 +1,5 @@
 /* KOTONOHA 2 · Kanji : un écritoire. Plateau de bois veiné, feuille de washi quadrillée, pinceau ; le caractère en grand, l'ordre des traits lisible. */
-.vue-kanji { max-width: 1040px; width: 100%; gap: var(--space-5); }
+.vue-kanji { max-width: none; width: 100%; gap: var(--space-5); }
 .vue-kanji .kj-corps { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
 
 /* Navigation : planchettes de bois */

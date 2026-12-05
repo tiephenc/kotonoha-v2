@@ -1,5 +1,5 @@
 /* KOTONOHA 2 · Vocabulaire : un casier de fiches en bois, un registre à lignes d'encre, des fiches de papier clouées. */
-.vue-vocab { max-width: 1040px; width: 100%; gap: var(--space-5); }
+.vue-vocab { max-width: none; width: 100%; gap: var(--space-5); }
 .vue-vocab .vo-corps { display: grid; gap: var(--space-5); align-content: start; min-width: 0; }
 .vue-vocab .vo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

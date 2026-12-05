@@ -39,7 +39,8 @@
   /* ---- Espacements, grille, densité (06 §2.3, §2.4) ---- */
   --space-1: 2px; --space-2: 6px; --space-3: 10px; --space-4: 14px;
   --space-5: 22px; --space-6: 26px; --space-7: 44px; --space-8: 72px;
-  --wrap: 1180px; --measure-fr: 68ch; --measure-ja: 38em; --grid-gap: var(--space-5);
+  /* Largeur utile : 1180 px jusqu’aux écrans de portable, puis suit l’écran (92 %) jusqu’à 1760 px sur grand écran. */
+  --wrap: clamp(1180px, 92vw, 1760px); --measure-fr: 68ch; --measure-ja: 38em; --grid-gap: var(--space-5);
 
   /* ---- Bordures, rayons, opacités (06 §2.5) ---- */
   --radius-tissu: 2px; --radius-pli: 3px; --radius-sm: 4px; --radius-r: 6px; --radius-round: 50%;
