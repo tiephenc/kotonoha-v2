@@ -4,6 +4,7 @@
 // Adresses : #/kanji · /parcourir[/n4] · /liste/<tout|n4|l12> · /fiche/<u98df> · /chercher · /ecrire · /ecrire/<copie|memoire>/<source|u98df>
 import { h, furigana } from '../../dom.js';
 import { note } from '../../composants-app.js';
+import { bandeauJeu } from '../../jeu.js';
 import { hashPour, etiquetteLecon } from '../../routeur.js';
 import { creerZoneTrace, calqueModele, svgModele } from '../../zone-trace.js';
 import { lirePref, reglerPref } from '../../../../app/etude.js';
@@ -117,7 +118,8 @@ export function vue(ctx, r) {
     const modele = h('div', { class: 'kj-vedette-trace' }, h('p', { class: 'kj-attente', role: 'status' }, 'Chargement des tracés…'));
     const parNiveau = NIVEAUX.map((n) => [n, tous.filter((k) => k.niveau === n)]).filter(([, l]) => l.length);
     const ligne = (nom, liste, href) => { const bb = bilan(liste, idx, j); return h('tr', {}, h('th', { scope: 'row' }, lien(href, nom)), h('td', {}, String(bb.total)), ...ETATS.map((e) => h('td', { 'data-etat': e }, String(bb[e]))), h('td', { class: 'kj-td-frise' }, frise(bb))); };
-    corps.replaceChildren(
+    const jeu = bandeauJeu(ctx, () => ({ titre: 'Kanji maîtrisés', valeur: `${b.maitrise} / ${b.total}`, detail: `${b.maitrise} maîtrisé${b.maitrise > 1 ? 's' : ''} · ${b['en-cours']} en cours · ${b['a-revoir']} à revoir`, part: b.total ? b.maitrise / b.total : 0 }));
+    corps.replaceChildren(jeu.element,
       h('p', { class: 'chapeau' }, 'Une feuille de washi quadrillée, un pinceau : choisissez un kanji, regardez l’ordre de ses traits, recopiez-le, puis écrivez-le de mémoire. La correction compare le nombre de traits, leur sens, leur position et leur ordre.'),
       h('section', { class: 'kj-ecritoire', 'aria-labelledby': 'kj-vedette-t' },
         h('div', { class: 'kj-feuille' }, h('div', { class: 'kj-cadre' }, modele)),

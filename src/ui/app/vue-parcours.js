@@ -18,7 +18,7 @@ import { bandeau, journalSemaine, bienvenue, bienvenueAAfficher } from './accuei
 import { focusAffiche, poseFocus } from './cadre-logique.js';
 import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
 import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
-import { carteQuetes } from './jeu.js';
+import { carteQuetes, bandeauJeu } from './jeu.js';
 
 const NB = ' ';
 
@@ -59,6 +59,7 @@ const ilYa = (t, maintenant) => {
   const s = Math.max(0, Math.round((maintenant - t) / 1000)), rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
   return s < 3600 ? rtf.format(-Math.max(1, Math.round(s / 60)), 'minute') : s < 86400 ? rtf.format(-Math.round(s / 3600), 'hour') : rtf.format(-Math.round(s / 86400), 'day');
 };
+const jaugeI = (p) => { const i = h('i', {}); i.style.setProperty('--l', `${Math.round(Math.min(1, Math.max(0, p)) * 100)}%`); return i; };
 const pastille = () => h('span', { class: 'prog-pastille', 'aria-hidden': 'true' });
 
 function texteEtat(l, e) {
@@ -248,12 +249,17 @@ export function vueParcours(ctx, r = {}) {
   const niveau = ctx.cat.niveaux[niv];
   const resume = h('div', { class: 'carte' });
   const liste = h('div', { class: 'modules' });
-  const onglets = h('nav', { class: 'niveaux', 'aria-label': 'Niveaux du parcours' },
-    h('ul', { class: 'barre-actions' }, ...NIVEAUX_OUVERTS.map((n) => h('li', {}, h('a', { class: `btn ${n === niv ? 'btn-principal' : 'btn-secondaire'}`, href: hashPour('parcours', n), ...(n === niv ? { 'aria-current': 'page' } : {}) }, `Niveau ${n}`)))));
+  // Niveaux : chaque lien porte sa jauge (leçons terminées) ; le compte s'affiche en CSS pour garder « Niveau N4 » comme nom du lien.
+  const ongletsListe = h('ul', { class: 'barre-actions' });
+  const onglets = h('nav', { class: 'niveaux', 'aria-label': 'Niveaux du parcours' }, ongletsListe);
+  const prochaine = h('section', { class: 'carte etape-suivante', 'aria-labelledby': 'parc-prochaine' });
+  // Bandeau de jeu (V1 « Le chemin ») : niveau et XP, série, avancement de tout le parcours, prochain trophée.
+  const tousNiveaux = () => { let t = 0, n = 0; const p = ctx.prefs(); for (const x of NIVEAUX_OUVERTS) for (const l of leconsDu(ctx, x)) { n++; if (etatLecon(l, p).etat === 'terminee') t++; } return { t, n }; };
+  const jeu = bandeauJeu(ctx, () => { const { t, n } = tousNiveaux(); return { titre: 'Parcours', valeur: `${n ? Math.floor((t / n) * 100) : 0}${NB}%`, detail: `${t} sur ${n} leçons terminées, tous niveaux`, part: n ? t / n : 0 }; });
   racine.append(enteteVue('道', h('h1', { tabindex: '-1' }, `Parcours ${niv}`),
       h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
       h('p', { class: 'entete-vue-meta' }, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.'))),
-    onglets,
+    jeu.element, prochaine, onglets,
     h('p', { class: 'aide-courte' }, lien('#/carte', 'Carte du parcours'), ' : les prérequis et les liens entre les leçons, avec une version texte.'),
     h('div', { class: 'parcours-corps' }, liste,
       h('aside', { class: 'parcours-cote', 'aria-label': `Bilan du parcours ${niv}` }, resume,
@@ -265,10 +271,30 @@ export function vueParcours(ctx, r = {}) {
     const sv = suivi(ctx);
     // Vérification de fin de leçon (F-C04) : résultat réel des exercices de la leçon, distinct de la case « étudiée ».
     const texteExercices = (l) => { const q = sv.parLecon.get(l.numero); if (!q?.travaillees) return ''; return leconVerifiee(q) ? ' · acquise d’après les exercices' : ` · exercices${NB}: ${q.reussies} réussie${q.reussies > 1 ? 's' : ''} sur ${q.travaillees}`; };
+    jeu.maj();
+    ongletsListe.replaceChildren(...NIVEAUX_OUVERTS.map((n) => {
+      const ls = leconsDu(ctx, n), t = ls.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
+      return h('li', {}, h('a', { class: `btn niv-carte ${n === niv ? 'btn-principal' : 'btn-secondaire'}`, href: hashPour('parcours', n), dataset: { compte: `${t} / ${ls.length}` }, ...(n === niv ? { 'aria-current': 'page' } : {}) }, `Niveau ${n}`,
+        h('span', { class: 'niv-jauge', 'aria-hidden': 'true' }, jaugeI(ls.length ? t / ls.length : 0))));
+    }));
     resume.replaceChildren();
     liste.replaceChildren();
     if (!toutes.length) { liste.append(h('p', { class: 'vide' }, 'Aucune leçon à afficher pour l’instant. Rechargez la page ; si le problème continue, vos données ne sont pas touchées.')); return; }
     const faites = toutes.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
+    // Prochaine étape (V1) : la leçon à reprendre dans ce niveau, avec un seul bouton principal.
+    const suite = prochaineLecon(toutes, prefs);
+    if (suite) {
+      const e = etatLecon(suite, prefs), g = groupes.find((x) => x.lecons.includes(suite));
+      prochaine.replaceChildren(h('div', { class: 'etape-suivante-tete' }, h('div', {}, h('p', { class: 'etape-suivante-t' }, 'Prochaine étape'),
+          h('h2', { id: 'parc-prochaine' }, `Leçon ${etiquetteLecon(suite.numero)} · ${suite.titre}`),
+          h('p', { class: 'aide-courte' }, g ? `Module ${etiquetteModule(g.module, ctx.modules)} · ${g.nom} · ` : '', texteEtat(suite, e))),
+        lien(hashPour('lecon', suite.numero), e.etat === 'en-cours' ? 'Continuer' : 'Commencer', 'btn btn-principal')));
+    } else {
+      prochaine.replaceChildren(h('div', { class: 'etape-suivante-tete' }, h('div', {}, h('p', { class: 'etape-suivante-t' }, 'Niveau terminé'),
+          h('h2', { id: 'parc-prochaine' }, `Toutes les leçons ${niv} sont terminées, bravo.`),
+          h('p', { class: 'aide-courte' }, 'Vérifiez vos acquis en conditions d’examen, ou passez au niveau suivant.')),
+        lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-principal')));
+    }
     resume.append(barre('par-prog', 'Leçons terminées', faites, toutes.length, 'Leçons terminées').element);
     if (faites === 0 && !toutes.some((l) => etatLecon(l, prefs).etat === 'en-cours')) resume.append(h('p', {}, `Vous n’avez pas encore commencé ce niveau. Commencez par la leçon ${etiquetteLecon(toutes[0].numero)}${NB}: les états ci-dessous se mettront à jour au fur et à mesure.`));
     for (const g of groupes) {
@@ -276,11 +302,13 @@ export function vueParcours(ctx, r = {}) {
       const fait = g.lecons.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
       liste.append(h('section', { class: 'module', 'aria-labelledby': id },
         h('h2', { id }, `Module ${etiquetteModule(g.module, ctx.modules)} · ${g.nom}`, h('span', { class: 'module-bilan' }, ` ${fait} sur ${g.lecons.length}`)),
+        h('span', { class: 'module-jauge', 'aria-hidden': 'true' }, jaugeI(g.lecons.length ? fait / g.lecons.length : 0)),
         h('ol', { class: 'prog-segments lecons' }, ...g.lecons.map((l) => {
           const e = etatLecon(l, prefs);
           return h('li', { dataset: { etat: e.etat }, class: 'lecon-ligne' }, pastille(e.etat),
             h('a', { class: 'lnk', href: hashPour('lecon', l.numero) }, h('span', { class: 'nom-lecon' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`), h('span', { class: 'kds-masque' }, ` : ${texteEtat(l, e)}${texteExercices(l)}`)),
-            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, `${texteEtat(l, e)}${texteExercices(l)}`));
+            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, texteEtat(l, e)),
+            texteExercices(l) ? h('span', { class: 'prog-exos', 'aria-hidden': 'true' }, texteExercices(l).replace(/^ · /, '')) : null);
         }))));
     }
   };

@@ -9,6 +9,7 @@ import { graineSession } from './graine.js';
 import { hashPour, hashEcriture } from './routeur.js';
 import { vueKanaEcriture } from './vue-kana-ecriture.js';
 import { enteteVue } from './art/ornements.js';
+import { bandeauJeu } from './jeu.js';
 import { groupesParcours, etatGroupe, groupeReussi, confondables, itemsDuGroupe, itemsLongueurs, sujetGroupe, ETATS_GROUPE, LIBELLE_HORS_NIVEAU, SEUIL_GROUPE } from '../../core/niv0-lecon.js';
 
 const BASE = new URL('../../../donnees/niv0/', import.meta.url).href;
@@ -59,14 +60,28 @@ export function vueKana(ctx, r) {
       const faits = etats.filter((e) => e === ETATS_GROUPE.termine).length;
       const parEtape = new Map();
       d.groupes.forEach((g, i) => { if (!parEtape.has(g.etape)) parEtape.set(g.etape, []); parEtape.get(g.etape).push([g, etats[i]]); });
+      // Prochaine étape (V1) : le groupe commencé, sinon le premier non terminé.
+      const iSuite = etats.indexOf(ETATS_GROUPE.enCours) >= 0 ? etats.indexOf(ETATS_GROUPE.enCours) : etats.findIndex((e) => e !== ETATS_GROUPE.termine);
+      const suite = iSuite >= 0 ? d.groupes[iSuite] : null;
+      const jeu = bandeauJeu(ctx, () => ({ titre: 'Kana', valeur: `${faits} / ${d.groupes.length}`, detail: `${faits} groupe${faits > 1 ? 's' : ''} terminé${faits > 1 ? 's' : ''} sur ${d.groupes.length}`, part: d.groupes.length ? faits / d.groupes.length : 0 }));
       corps.replaceChildren(
         etiquette(),
         h('p', { class: 'chapeau' }, 'Hiragana puis katakana, groupe par groupe : on découvre quelques signes, puis on s’exerce à les reconnaître. Un groupe est terminé à 90 % de réussite.'),
-        h('section', { class: 'carte', 'aria-labelledby': 'kana-prog-titre' }, h('h2', { id: 'kana-prog-titre' }, 'Votre progression'), barre('kana-prog', 'Groupes terminés', faits, d.groupes.length, 'Groupes terminés').element),
+        jeu.element,
+        h('section', { class: 'carte etape-suivante', 'aria-labelledby': 'kana-prog-titre' },
+          h('div', { class: 'etape-suivante-tete' },
+            h('div', {}, h('p', { class: 'etape-suivante-t' }, suite ? 'Prochaine étape' : 'Tous les groupes sont terminés'),
+              h('h2', { id: 'kana-prog-titre' }, suite ? [`Groupe ${suite.numero} : `, ja(suite.signes.map((x) => x.caractere).join(' '))] : 'Bravo : hiragana et katakana sont acquis.'),
+              suite ? h('p', { class: 'aide-courte' }, `${majuscule(suite.ecriture)} · ${suite.titreEtape}`) : null),
+            suite ? lien(hashPour('kana', suite.id), etats[iSuite] === ETATS_GROUPE.enCours ? 'Continuer' : 'Commencer', 'btn btn-principal') : lien(hashEcriture(), 'Écrire les kana', 'btn btn-principal')),
+          barre('kana-prog', 'Groupes terminés', faits, d.groupes.length, 'Groupes terminés').element),
         ...[...parEtape].map(([etape, gs]) => {
-          const id = `kana-et-${etape}`;
+          const id = `kana-et-${etape}`, fait = gs.filter(([, e]) => e === ETATS_GROUPE.termine).length;
+          const jauge = h('span', { class: 'module-jauge', 'aria-hidden': 'true' }, h('i', {}));
+          jauge.firstChild.style.setProperty('--l', `${Math.round((fait / gs.length) * 100)}%`);
           return h('section', { class: 'module', 'aria-labelledby': id },
-            h('h2', { id }, `${majuscule(gs[0][0].ecriture)} · ${gs[0][0].titreEtape}`),
+            h('h2', { id }, `${majuscule(gs[0][0].ecriture)} · ${gs[0][0].titreEtape}`, h('span', { class: 'module-bilan' }, ` ${fait} sur ${gs.length}`)),
+            jauge,
             h('ol', { class: 'prog-segments lecons' }, ...gs.map(([g, e]) => h('li', { dataset: { etat: e }, class: 'lecon-ligne' },
               h('span', { class: 'prog-pastille', 'aria-hidden': 'true' }),
               h('a', { class: 'lnk', href: hashPour('kana', g.id) }, h('span', { class: 'nom-lecon' }, `Groupe ${g.numero} : `, ja(g.signes.map((s) => s.caractere).join(' '))), h('span', { class: 'kds-masque' }, ` : ${TEXTE_ETAT[e]}`)),

@@ -4,6 +4,7 @@
 // Adresses : #/vocab · /freq · /lecons[/n4] · /liste/jm-01 · /lecon/12 · /mot/<id> · /chercher · /seance · /seance/<mode>/<source> · /reprise
 import { h, jaFurigana } from '../../dom.js';
 import { note } from '../../composants-app.js';
+import { bandeauJeu } from '../../jeu.js';
 import { hashPour, etiquetteLecon } from '../../routeur.js';
 import { lire as dire, voixJaponaise, VITESSE_LENTE } from '../../voix.js';
 import { lirePref, reglerPref } from '../../../../app/etude.js';
@@ -148,7 +149,11 @@ export function vue(ctx, r) {
       h('p', { class: 'barre-actions' }, lien(hashPour('vocab', 'reprise'), 'Reprendre', 'btn btn-principal'), bouton('Clore cette séance', 'btn-secondaire', async () => { await ecrirePref('vocab.reprise', 'aucune'); hub(); }))) : null;
     const ankiNb = h('span', { class: 'vo-tiroir-nb' }, 'Paquets importés sur cet appareil');
     const nNouveaux = Math.min(reglages().nouveaux, bLec.nouveau + bJm.nouveau);
+    // un mot peut être à la fois dans une leçon et dans une liste : compté une fois
+    const bTous = bilanEtats(D.mots.filter((m) => m.lecons.length || m.listes.length), idx, j), tousMots = bTous.total, maitrises = bTous.maitrise;
+    const jeu = bandeauJeu(ctx, () => ({ titre: 'Mots maîtrisés', valeur: `${maitrises.toLocaleString('fr-FR')} / ${tousMots.toLocaleString('fr-FR')}`, detail: `${bTous['en-cours'].toLocaleString('fr-FR')} en cours · ${nRevoir.toLocaleString('fr-FR')} à revoir`, part: tousMots ? maitrises / tousMots : 0 }));
     corps.replaceChildren(...[
+      jeu.element,
       h('div', { class: 'pq-actions-tete' },
         nRevoir ? lien(`${hashPour('vocab', 'seance')}/reviser/revoir`, `Réviser ${pluriel(nRevoir, 'mot', 'mots')}`, 'btn btn-principal') : h('button', { type: 'button', class: 'btn btn-principal', disabled: true }, 'Aucun mot à réviser'),
         nNouveaux ? lien(`${hashPour('vocab', 'seance')}/apprendre/nv`, `Apprendre ${nNouveaux} nouveaux mots`, 'btn btn-secondaire') : null,

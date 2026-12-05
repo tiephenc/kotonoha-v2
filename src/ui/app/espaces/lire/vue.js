@@ -6,6 +6,8 @@ import { bouton, lien } from '../../composants-app.js';
 import { etiquetteLecon } from '../../routeur.js';
 import { sectionEtudiee } from '../../../../core/parcours.js';
 import { pupitre } from './decor.js';
+import { bandeauJeu } from '../../jeu.js';
+import { niveauCourant } from '../../vue-parcours.js';
 import { vueLecon } from './lecon.js';
 import { vueTexte, vueNouveau, vueModifier, vueFusion, vueCorbeille } from './personnel.js';
 import { chercherTextes, textesParNiveau, segmentDeDoc, statistiques, dateFr, motsRetenus } from './logique.js';
@@ -68,10 +70,12 @@ function hub(ctx) {
 
   // ——— Casier des textes du parcours ———
   const groupes = textesParNiveau(ctx.cat);
+  const estLu = (l) => sectionEtudiee(ctx.prefs(), l.numero, 'reading');
+  const jaugeLus = (p) => { const i = h('i', {}); i.style.setProperty('--l', `${Math.round(p * 100)}%`); return h('span', { class: 'module-jauge', 'aria-hidden': 'true' }, i); };
   const casier = groupes.map((g) => {
-    const lus = g.lecons.filter((l) => sectionEtudiee(ctx.prefs(), l.numero, 'reading')).length;
+    const lus = g.lecons.filter(estLu).length;
     return h('details', { class: 'lire-niveau', open: g.niveau === 'N4' },
-      h('summary', {}, h('span', { class: 'lire-niveau-nom' }, g.niveau), ` ${g.lecons.length} textes · ${lus} lu${lus > 1 ? 's' : ''}`),
+      h('summary', {}, h('span', { class: 'lire-niveau-nom' }, g.niveau), ` ${g.lecons.length} textes · ${lus} lu${lus > 1 ? 's' : ''}`, jaugeLus(g.lecons.length ? lus / g.lecons.length : 0)),
       h('ol', { class: 'lire-lecons' }, ...g.lecons.map((l) => {
         const lu = sectionEtudiee(ctx.prefs(), l.numero, 'reading'), nq = l.lecture.qs?.length ?? 0;
         return h('li', {}, h('a', { href: `#/lire/lecon/${l.numero}`, class: 'lire-lecon-lien' },
@@ -80,22 +84,35 @@ function hub(ctx) {
       })));
   });
 
+  // Bandeau de jeu et prochain texte (V1) : le premier texte non lu du niveau en cours, sinon du premier niveau qui en a.
+  const toutes = groupes.flatMap((g) => g.lecons), nLus = toutes.filter(estLu).length;
+  const jeu = bandeauJeu(ctx, () => ({ titre: 'Lectures', valeur: `${nLus} / ${toutes.length}`, detail: `${nLus} texte${nLus > 1 ? 's' : ''} du parcours lu${nLus > 1 ? 's' : ''} sur ${toutes.length}`, part: toutes.length ? nLus / toutes.length : 0 }));
+  let nivCour = null; try { nivCour = niveauCourant(ctx, ctx.prefs()).n; } catch { /* catalogue partiel */ }
+  const suite = (groupes.find((g) => g.niveau === nivCour)?.lecons.find((l) => !estLu(l))) ?? toutes.find((l) => !estLu(l)) ?? null;
+  const etape = h('section', { class: 'carte etape-suivante', 'aria-labelledby': 'lire-suite-t' },
+    h('div', { class: 'etape-suivante-tete' },
+      h('div', {}, h('p', { class: 'etape-suivante-t' }, suite ? 'Prochain texte' : 'Tous les textes du parcours sont lus'),
+        suite ? jaFurigana(suite.lecture.title, 'h2', { id: 'lire-suite-t' }) : h('h2', { id: 'lire-suite-t' }, 'Bravo : continuez avec vos propres lectures.'),
+        suite ? h('p', { class: 'aide-courte' }, `Niveau ${suite.niveau} · Leçon ${etiquetteLecon(suite.numero)} · ${suite.lecture.qs?.length ?? 0} question${(suite.lecture.qs?.length ?? 0) > 1 ? 's' : ''}`) : null),
+      suite ? h('a', { class: 'btn btn-principal', href: `#/lire/lecon/${suite.numero}` }, 'Lire ce texte') : h('a', { class: 'btn btn-principal', href: '#/lire/nouveau' }, 'Ajouter un texte')));
+
   const element = h('div', { class: 'vue vue-lire lire-hub' },
     h('header', { class: 'lire-entete' },
       h('div', {}, h('h1', { tabindex: '-1' }, 'Lire'),
         h('p', { class: 'chapeau' }, 'Les textes du parcours, du N5 au N1, et vos propres lectures : un article, une page, un message. Touchez un mot pour son sens, retenez ceux qui comptent, notez ce que vous remarquez.')),
       pupitre()),
+    jeu.element, etape,
     h('div', { class: 'lire-grille' },
       h('section', { class: 'lire-bloc lire-pupitre', 'aria-labelledby': 'lire-mt' },
         h('h2', { id: 'lire-mt' }, 'Mes textes'),
-        h('div', { class: 'barre-actions' }, h('a', { class: 'btn btn-principal', href: '#/lire/nouveau', id: 'lire-ajouter' }, 'Ajouter un texte'), lienCorbeille),
+        h('div', { class: 'barre-actions' }, h('a', { class: 'btn btn-secondaire', href: '#/lire/nouveau', id: 'lire-ajouter' }, 'Ajouter un texte'), lienCorbeille),
         zoneRecherche, etatTextes, listeTextes,
         h('p', { class: 'aide-courte lire-prive' }, 'Vos textes restent privés : gardés dans votre journal personnel, jamais publiés ni partagés. KOTONOHA ne récupère aucun article en ligne : collez l’extrait que vous lisez.')),
       h('section', { class: 'lire-bloc lire-casier', 'aria-labelledby': 'lire-ct' },
         h('h2', { id: 'lire-ct' }, 'Textes du parcours'),
         casier.length ? casier : h('p', { class: 'aide-courte' }, 'Aucun texte de lecture dans le catalogue.'))),
     h('section', { class: 'lire-bloc', 'aria-labelledby': 'lire-wt' }, h('h2', { id: 'lire-wt' }, 'Mes mots'), etatMots, listeMots));
-  return { titre: 'Lire · KOTONOHA', element, maj: () => { charger().catch(() => {}); } };
+  return { titre: 'Lire · KOTONOHA', element, maj: () => { jeu.maj(); charger().catch(() => {}); } };
 }
 
 export function vue(ctx, r) {
