@@ -1,0 +1,332 @@
+/* KOTONOHA 2 · « Socle V2, visage V1 » : l'apparence de KOTONOHA V1 (app/theme.css, « un vieil izakaya de campagne, au pochoir »)
+   posée sur le moteur V2. Chargée en dernier (après monde.css et, grâce à coquille.js, après chaque feuille d'espace) : elle
+   redéfinit le vocabulaire du « monde » (bois veiné, plaques, washi) avec les valeurs de la V1, puis le cadre commun et l'accueil.
+   Valeurs reprises telles quelles de la V1 : fond #ECE2CB, papier #F7F0E0 / #E8DBC0 / #D8C6A3, encre #22180F / #47372A / #66523D,
+   garance #A3302A (texte #92271F), noren kakishibu #5E331C / #4B2814, réserve #F4EAD6, mousse #4F6B2F / #3F5726, kaki #7A4220,
+   lanterne #E59A2E ; nuit : fond #15100C, papier #201811 / #2A2018 / #3A2C1F, encre #F2E5CB / #DCCBA9 / #B9A684, garance #F0705F
+   (texte #F28B78), noren indigo #1B2640 / #141C31, lanterne #F6B451. Le rouge d'affiche ne porte que du texte de réserve (≥ 4,5:1).
+   Aucun style en ligne : tout passe par des classes (politique de sécurité du contenu). */
+
+:root {
+  --v1-paper-3: #D8C6A3; --v1-kaki: #7A4220; --v1-noren: #5E331C; --v1-noren-2: #4B2814; --v1-rsv: #F4EAD6; --v1-rsv-2: rgba(244, 234, 214, .78);
+  --v1-accent-text: #92271F; --v1-matcha: #4F6B2F; --v1-matcha-text: #3F5726; --v1-lamp: #E59A2E; --v1-ai: #2A3E63;
+  --v1-line: rgba(34, 24, 15, .16); --v1-line-2: rgba(34, 24, 15, .32); --v1-r: 6px; --v1-r-sm: 4px;
+  --v1-field: #A3302A; --v1-field-type: #F4EAD6; --v1-field-acc: #F4EAD6;
+  --v1-pan-rev: #5E331C; --v1-pan-les: #A3302A; --v1-pan-def: #3F5726;
+  /* coton teint (V1 --cloth) : sur les tissus seulement */
+  --v1-cloth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .25' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* fibres du fond (V1 --grain) */
+  --v1-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
+  /* feuilles de « kotonoha » et crosses de fougère réservées dans la teinture (V1 --leaves) */
+  --v1-leaves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='%23F4EAD6' fill-opacity='.16'%3E%3Cpath d='M14 30c-8-6-8-16 0-22 8 6 8 16 0 22z'/%3E%3Cpath d='M46 62c-8-6-8-16 0-22 8 6 8 16 0 22z'/%3E%3C/g%3E%3Cg fill='none' stroke='%23F4EAD6' stroke-opacity='.16' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M44 22a6 6 0 1 1 6 6c-6 0-8-6-8-12'/%3E%3Cpath d='M12 54a5 5 0 1 0-5-5c0 5 5 7 10 7'/%3E%3C/g%3E%3C/svg%3E");
+  /* champ de l'affiche : kamon mitsudomoe pochoirés (V1 .xopen-field) */
+  --v1-kamon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='%23F4EAD6' fill-opacity='.16'%3E%3Cg transform='translate(30 30)'%3E%3Ccircle r='19' fill='none' stroke='%23F4EAD6' stroke-opacity='.16' stroke-width='2.5'/%3E%3Cpath d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3Cpath transform='rotate(120)' d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3Cpath transform='rotate(240)' d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3C/g%3E%3Cg transform='translate(90 90)'%3E%3Ccircle r='19' fill='none' stroke='%23F4EAD6' stroke-opacity='.16' stroke-width='2.5'/%3E%3Cpath d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3Cpath transform='rotate(120)' d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3Cpath transform='rotate(240)' d='M0 -2 C-9 -6 -10 -16 0 -15 C10 -16 9 -6 0 -2Z'/%3E%3C/g%3E%3Ccircle cx='90' cy='30' r='3'/%3E%3Ccircle cx='30' cy='90' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  /* lisière du jardin (V1 .xgarden) : collines, cèdres, mousse, fougères, lanterne de pierre */
+  --v1-jardin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 160' preserveAspectRatio='none'%3E%3Cpath fill='%23C9C79F' d='M0 160V96Q120 52 260 84T560 70T860 90T1200 64V160Z'/%3E%3Cg fill='%236F8550'%3E%3Cpath d='M60 64L81 160H39Z'/%3E%3Cpath d='M110 40L136 160H84Z'/%3E%3Cpath d='M170 76L188 160H152Z'/%3E%3Cpath d='M880 50L904 160H856Z'/%3E%3Cpath d='M940 20L971 160H909Z'/%3E%3Cpath d='M1010 64L1031 160H989Z'/%3E%3Cpath d='M1090 36L1117 160H1063Z'/%3E%3Cpath d='M1150 72L1169 160H1131Z'/%3E%3C/g%3E%3Cg fill='%234F6B2F'%3E%3Cellipse cx='300' cy='160' rx='180' ry='26'/%3E%3Cellipse cx='760' cy='162' rx='240' ry='30'/%3E%3Cellipse cx='80' cy='162' rx='120' ry='20'/%3E%3C/g%3E%3Cg fill='none' stroke='%233F5726' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M240 160Q246 114 242 68M820 160Q826 108 822 56M1130 160Q1124 115 1128 70'/%3E%3C/g%3E%3Cg fill='%238C8270'%3E%3Crect x='560' y='142' width='40' height='18'/%3E%3Crect x='572' y='104' width='16' height='40'/%3E%3Crect x='552' y='96' width='56' height='10'/%3E%3Cpath d='M546 74L580 52L614 74Z'/%3E%3C/g%3E%3Crect fill='%23E9DFC8' x='562' y='74' width='36' height='22'/%3E%3C/svg%3E");
+
+  /* Le vocabulaire du « monde » V2 reçoit les valeurs de la V1 : plus de veines ni de plaques de bois, des aplats teints. */
+  --veine: linear-gradient(transparent, transparent);
+  --washi: var(--v1-grain);
+  --grain: var(--v1-cloth);
+  --lisiere: var(--v1-leaves);
+  --teinture: var(--v1-noren); --teinture-2: var(--v1-noren-2);
+  --reserve: var(--v1-rsv); --reserve-2: var(--v1-rsv-2);
+  --garance-pan: #A3302A; --mousse: var(--v1-matcha); --mousse-texte: var(--v1-matcha-text); --lanterne: var(--v1-lamp);
+  --plaque: #E8DBC0; --plaque-texte: #22180F; --plaque-bord: var(--v1-line-2);
+  --pierre: #E8DBC0; --pierre-bord: rgba(34, 24, 15, .32);
+  --filet-encre: var(--v1-line);
+  --ombre-tissu: 0 16px 26px -18px rgba(30, 15, 5, .8);
+  --fond-page: var(--v1-grain), var(--color-bg);
+  --frise: var(--v1-jardin);
+  --radius-sm: 4px; --radius-r: 6px;
+}
+:root[data-theme="nuit"] {
+  --v1-noren: #1B2640; --v1-noren-2: #141C31; --v1-rsv: #F3E2C0; --v1-rsv-2: rgba(243, 226, 192, .8);
+  --v1-accent-text: #F28B78; --v1-matcha: #9EBB72; --v1-matcha-text: #B3CC8B; --v1-lamp: #F6B451;
+  --v1-line: rgba(242, 229, 203, .13); --v1-line-2: rgba(242, 229, 203, .28);
+  --v1-field: #1B2640; --v1-field-acc: #F6B451;
+  --v1-pan-rev: #1B2640; --v1-pan-les: #7E2620; --v1-pan-def: #2F421D;
+  --v1-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .7 0 0 0 0 .4 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
+  --v1-jardin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 160' preserveAspectRatio='none'%3E%3Cpath fill='%231E2433' d='M0 160V96Q120 52 260 84T560 70T860 90T1200 64V160Z'/%3E%3Cg fill='%231A2416'%3E%3Cpath d='M60 64L81 160H39Z'/%3E%3Cpath d='M110 40L136 160H84Z'/%3E%3Cpath d='M170 76L188 160H152Z'/%3E%3Cpath d='M880 50L904 160H856Z'/%3E%3Cpath d='M940 20L971 160H909Z'/%3E%3Cpath d='M1010 64L1031 160H989Z'/%3E%3Cpath d='M1090 36L1117 160H1063Z'/%3E%3Cpath d='M1150 72L1169 160H1131Z'/%3E%3C/g%3E%3Cg fill='%2318230F'%3E%3Cellipse cx='300' cy='160' rx='180' ry='26'/%3E%3Cellipse cx='760' cy='162' rx='240' ry='30'/%3E%3Cellipse cx='80' cy='162' rx='120' ry='20'/%3E%3C/g%3E%3Cg fill='none' stroke='%232F421D' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M240 160Q246 114 242 68M820 160Q826 108 822 56M1130 160Q1124 115 1128 70'/%3E%3C/g%3E%3Cg fill='%233A342A'%3E%3Crect x='560' y='142' width='40' height='18'/%3E%3Crect x='572' y='104' width='16' height='40'/%3E%3Crect x='552' y='96' width='56' height='10'/%3E%3Cpath d='M546 74L580 52L614 74Z'/%3E%3C/g%3E%3Crect fill='%23F6B451' x='562' y='74' width='36' height='22'/%3E%3C/svg%3E");
+  --garance-pan: #7E2620; --mousse: #2F421D; --mousse-texte: #B3CC8B; --lanterne: #F6B451;
+  --plaque: #2A2018; --plaque-texte: #F2E5CB; --plaque-bord: rgba(242, 229, 203, .28);
+  --pierre: #3A2C1F; --pierre-bord: rgba(242, 229, 203, .28);
+  --ombre-tissu: 0 16px 26px -18px rgba(0, 0, 0, .9);
+  --fond-page: var(--v1-grain), var(--color-bg);
+  --frise: var(--v1-jardin);
+}
+
+/* ——— Fond : coton écru semé de fibres (nuit : bois sombre) ——— */
+body { background: var(--v1-grain), var(--color-bg); background-attachment: scroll; font-size: 16.5px; }
+::selection { background: var(--color-action); color: var(--color-on-action); }
+
+/* ——— En-tête V1 : la barre du fond de la page, la poutre teinte en dessous ; onglets à idéogramme garance ——— */
+.entete { background: var(--color-bg); color: var(--color-text); --color-on-dye: var(--color-text); --focus-color: var(--color-focus); box-shadow: none; }   /* non collée (V2) : les zones de tracé restent entièrement accessibles au pointeur */
+.entete::after { bottom: -5px; height: 5px; background: linear-gradient(#7A4220, #4B2814); box-shadow: none; opacity: .9; }
+:root[data-theme="nuit"] .entete::after { background: linear-gradient(#3A2A1D, #22180F); }
+.entete-rangee { min-height: 68px; align-items: flex-end; flex-wrap: nowrap; }
+.marque { align-self: center; gap: 8px; font: 400 24px / 1 var(--font-monumental); letter-spacing: .04em; color: var(--color-text); }
+.marque [lang="ja"] { font: 800 25px / 1 var(--font-title); letter-spacing: .04em; }
+.marque-latin { display: none; }
+.marque-renard { width: 38px; height: 38px; flex: none; }
+.marque-renard .fk { fill: var(--v1-noren); }
+.nav a { min-height: 46px; padding: 8px 14px 11px; align-items: flex-end; color: var(--color-text-2); font: 700 14px / 1.2 var(--font-body); }
+.nav a::before { font: 800 15px / 1.2 var(--font-title); color: var(--v1-accent-text); opacity: 1; }
+.nav a:hover { color: var(--color-text); }
+.nav a:hover::before { opacity: 1; }
+/* l'onglet courant : un pan de noren teint qui pend de la poutre, point de lanterne */
+.nav a[aria-current="page"] { color: var(--v1-rsv); }
+.nav a[aria-current="page"]::before { color: var(--v1-rsv); }
+.nav a[aria-current="page"]::after { inset: 0 2px -5px; background: var(--v1-cloth), var(--v1-noren); border-radius: 0 0 3px 3px; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.nav a[aria-current="page"] { --focus-color: var(--v1-rsv); }
+.nav a[aria-current="page"] { background-image: radial-gradient(circle, var(--v1-lamp) 2.5px, transparent 3px); background-repeat: no-repeat; background-position: 50% calc(100% - 3px); background-size: 8px 8px; }
+.entete .sync { align-self: center; color: var(--color-text); border: 1.5px solid var(--v1-line-2); border-radius: 999px; }
+:root[data-theme="nuit"] .entete .sync { border-color: var(--v1-line-2); }
+#btn-recherche { align-self: center; border-radius: 50%; border: 1.5px solid var(--v1-line-2); color: var(--color-text); }
+#btn-recherche:hover { background: var(--color-text); color: var(--color-bg); }
+#btn-recherche:focus-visible { outline-color: var(--color-focus); }
+.entete .sync-zone { align-self: center; }
+
+/* Rubriques (V1 .xsub) : texte gras, filet garance sous la rubrique courante, alignées sur la page */
+.sous-nav { background: transparent; box-shadow: none; border-bottom: 0; margin-top: 18px; }
+.sous-nav-liste { width: 100%; justify-content: flex-start; box-sizing: border-box; max-width: var(--wrap); gap: 4px 18px; padding: 0 max(var(--space-4), env(safe-area-inset-right)) 0 max(var(--space-4), env(safe-area-inset-left)); }
+.sous-nav-liste::after { content: none; }
+.sous-nav-liste > :first-child { margin-left: 0; }
+.sous-nav-liste > :last-child { margin-right: 0; }
+.sous-nav > .sous-nav-liste { box-shadow: inset 0 -1px 0 var(--v1-line-2); }
+@media (min-width: 1212px) { .sous-nav > .sous-nav-liste { box-shadow: none; background: linear-gradient(var(--v1-line-2), var(--v1-line-2)) 16px 100% / calc(100% - 32px) 1px no-repeat; } }
+.sous-nav a { min-height: 44px; padding: 0; color: var(--color-text-2); font: 700 14px / 1 var(--font-body); }
+.sous-nav a::before { content: none; }
+.sous-nav a:hover { color: var(--color-text); }
+.sous-nav a[aria-current="page"] { color: var(--color-text); }
+.sous-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; background: var(--color-action); }
+.sous-nav a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+
+/* Filigrane : le grand caractère d'onglet de la V1, en Dela Gothic One, coupé par le bord */
+main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var(--font-monumental); color: var(--color-text); opacity: .055; }
+:root[data-theme="nuit"] main::before { color: var(--v1-lamp); opacity: .07; }
+@media (max-width: 760px) { main::before { display: none; } }
+/* entrée des vues : le voile de monde.css (fondu sans déplacer le contenu : tracés et contrastes restent justes) */
+
+/* ——— Titres, cartes, boutons, étiquettes (V1) ——— */
+.vue h1 { font: 800 clamp(30px, 4.4vw, 50px) / 1.12 var(--font-title); letter-spacing: 0; }
+.vue h2 { font: 800 clamp(19px, 2.1vw, 24px) / 1.3 var(--font-title); }
+.vue h3 { font: 700 17px / 1.4 var(--font-title); }
+.chapeau { font-size: 16.5px; line-height: 1.7; }
+/* en-tête de page : le titre seul, comme dans la V1 (le sceau reste dans le DOM, décoratif) */
+:where(.entete-vue) { grid-template-columns: minmax(0, 1fr); }
+.entete-vue > .sceau { display: none; }
+.carte, .section, .module, :where(.papier) { border-radius: var(--v1-r); border-color: var(--v1-line); box-shadow: var(--shadow-paper); }
+.btn { border-radius: 3px; font-weight: 700; }
+:where(.btn-principal) { box-shadow: 0 10px 18px -12px var(--color-action); transition: transform .2s var(--ease), box-shadow .25s, filter .2s; }
+:where(.btn-principal):hover:not([aria-disabled="true"]) { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 14px 22px -12px var(--color-action); }
+:where(.btn-secondaire) { border-width: 1.5px; }
+.etiquette { border-radius: 2px; font-weight: 700; }
+.prog-barre { height: 8px; border-radius: 1px; background: var(--v1-paper-3); box-shadow: none; }
+:root[data-theme="nuit"] .prog-barre { background: #3A2C1F; box-shadow: none; }
+.prog-rempli { background: var(--color-action); border-radius: 0; }
+:where(.planche) { background: var(--v1-cloth), var(--v1-noren); box-shadow: var(--ombre-tissu); }
+:where(.etiquette-bois) { background: var(--color-surface-2); color: var(--color-text); border: 1px solid var(--v1-line); box-shadow: none; font: 700 13px / 1.2 var(--font-body); }
+:where(.sceau) { font: 800 26px / 1 var(--font-title); width: 56px; height: 56px; background: var(--v1-cloth), var(--v1-noren); color: var(--v1-rsv); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--v1-noren), inset 0 0 0 4px var(--v1-rsv-2); }
+
+/* lien seul dans un paragraphe (retour…) : cible d'au moins 24 px de haut (WCAG 2.5.8) */
+.vue p > .lnk:only-child { display: inline-block; padding-block: 4px; }
+
+/* ——— Pied V1 : filet, texte discret ; la lisière du jardin posée au-dessus ——— */
+.pied { background: transparent; border-top: 1px solid var(--v1-line-2); color: var(--color-text-2); font-size: 12.5px; margin-top: calc(var(--space-8) + 120px); }
+.pied::before { height: 130px; background: var(--v1-jardin) center bottom / 100% 100% no-repeat; left: max(16px, calc(50% - 574px)); right: max(16px, calc(50% - 574px)); bottom: calc(100% + 36px); }
+
+/* ——— Mobile : barre d'onglets teinte en bas, idéogrammes, onglet courant en garance ——— */
+@media (max-width: 720px) {
+  .entete { position: relative; }
+  .entete-rangee { min-height: 56px; align-items: center; }
+  .marque [lang="ja"] { font-size: 21px; }
+  .entete nav:not(.sous-nav) { background: var(--v1-cloth), var(--v1-noren-2); border-top: 3px solid #7A4220; box-shadow: 0 -10px 24px -16px rgba(0, 0, 0, .6); }
+  :root[data-theme="nuit"] .entete nav:not(.sous-nav) { border-top-color: #3A2A1D; }
+  .nav a { min-height: 58px; align-items: center; padding: 7px 0 8px; color: var(--v1-rsv-2); font: 700 10.5px / 1 var(--font-body); background-image: none; }
+  .nav a::before { font: 800 17px / 1 var(--font-title); color: var(--v1-rsv-2); }
+  .nav a:hover, .nav a:hover::before { color: var(--v1-rsv); }
+  .nav a[aria-current="page"], .nav a[aria-current="page"]::before { color: var(--color-on-action); background-image: none; }
+  .nav a[aria-current="page"] { --focus-color: var(--color-on-action); }
+  .nav a[aria-current="page"]::after { inset: -3px 0 0; background: var(--color-action); border-radius: 0; box-shadow: none; }
+  .sous-nav { margin-top: 10px; }
+  .pied::before { height: 96px; bottom: calc(100% + 20px); left: 0; right: 0; }
+  .pied { margin-top: calc(var(--space-8) + 80px); }
+}
+
+/* ═══ ACCUEIL : l'affiche de l'izakaya, puis la séance en trois pans de noren ═══ */
+.vue-accueil { gap: var(--space-7); }
+.accueil-tete { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto; align-items: start;
+  min-height: min(76vh, 700px); margin: 0; padding: 0; color: var(--v1-field-type); background: var(--v1-kamon) 0 0 / 120px 120px, var(--v1-cloth), var(--v1-field); border-radius: 0; box-shadow: none; --focus-color: var(--v1-field-type); }
+.accueil-tete::before { content: none; }
+.accueil-tete .tete-noren { display: contents; }
+.accueil-tete .tete-noren::before, .accueil-tete .tete-noren::after, .accueil-tete .tn-fente { display: none; }
+.affiche-kana { grid-column: 1; grid-row: 1; margin: 22px 0 6px; padding-left: clamp(16px, 3vw, 40px); max-width: none; font: 400 clamp(18px, 2vw, 26px) / 1 var(--font-monumental); letter-spacing: .2em; color: var(--v1-field-acc); padding-bottom: 12px; }
+.vue-accueil .accueil-tete h1 { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; display: block; margin: 4px 0 0; text-align: center; color: var(--v1-field-type); }
+.vue-accueil .accueil-tete .tn-latin { display: block; font: 400 clamp(64px, min(13.5vw, 24vh), 200px) / .9 var(--font-latin-display); letter-spacing: .03em; color: var(--v1-field-type); padding: 0; white-space: nowrap; }
+.vue-accueil .accueil-tete .tn-kanji { position: absolute; top: 26px; right: clamp(16px, 3vw, 40px); writing-mode: vertical-rl; font: 400 clamp(28px, 3.2vw, 46px) / 1 var(--font-monumental); letter-spacing: .14em; color: var(--v1-field-acc); }
+.affiche-renard { grid-column: 1 / -1; grid-row: 3; align-self: center; justify-self: center; width: clamp(150px, min(17vw, 30vh), 250px); margin: 8px 0 18px; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .35)); }
+.affiche-renard .kit { width: 100%; height: auto; }
+.affiche-renard .kit .fk { fill: #5E331C; }
+:root[data-theme="nuit"] .affiche-renard .kit .fk { fill: #0F1628; }
+/* le bandeau des faits (V1 .xopen-facts) : la date et le chapeau sur une bande de réserve */
+.accueil-tete::after { content: ""; grid-column: 1 / -1; grid-row: 4; align-self: stretch; z-index: -1; margin: 0 clamp(0px, 1.2vw, 16px); background: #F4EAD6; border-top: 3px solid #22180F; }
+:root[data-theme="nuit"] .accueil-tete::after { background: #201811; border-top-color: #F6B451; }
+.accueil-tete .tn-date, .accueil-tete .tete-noren .chapeau { grid-row: 4; align-self: center; margin: 0; padding: 16px 0 18px; }
+.accueil-tete .tn-date { grid-column: 1; justify-self: start; padding-left: clamp(30px, 3.4vw, 46px); font: 700 11.5px / 1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #92271F; }
+.accueil-tete .tete-noren .chapeau { grid-column: 1 / -1; justify-self: end; max-width: min(64ch, 70%); padding-right: clamp(30px, 3.4vw, 46px); color: #22180F; font-size: 14.5px; line-height: 1.55; }
+:root[data-theme="nuit"] .accueil-tete .tn-date { color: #F6B451; }
+:root[data-theme="nuit"] .accueil-tete .tete-noren .chapeau { color: #F2E5CB; }
+@media (prefers-reduced-motion: no-preference) {
+  .vue-accueil .accueil-tete .tn-latin { animation: v1-type 1s var(--ease) backwards; }
+  .affiche-renard .kit { animation: v1-renard 4.5s ease-in-out 1.3s infinite; }
+}
+@keyframes v1-type { from { transform: translateY(60px); } }
+@keyframes v1-renard { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+@media (min-width: 961px) { .vue-accueil .accueil-tete { margin-inline: calc(-1 * clamp(0px, 1.2vw, 16px)); } }
+@media (max-width: 720px) {
+  .accueil-tete { display: grid; flex-direction: initial; min-height: 0; margin: 0 calc(-1 * var(--space-4)); }
+  .accueil-tete::after { margin: 0; }
+  .vue-accueil .accueil-tete h1 { text-align: left; padding: 0 64px 0 16px; }
+  .vue-accueil .accueil-tete .tn-latin { font-size: clamp(52px, 17vw, 120px); }
+  .vue-accueil .accueil-tete .tn-kanji { top: 18px; right: 14px; font-size: 30px; }
+  .affiche-kana { padding-left: 16px; }
+  .affiche-renard { width: 46vw; }
+  .accueil-tete .tn-date, .accueil-tete .tete-noren .chapeau { grid-column: 1 / -1; justify-self: stretch; max-width: none; padding-inline: 16px; }
+  .accueil-tete .tn-date { grid-row: 4; align-self: start; padding-bottom: 0; }
+  .accueil-tete .tete-noren .chapeau { grid-row: 5; padding-top: 6px; }
+  .accueil-tete::after { grid-row: 4 / 6; }
+}
+
+/* La séance : perche de bois, tête de noren monumentale (本日の稽古, « Séance du jour »), Kitsune assis à droite */
+.seance { position: relative; margin-top: 14px; border-radius: 0; box-shadow: none; }
+.seance::before { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: -10px; height: 14px; border-radius: 7px; background: linear-gradient(#B8895A, #7A5230 60%, #5A3A20); box-shadow: 0 6px 10px -6px rgba(40, 20, 5, .7); }
+:root[data-theme="nuit"] .seance::before { background: linear-gradient(#5C4128, #3A2817 60%, #26190D); }
+.seance-tete { grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; padding: 22px 26px 34px; background: var(--v1-cloth), var(--v1-noren); color: var(--v1-rsv); border-radius: 0; box-shadow: 0 14px 22px -18px rgba(30, 15, 5, .8); }
+.seance-tete::after { left: 10px; right: 10px; bottom: 6px; background: var(--v1-leaves) 0 0 / 28px 28px; opacity: .8; }
+.seance-renard { grid-column: 2; grid-row: 1 / span 2; width: 112px; align-self: end; }
+.seance-keiko { grid-column: 1; display: grid; gap: 6px; font: 400 clamp(40px, 5.6vw, 76px) / .92 var(--font-monumental); letter-spacing: -.02em; color: var(--v1-rsv); }
+.seance-keiko::after { content: "Séance du jour" / ""; font: 400 clamp(18px, 1.9vw, 26px) / 1 var(--font-latin-display); letter-spacing: .14em; text-transform: uppercase; color: var(--v1-lamp); }
+.seance-salut { grid-column: 1; margin-top: 12px; color: var(--v1-rsv); }
+.seance-salut [lang="ja"] { color: var(--v1-rsv); }
+.seance .carte-jour { margin-top: 0; background: transparent; border: 0; box-shadow: none; padding: 20px 0 0; }
+.seance .carte-jour > h2 { font-size: 22px; }
+#acc-jour-duree { background: var(--color-surface-2); border-radius: 2px; }
+/* les étapes : des pans de noren teints (réviser kakishibu, avancer garance, compléments mousse), numéro en pastille */
+.jour-etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; align-items: start; margin: 0; padding: 0; }
+.jour-etape { --dye: var(--v1-pan-rev); display: grid; gap: 8px; align-content: start; justify-items: start; padding: 24px 20px 22px; border: 0; border-radius: 0 0 3px 3px; background: var(--v1-leaves) 8px 8px / 32px 32px no-repeat, var(--v1-cloth), var(--dye); color: var(--v1-rsv); box-shadow: 0 16px 26px -18px rgba(30, 15, 5, .8); --focus-color: var(--v1-rsv); }
+.jour-etape:first-child { padding-top: 24px; }
+.jour-etape[hidden] { display: none; }
+#acc-jour-lecon { --dye: var(--v1-pan-les); }
+#acc-jour-anki { --dye: var(--v1-pan-def); }
+.jour-etape::before { position: static; width: 34px; height: 34px; font: 400 22px / 1 var(--font-latin-display); color: var(--dye); background: var(--v1-rsv); border-radius: 2px; box-shadow: none; content: counter(etape); }
+.jour-etape:first-child::before { top: auto; }
+.jour-etape > *, .jour-etape p, .jour-etape .aide-courte, .jour-etape h3, .jour-etape .reprise-titre { color: var(--v1-rsv); max-width: none; }
+.jour-etape > h3 { font: 800 clamp(21px, 2.2vw, 25px) / 1.25 var(--font-title); color: var(--v1-rsv); }
+.jour-etape a:not(.btn) { color: var(--v1-rsv); }
+.jour-etape .btn-principal { background: var(--v1-rsv); color: #241A13; box-shadow: none; --focus-color: var(--v1-rsv); }
+.jour-etape .btn-secondaire { background: transparent; color: var(--v1-rsv); border-color: var(--v1-rsv); }
+.jour-etape .btn-secondaire:hover:not([aria-disabled="true"]) { background: var(--v1-rsv); color: #241A13; }
+.jour-etape .note { color: var(--color-text); }
+.jour-etape .note p, .jour-etape .note * { color: var(--color-text); }
+@media (min-width: 560px) {
+  #acc-jour-revision, #acc-jour-lecon { padding-right: 20px; }
+  #acc-jour-revision::after, #acc-jour-lecon::after { top: 22px; right: 18px; width: 50px; height: 58px; border: 2px solid var(--v1-rsv-2); border-radius: 2px; box-shadow: none; }
+  #acc-jour-revision:first-child::after, #acc-jour-lecon:first-child::after { top: 22px; }
+}
+:root[data-theme="nuit"] .jour-etape .btn-principal { background: var(--v1-rsv); color: #241A13; }
+
+/* reprise et acquis : des cartes de papier V1 */
+.reprise:not([hidden]) { border-radius: var(--v1-r); border-color: var(--v1-line); }
+.reprise-k { background: var(--v1-cloth), var(--v1-noren); color: var(--v1-rsv); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--v1-noren), inset 0 0 0 4px var(--v1-rsv-2); }
+
+/* les espaces : des « stations » V1, carte de papier et emblème teint (kakishibu, garance, mousse, kaki en alternance) */
+.lieux-liste { padding: 0; gap: 14px; background: none; box-shadow: none; border-radius: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.lieux-liste::after { content: none; }
+.lieu-lien { --papier-shoji: var(--color-surface); display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; row-gap: 2px; align-content: start; min-height: 0; padding: 18px 20px;
+  background: var(--color-surface); border: 1px solid var(--v1-line); border-radius: var(--v1-r); box-shadow: var(--shadow-paper); transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .35s; }
+.lieu-lien:hover { --papier-shoji: var(--color-surface); transform: translateY(-3px); box-shadow: var(--shadow-lift); border-color: var(--v1-line-2); }
+:root[data-theme="nuit"] .lieu-lien { --papier-shoji: var(--color-surface); box-shadow: var(--shadow-paper); }
+:root[data-theme="nuit"] .lieu-lien:hover { --papier-shoji: var(--color-surface); box-shadow: var(--shadow-lift); }
+.lieu-k { --kj: var(--v1-noren); position: static; grid-row: 1 / span 2; display: grid; place-items: center; min-width: 56px; height: 56px; padding: 0 8px; font: 800 22px / 1 var(--font-title); letter-spacing: 0; color: var(--v1-rsv); background: var(--v1-cloth), var(--kj); border-radius: 3px; box-shadow: inset 0 0 0 2px var(--kj), inset 0 0 0 4px var(--v1-rsv-2); }
+.lieu-lien:hover .lieu-k { color: var(--v1-rsv); }
+.lieu:nth-child(4n+2) .lieu-k { --kj: #A3302A; }
+.lieu:nth-child(4n+3) .lieu-k { --kj: #4F6B2F; }
+.lieu:nth-child(4n+4) .lieu-k { --kj: #7A4220; }
+:root[data-theme="nuit"] .lieu:nth-child(4n+2) .lieu-k { --kj: #7E2620; }
+:root[data-theme="nuit"] .lieu:nth-child(4n+3) .lieu-k { --kj: #3F5726; }
+:root[data-theme="nuit"] .lieu:nth-child(4n+4) .lieu-k { --kj: #7A4220; }
+.lieu-titre { font: 800 19px / 1.25 var(--font-title); align-self: end; }
+.lieu-nom { align-self: start; }
+@media (max-width: 720px) { .lieu-k { font-size: 19px; min-width: 50px; height: 50px; } .lieu-lien { padding: 14px 16px; min-height: 0; } }
+@media (max-width: 960px) { .lieu-lien { min-height: 0; } }
+@media (max-width: 359.98px) { .lieu-lien { min-height: 0; } }
+
+/* ═══ PARCOURS : niveaux en boutons V1, modules en cartes numérotées, leçons en cartes « 01 » ═══ */
+.niveaux .btn { font: 700 15px / 1 var(--font-body); letter-spacing: 0; border-radius: 3px; min-width: 0; }
+.niveaux .btn-secondaire, .niveaux .btn-secondaire:hover:not([aria-disabled="true"]) { background: transparent; color: var(--color-text); border: 1.5px solid var(--color-text); box-shadow: none; filter: none; }
+.niveaux .btn-secondaire:hover:not([aria-disabled="true"]) { background: var(--color-text); color: var(--color-bg); }
+.vue-parcours .modules { background: none; border: 0; box-shadow: none; padding: 0; display: grid; gap: 14px; }
+.vue-parcours .modules > .module { background: var(--color-surface); border: 1px solid var(--v1-line); border-radius: var(--v1-r); box-shadow: var(--shadow-paper); padding: 18px 20px 20px 72px; }
+.vue-parcours .modules > .module:first-child { border-top: 1px solid var(--v1-line); }
+.vue-parcours .modules > .module::before { content: counter(module); left: 18px; top: 18px; width: 36px; height: 36px; display: grid; place-items: center; font: 700 17px / 1 var(--font-title); color: var(--color-text); background: var(--color-surface-2); border-radius: 50%; }
+.vue-parcours .modules > .module > h2 { font: 700 17px / 1.4 var(--font-body); }
+.vue-parcours .lecons { counter-reset: lecon; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 12px; }
+.vue-parcours .lecons::before { content: none; }
+.vue-parcours .lecon-ligne { counter-increment: lecon; display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: start; column-gap: 10px; min-height: 84px; padding: 14px; background: var(--color-surface); border: 1px solid var(--v1-line); border-radius: var(--v1-r-sm); box-shadow: var(--shadow-paper); }
+.vue-parcours .lecon-ligne + .lecon-ligne { border-top: 1px solid var(--v1-line); }
+.vue-parcours .lecon-ligne[data-etat="en-cours"] { border-color: var(--color-action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-action) 11%, transparent), var(--shadow-paper); }
+.vue-parcours .lecon-ligne::before { content: counter(lecon, decimal-leading-zero); grid-column: 1; grid-row: 1; padding-top: 3px; font: 400 12px / 1.4 var(--font-body); color: var(--color-text-3); }
+.vue-parcours .lecon-ligne > .prog-pastille { display: none; }
+.vue-parcours .lecon-ligne .lnk { grid-column: 2; font: 700 15px / 1.4 var(--font-body); text-decoration: none; }
+.vue-parcours .lecon-ligne .lnk::after { content: ""; position: absolute; inset: 0; }
+.vue-parcours .lecon-ligne { position: relative; }
+.vue-parcours .lecon-ligne:hover { border-color: var(--color-action); }
+.vue-parcours .lecon-ligne .prog-etat { grid-column: 2; justify-self: start; margin: 6px 0 0; padding: 1px 8px; font: 500 11.5px / 1.5 var(--font-body); color: var(--color-text-2); background: var(--color-surface-2); border-radius: 999px; text-align: left; }
+.vue-parcours .lecon-ligne[data-etat="terminee"] .prog-etat { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 13%, var(--color-surface)); }
+.vue-parcours .lecon-ligne[data-etat="en-cours"] .prog-etat { color: var(--color-link); background: color-mix(in srgb, var(--color-action) 11%, var(--color-surface)); }
+@media (max-width: 720px) { .vue-parcours .modules > .module { padding: 16px; } .vue-parcours .modules > .module::before { position: static; margin-bottom: 8px; } }
+@media (max-width: 480px) { .vue-parcours .lecons > .lecon-ligne { display: grid; grid-template-columns: 30px minmax(0, 1fr); padding: 12px; } .vue-parcours .lecon-ligne .prog-pastille { display: none; } .vue-parcours .lecons > .lecon-ligne .lnk { display: block; padding: 2px 0; } }
+
+/* ═══ LEÇON, RÉVISIONS, RÉGLAGES : papier V1, chapitres en pastille teinte ═══ */
+.lecon-texte > .section > h2::before { background: var(--v1-cloth), var(--v1-noren); color: var(--v1-rsv); border-radius: 3px; box-shadow: none; font: 800 20px / 1 var(--font-title); }
+.lecon-texte > #s-quiz { background: var(--color-surface); }
+.lecon-sommaire-lien::before, .reglages-sommaire-lien::before { border-radius: 50%; }
+.revision-corps > .revision { border-radius: var(--v1-r); }
+.reglages-corps { border-radius: var(--v1-r); border-color: var(--v1-line); }
+.liste-liens li { border-top-color: var(--v1-line); }
+
+/* ═══ Lot A « cadre » : bandeau de chiffres de l'affiche (V1 .xopen-facts) ═══
+   La bande de réserve couvre deux rangées : les cinq faits (séance, à réviser, parcours, JLPT, voyage), puis la date et le chapeau. */
+.accueil-tete { grid-template-rows: auto auto 1fr auto auto; }
+.accueil-tete::after { grid-row: 4 / 6; }
+.tn-faits { grid-column: 1 / -1; grid-row: 4; position: relative; z-index: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 clamp(0px, 1.2vw, 16px); padding: 16px clamp(14px, 2.4vw, 30px) 6px; color: #241A13; }
+:root[data-theme="nuit"] .tn-faits { color: #F2E5CB; }
+.tn-faits .fait { min-width: 0; padding: 0 14px; border-left: 1px solid rgba(36, 26, 19, .2); }
+:root[data-theme="nuit"] .tn-faits .fait { border-left-color: rgba(242, 229, 203, .18); }
+.tn-faits .fait:first-child { border-left: 0; padding-left: 0; }
+.tn-faits dt { font: 700 11.5px / 1.3 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: #92271F; }
+:root[data-theme="nuit"] .tn-faits dt { color: #F6B451; }
+.tn-faits dd { margin: 4px 0 0; }
+.tn-faits .fait-valeur { display: block; font: 400 clamp(22px, 2.4vw, 32px) / 1 var(--font-latin-display, var(--font-monumental)); letter-spacing: .02em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tn-faits small { display: block; margin-top: 4px; font: 500 12.5px / 1.3 var(--font-body); color: inherit; }
+.accueil-tete .tn-date, .accueil-tete .tete-noren .chapeau { grid-row: 5; padding-top: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tn-faits .fait { animation: v1-fait .7s var(--ease) both; }
+  .tn-faits .fait:nth-child(2) { animation-delay: .5s; } .tn-faits .fait:nth-child(3) { animation-delay: .58s; } .tn-faits .fait:nth-child(4) { animation-delay: .66s; } .tn-faits .fait:nth-child(5) { animation-delay: .74s; }
+}
+@keyframes v1-fait { from { opacity: 0; transform: translateY(14px); } }
+@media (max-width: 960px) {
+  .tn-faits { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .tn-faits .fait:nth-child(4) { border-left: 0; padding-left: 0; }
+}
+@media (max-width: 720px) {
+  .accueil-tete::after { grid-row: 4 / 7; }
+  .tn-faits { margin: 0; padding: 16px 16px 4px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tn-faits .fait { padding: 0 0 0 12px; }
+  .tn-faits .fait:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .tn-faits .fait:nth-child(4) { border-left: 1px solid rgba(36, 26, 19, .2); padding-left: 12px; }
+  :root[data-theme="nuit"] .tn-faits .fait:nth-child(4) { border-left-color: rgba(242, 229, 203, .18); }
+  .accueil-tete .tn-date { grid-row: 5; padding-top: 12px; }
+  .accueil-tete .tete-noren .chapeau { grid-row: 6; }
+}

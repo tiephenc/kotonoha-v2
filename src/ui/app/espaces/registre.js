@@ -4,6 +4,7 @@
 // `css` : feuille propre à l'espace, chargée une fois (la politique de sécurité interdit les styles en ligne).
 /** @type {Readonly<Record<string, {charger: () => Promise<any>, catalogue: boolean, css?: string}>>} */
 export const REGISTRE = Object.freeze({
+  carte: { charger: () => import('./carte/vue.js'), catalogue: true, css: 'carte/carte.css' },
   defi: { charger: () => import('./defi/vue.js'), catalogue: true, css: 'defi/defi.css' },
   fiches: { charger: () => import('./fiches/vue.js'), catalogue: true, css: 'fiches/fiches.css' },
   vocab: { charger: () => import('./vocab/vue.js'), catalogue: true, css: 'vocab/vocab.css' },

@@ -45,3 +45,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .vue-defi * { transition: none !important; animation: none !important; } }
 :root[data-mouvement="reduit"] .vue-defi * { transition: none !important; animation: none !important; }
+.vue-defi .df-fragile { display: grid; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px dashed var(--pierre-bord); }
+.vue-defi .df-fragile[hidden] { display: none; }

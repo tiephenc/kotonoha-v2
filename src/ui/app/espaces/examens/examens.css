@@ -34,3 +34,17 @@
 }
 @media (prefers-reduced-motion: reduce) { .vue-examens * { transition: none !important; animation: none !important; } }
 :root[data-mouvement="reduit"] .vue-examens * { transition: none !important; animation: none !important; }
+/* S'entraîner par compétence et analyse des réponses (lot C). */
+.vue-examens .ex-entrainement { display: grid; gap: var(--space-6); margin-top: var(--space-6); }
+.vue-examens .exe-entrainer, .vue-examens .exe-analyse { display: grid; gap: var(--space-3); min-width: 0; }
+.vue-examens .exe-entrainer h2, .vue-examens .exe-analyse h2, .vue-examens .exe-entrainer h3, .vue-examens .exe-analyse h3 { margin: 0; }
+.vue-examens .exe-criteres { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: var(--space-3); }
+.vue-examens .exe-nombre { max-width: 8em; }
+.vue-examens .exe-zone:empty { display: none; }
+.vue-examens .exe-zone { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--pierre-bord); }
+.vue-examens .ex-minuteur { font: var(--type-meta); font-variant-numeric: tabular-nums; font-weight: 700; }
+.vue-examens .exe-table-cadre { overflow-x: auto; max-width: 100%; }
+.vue-examens .exe-table { border-collapse: collapse; font: var(--type-meta); min-width: 100%; }
+.vue-examens .exe-table caption { text-align: left; padding-bottom: var(--space-1); }
+.vue-examens .exe-table th, .vue-examens .exe-table td { text-align: left; padding: 4px var(--space-2) 4px 0; border-top: 1px dashed var(--pierre-bord); white-space: nowrap; }
+.vue-examens .exe-faibles { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-1); }

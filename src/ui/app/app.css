@@ -121,6 +121,8 @@ ruby { ruby-position: over; }
 rt { font-size: var(--ruby-size); color: var(--color-text-2); }
 rp { display: none; }
 :root[data-furigana="masque"] rt { display: none; }
+/* « Selon mon niveau » : furigana masqués sur les kanji déjà étudiés (class kn posée à la construction). */
+:root[data-furigana="niveau"] ruby.kn rt { display: none; }
 
 /* Exercices */
 .exercices { display: grid; gap: var(--space-3); max-width: var(--measure-fr); }
@@ -302,3 +304,12 @@ html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
 /* Liste déroulante native (Réglages, séance quotidienne) */
 .champ-select { font: var(--type-body); color: var(--color-text); background: var(--color-surface); border: var(--border-field) solid var(--color-field-border); border-radius: var(--radius-sm); min-height: 44px; padding: 0 var(--space-3); }
 .raison { margin: var(--space-1) 0 var(--space-2); }
+
+/* Test de fin d'unité, « Prolonger la leçon », choix des furigana (reprises de la V1). */
+.choix-furigana { display: grid; gap: var(--space-2); min-width: 0; }
+.test-bandeau { display: flex; justify-content: flex-end; }
+.test-chrono { margin: 0; font-variant-numeric: tabular-nums; }
+.test-competences { border-collapse: collapse; width: 100%; max-width: 28rem; }
+.test-competences caption { text-align: left; font-weight: 700; padding-bottom: var(--space-2); }
+.test-competences th, .test-competences td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: var(--border-hair) solid var(--color-border); }
+.prolonger .lieux-liste { margin: var(--space-4) 0 0; padding: 0; list-style: none; }

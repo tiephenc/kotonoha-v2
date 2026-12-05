@@ -2,7 +2,7 @@
 // Voix de synthèse seulement, sur action : aucun enregistrement n'est joué, aucune donnée n'est envoyée. Le lecteur enchaîne les
 // répliques une à une (via voix.js) pour pouvoir allumer la ligne qui parle, répéter une réplique et boucler.
 import { h } from '../../dom.js';
-import { lire, voixJaponaise, surVoix, synthese } from '../../voix.js';
+import { lire, voixJaponaise, voixJaponaises, choisirVoix, surVoix, synthese } from '../../voix.js';
 import { sansFurigana } from '../../../../core/catalogue.js';
 import { lirePref, reglerPref } from '../../../../app/etude.js';
 
@@ -45,8 +45,17 @@ export const aideInstallation = () => h('details', { class: 'ec-aide-voix' }, h(
 export function bandeauVoix(ctx) {
   const phrase = h('p', { class: 'ec-voix-etat', role: 'status' });
   const aide = aideInstallation();
-  const element = h('div', { class: 'ec-voix' }, phrase, aide);
-  const maj = () => { const e = etatVoix(ctx.journal); phrase.textContent = phraseVoix(e).replace(/ ([:;?!])/g, `${NB}$1`); aide.hidden = e.possible || !e.actif; element.dataset.voix = e.possible ? 'oui' : 'non'; };
+  // Choix de la voix japonaise (V1 : renderVoiceSel) : seulement s'il y en a plusieurs ; mémorisé sur cet appareil.
+  const choix = h('select', { id: 'ec-choix-voix', class: 'fld-input ec-choix-voix' });
+  const champVoix = h('div', { class: 'fld ec-voix-choix' }, h('label', { class: 'fld-label', for: 'ec-choix-voix' }, 'Voix de synthèse'), choix);
+  choix.addEventListener('change', () => { choisirVoix(choix.value); maj(); ctx.notifier?.(`Voix choisie${NB}: ${choix.value}.`, 'succes'); });
+  const element = h('div', { class: 'ec-voix' }, phrase, champVoix, aide);
+  const maj = () => {
+    const e = etatVoix(ctx.journal); phrase.textContent = phraseVoix(e).replace(/ ([:;?!])/g, `${NB}$1`); aide.hidden = e.possible || !e.actif; element.dataset.voix = e.possible ? 'oui' : 'non';
+    const toutes = voixJaponaises(), courante = voixJaponaise();
+    champVoix.hidden = toutes.length < 2;
+    choix.replaceChildren(...toutes.map((v) => { const o = h('option', { value: v.name }, v.name); if (courante && v.name === courante.name) o.selected = true; return o; }));
+  };
   maj();
   const off = surVoix(maj);
   return { element, maj, fin: off };

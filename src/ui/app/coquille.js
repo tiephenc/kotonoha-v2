@@ -8,10 +8,11 @@ import { createAccountDeletion } from '../../infra/suppression-compte.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { requestPersist } from '../../infra/storage.js';
 import { MANIFESTE } from '../../core/catalogue.js';
+import { modeFurigana, attributFurigana, kanjiConnus } from '../../core/furigana-niveau.js';
 import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
-import { h, fr } from './dom.js';
+import { h, fr, definirKanjiConnus } from './dom.js';
 import { note } from './composants-app.js';
 import { chargerValidation } from './validation.js';
 import { vueAccueil, vueParcours } from './vue-parcours.js';
@@ -33,6 +34,7 @@ import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 import { documents } from '../../app/documents.js';
 import { REGISTRE } from './espaces/registre.js';
 import { installerRecherche } from './recherche.js';
+import { installerCadre } from './cadre.js';
 import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
 
 const NB = ' ';
@@ -93,7 +95,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   if (journal.ops?.length) requestPersist().catch(() => {});
   ctx.prefs = () => journal.view.prefs;
   const appliquerPrefs = () => {
-    html.dataset.furigana = lirePref(journal, 'affichage.furigana', true) ? 'visible' : 'masque';
+    const modeFur = modeFurigana(lirePref(journal, 'affichage.furigana', true));
+    html.dataset.furigana = attributFurigana(modeFur);
+    if (modeFur === 'niveau' && ctx.cat) definirKanjiConnus(kanjiConnus(ctx.cat.lecons(), journal.view.prefs)); else definirKanjiConnus(null);
     if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
   };
@@ -200,16 +204,26 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   }
   // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons des niveaux ouverts).
   const besoinCatalogue = (vue = analyser(location.hash).vue) => (REGISTRE[vue]?.catalogue === true) || !SANS_CATALOGUE.includes(vue) || vue === 'anki' || ((vue === 'revision' || vue === 'positionnement') && lirePref(journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true);
-  async function chargerCatalogueEtModules() {
-    cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
+  // `discret` (recherche rapide) : la vue affichée n'est redessinée que si elle dépend du catalogue (jamais une activité en cours).
+  async function chargerCatalogueEtModules({ discret = false } = {}) {
+    cat.statut = 'chargement'; cat.erreur = null; if (!discret || besoinCatalogue()) rendre({ focus: false });
     try {
       ctx.cat = await chargerCatalogueServi();
+      appliquerPrefs(); // furigana « selon mon niveau » : les kanji étudiés se déduisent du catalogue
       ctx.modules = [...await chargerModules(), ...ctx.cat.modulesSupplement];
       ctx.validation = await chargerValidation(BASE_DONNEES);
       cat.statut = 'pret';
     } catch (e) { cat.statut = 'erreur'; cat.erreur = e; }
-    rendre({ focus: false });
+    if (!discret || besoinCatalogue()) rendre({ focus: false });
   }
+  // Recherche rapide : le contenu (mots, grammaire) demande le catalogue, chargé à la première ouverture s'il ne l'est pas encore.
+  let chargementDiscret = null;
+  ctx.chargerCatalogue = () => {
+    if (cat.statut === 'pret') return Promise.resolve(ctx.cat);
+    if (cat.statut === 'chargement') return chargementDiscret ?? Promise.resolve(null);
+    chargementDiscret = chargerCatalogueEtModules({ discret: true }).then(() => ctx.cat, () => null).finally(() => { chargementDiscret = null; });
+    return chargementDiscret;
+  };
   function ecranChargement() {
     return { titre: 'Chargement', element: h('div', { class: 'vue vue-chargement' }, h('h1', { tabindex: '-1' }, 'Chargement'),
       h('p', { role: 'status', class: 'chargement' }, h('span', { class: 'chargement-trait', 'aria-hidden': 'true' }), 'Chargement du contenu des leçons…'),
@@ -237,7 +251,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     e = { statut: 'chargement', module: null, erreur: null };
     espaces.set(nom, e);
     if (def.css && !document.querySelector(`link[data-espace="${def.css}"]`)) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./espaces/${def.css}`, import.meta.url).href; l.dataset.espace = def.css; document.head.append(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./espaces/${def.css}`, import.meta.url).href; l.dataset.espace = def.css; document.head.insertBefore(l, document.querySelector('link[data-visage]'));
     }
     def.charger().then((m) => { e.module = m; e.statut = 'pret'; }, (x) => { e.erreur = x; e.statut = 'erreur'; })
       .then(() => { if (analyser(location.hash).vue === nom) rendre({ focus: true }); });
@@ -288,6 +302,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
   installerRecherche(ctx);
+  installerCadre(ctx);
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;

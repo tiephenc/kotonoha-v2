@@ -12,6 +12,7 @@ import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
 import { reponseTrace } from './zone-trace.js';
 import { supportQuestion } from './support.js';
+import { signalerQuestion } from './signalements.js';
 
 const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié', 'hors-niveau': 'hors échelle JLPT, sans niveau attribué' };
 
@@ -62,12 +63,16 @@ export function reponseOrdre(q, n, groupe) {
  * @param {any} ctx @param {HTMLElement} zone @param {any[]} items items déjà mélangés (`melangerItem`)
  * @param {{prefixe: string, arreter?: boolean, resume: (r: any, partiel: boolean, aff: (e: any) => void) => void, supportOuvert?: boolean}} o
  *   `supportOuvert` : texte ou dialogue d'une question de compréhension déplié (révision, test de module) ou replié (leçon, où il figure déjà)
+ * @returns {{arreter: () => void}} arrêt de l'extérieur (fin du temps d'un test chronométré) : résumé partiel, seules les questions
+ *   répondues comptent ; une réponse en cours d'enregistrement reste enregistrée, mais n'est plus affichée.
  */
 export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null, supportOuvert = true }) {
   const aff = (el) => zone.replaceChildren(...[].concat(el).filter(Boolean));
   const s = creerSession(items);
-  const fin = (partiel) => resume(partiel ? s.resumePartiel() : s.resume(), partiel, aff);
+  let clos = false;
+  const fin = (partiel) => { if (clos) return; clos = true; resume(partiel ? s.resumePartiel() : s.resume(), partiel, aff); };
   const question = () => {
+    if (clos) return;
     const q = s.courant, n = `${prefixe}-${s.index}`, debut = performance.now();
     const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' });
     const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { id: `${n}-q`, class: 'question' }, melange(q.question)));
@@ -75,12 +80,14 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume,
     const entete = h('p', { class: 'ex-position', id: `${n}-pos` }, `Question ${s.index + 1} sur ${s.total}`);
     let choix = null;
     const montrer = () => {
+      if (clos) return;
       const r = s.repondre(choix);
       rep.figer();
       if (rep.retour) ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: rep.retour(r) });
       else ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', rep.bonne(r), rep.texteBonne ? pointFinal(rep.texteBonne(r)) : '.') });
       if (apres) { apres(q, r.juste, s.index); suivante.textContent = s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé'; }
       if (r.explication) retour.append(h('p', { class: 'ex-explication' }, h('strong', {}, 'Explication : '), melange(r.explication)));
+      if (q.type !== 'trace') retour.append(signalerQuestion(q));
       verifier.hidden = true; reessayer.hidden = true; suivante.hidden = false; suivante.focus();
     };
     const reessayer = bouton('Réessayer l’enregistrement', 'btn-secondaire', async () => {
@@ -111,6 +118,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume,
     rep.focus();
   };
   question();
+  return { arreter: () => { if (s.repondue) s.suivante(); fin(true); } };
 }
 
 /** Nombre de questions du test d'un bilan de module (une série de leçon en compte 5). */

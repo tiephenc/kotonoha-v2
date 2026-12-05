@@ -8,6 +8,7 @@ import { suivi } from './revision-banque.js';
 import { melangerItem } from '../../core/melange.js';
 import { jouerSerie } from './vue-exercices.js';
 import { graineSession } from './graine.js';
+import { lireSignalements, ecrireSignalements, telechargerSignalements, MOTIFS } from './signalements.js';
 
 const NB = ' ';
 export const TAILLE_SERIE = 10;
@@ -17,12 +18,29 @@ const bonneReponse = (it) => (Array.isArray(it.segments) && it.reponse === undef
 export function vueErreurs(ctx) {
   const racine = h('div', { class: 'vue vue-erreurs' });
   const zone = h('div', { id: 'erreurs-zone' });
+  const zoneSig = h('section', { class: 'carte erreurs-signalements', 'aria-labelledby': 'sig-titre' });
   let serie = 0;
   racine.append(h('h1', { tabindex: '-1' }, 'Carnet d’erreurs'),
     h('p', { class: 'chapeau' }, 'Les questions dont votre dernière réponse était fausse. Elles reviennent d’elles-mêmes dans les révisions ; ici, vous pouvez les relire et les retravailler tout de suite.'),
-    zone);
+    zone, zoneSig);
+
+  // Signalements de questions (enregistrés sur cet appareil seulement, jamais envoyés) : liste, export en fichier, effacement.
+  function rendreSignalements() {
+    const l = lireSignalements();
+    const tete = h('h2', { id: 'sig-titre' }, 'Mes signalements');
+    if (!l.length) { zoneSig.replaceChildren(tete, h('p', { class: 'aide-courte' }, 'Aucune question signalée. Après la correction d’une question, « Signaler cette question » note un problème sur cet appareil ; rien n’est envoyé.')); return; }
+    const confirmer = h('div', { class: 'barre-actions', hidden: true, id: 'sig-confirmer' }, h('p', {}, 'Effacer tous les signalements de cet appareil ?'),
+      bouton('Effacer les signalements', 'btn-principal', async () => { ecrireSignalements([]); rendreSignalements(); zoneSig.querySelector('h2')?.focus?.(); }),
+      bouton('Garder', 'btn-secondaire', async () => { confirmer.hidden = true; }));
+    zoneSig.replaceChildren(tete,
+      h('p', { id: 'sig-total' }, `${pluriel(l.length, 'signalement')}${NB}: ${l.length > 1 ? 'ils sont gardés' : 'il est gardé'} sur cet appareil, sans envoi. Pour les transmettre, exportez le fichier et joignez-le à votre message.`),
+      h('ul', { class: 'liste-signalements' }, ...[...l].reverse().slice(0, 30).map((x) => h('li', {}, h('span', {}, x.question || x.item), h('span', { class: 'aide-courte' }, ` · ${MOTIFS[x.motif] ?? x.motif}${x.lecon ? ` · leçon ${etiquetteLecon(x.lecon)}` : ''} · ${new Date(x.t).toLocaleDateString('fr-FR')}`)))),
+      h('div', { class: 'barre-actions' }, bouton('Exporter les signalements', 'btn-secondaire', async () => telechargerSignalements(lireSignalements())), bouton('Tout effacer…', 'btn-tertiaire', async () => { confirmer.hidden = false; })),
+      confirmer);
+  }
 
   function rendre() {
+    rendreSignalements();
     let sv;
     try { sv = suivi(ctx); } catch (e) { zone.replaceChildren(note({ type: 'erreur', texte: `Le carnet n’a pas pu être calculé${NB}: ${e.message}. Vos données ne sont pas touchées.` })); return; }
     const erreurs = sv.erreurs;

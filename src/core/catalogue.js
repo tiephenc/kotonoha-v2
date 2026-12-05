@@ -4,7 +4,7 @@
 // Champs séparés (socle S3) : origine, fondement, validation, droits. Le niveau JLPT est porté avec son statut de
 // provenance (Q-12) : « estime-v1 », jamais « verifie » (D-55 non satisfait). La validation vient d'une surcouche en
 // ajout seul (v2/donnees/controles/) : la retirer rend le corpus d'origine à l'identique.
-import { tableCorrections, corrigerElement, correctionsOrphelines } from './corrections.js';
+import { tableCorrections, corrigerElement, correctionsOrphelines, estRattachement } from './corrections.js';
 // Les corrections autorisées (donnees/corrections/, corrections.js) s'appliquent après la vérification des empreintes, par appliquerCorrections.
 
 
@@ -129,19 +129,26 @@ function construire(d, supps = []) {
  * éléments visés sont corrigés (« adapté », liste `corrections`), y compris exemples imbriqués, questions de lecture et
  * d'écoute, lignes d'écoute, nuances et productions (qui se répercutent dans `champs`). Échoue sur une correction
  * orpheline ou dont le texte « avant » ne correspond pas ; ne corrige rien en partie.
+ * Un élément de la V1 corrigé devient « adapté » ; un élément rédigé pour KOTONOHA 2 (`v2:`) garde l'origine « produit ».
+ * Les corrections de rattachement rangent un exemple sous une autre grammaire de la même leçon (à la fin de ses exemples) ;
+ * l'exemple garde son localisateur et son texte, et porte la correction. Échoue si l'exemple n'est pas sous la grammaire « avant »
+ * ou si la grammaire « après » n'est pas dans la leçon.
  */
 export function appliquerCorrections(c, surcouche) {
   const table = tableCorrections(surcouche);
+  // Catalogue chargé sans les suppléments (V1 seule) : les corrections d'éléments rédigés pour KOTONOHA 2 (`v2:`) ne le
+  // concernent pas ; elles restent vérifiées (orphelines comprises) dès que les suppléments sont chargés.
+  if (!c.lecons().some((l) => String(l.loc).startsWith('v2:'))) for (const loc of [...table.keys()]) if (loc.startsWith('v2:')) table.delete(loc);
   if (!table.size) return c;
   const connus = new Set(), marques = new Map();
   const fixe = (el) => { if (!table.has(el.loc)) return el; const k = corrigerElement(el, table); marques.set(el.loc, k.corrections); return k; };
   const synth = (loc, el) => { const k = fixe({ ...el, loc }); return k; };
   const lecons = c.lecons().map((l) => {
     for (const e of elementsDeLecon(l)) connus.add(e.loc);
-    const grammaire = l.grammaire.map((g) => {
+    const grammaire = rattacherExemples(l, l.grammaire.map((g) => {
       const exemples = g.exemples.map(fixe);
       return fixe(exemples.some((e, i) => e !== g.exemples[i]) ? { ...g, exemples } : g);
-    });
+    }), table);
     let champs = l.champs;
     if (typeof champs?.nuance === 'string' && champs.nuance) { const k = synth(`${l.loc}#nuance`, { texte: champs.nuance }); if (k.texte !== champs.nuance) champs = { ...champs, nuance: k.texte }; }
     if (Array.isArray(champs?.prod)) {
@@ -158,6 +165,29 @@ export function appliquerCorrections(c, surcouche) {
     corrections: Object.freeze({ de: (loc) => marques.get(loc) ?? null, taille: marques.size, ids: () => [...new Set([...marques.values()].flat())].sort() }),
     lecon: (n) => parNumero.get(String(n)) ?? null,
     lecons: () => [...parNumero.values()],
+  });
+}
+
+/** Rattachements de la surcouche, appliqués aux grammaires (déjà corrigées) d'une leçon. Rend le même tableau s'il n'y en a aucun. */
+function rattacherExemples(l, grammaire, table) {
+  const deplaces = [];
+  for (const g of grammaire) for (const e of g.exemples) {
+    const rs = (table.get(e.loc) ?? []).filter(estRattachement);
+    let courante = g.id;
+    for (const r of rs) {
+      if (r.rattacher.avant !== courante) throw new Error(`correction ${r.id} : l'exemple ${e.loc} est rattaché à ${courante}, pas à ${r.rattacher.avant} ; rien n'est corrigé`);
+      courante = r.rattacher.apres;
+    }
+    if (rs.length && courante !== g.id) deplaces.push({ e, vers: courante, id: rs.at(-1).id });
+  }
+  if (!deplaces.length) return grammaire;
+  const presentes = new Set(grammaire.map((g) => g.id));
+  for (const d of deplaces) if (!presentes.has(d.vers)) throw new Error(`correction ${d.id} : la grammaire ${d.vers} n'est pas dans la leçon ${l.numero} ; rien n'est corrigé`);
+  const partants = new Set(deplaces.map((d) => d.e));
+  return grammaire.map((g) => {
+    const arrivants = deplaces.filter((d) => d.vers === g.id).map((d) => d.e);
+    const gardes = g.exemples.filter((e) => !partants.has(e));
+    return arrivants.length || gardes.length !== g.exemples.length ? { ...g, exemples: [...gardes, ...arrivants] } : g;
   });
 }
 

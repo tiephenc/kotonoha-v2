@@ -7,7 +7,7 @@
 // éléments que les espaces Vocabulaire (`vocab:<id>`, ui/app/espaces/vocab/logique.js) et Kanji (`kanji:u<hex>`, espaces/kanji/logique.js).
 // Une réponse à une fiche et une réponse dans l'espace correspondant alimentent donc la même facette : aucune progression en double.
 // La grammaire n'a pas d'espace : son élément est celui des exercices et de la migration V1 (`v1:grammaire:g1-1`, core/lexique.js).
-import { chargerCatalogue } from '../catalogue.js';
+import { chargerCatalogue, appliquerCorrections } from '../catalogue.js';
 import { facetSubject, FACETS } from '../consolidation.js';
 import { contientKanji, contientLeMot, masquerKanji, motAvecLecture, nuancesEtRestrictions, sansFurigana } from './correspondance.js';
 
@@ -196,11 +196,16 @@ export function construireFiches(catalogue, { jmv = null } = {}) {
 
 /**
  * Charge le catalogue comme le fait `chargerCatalogue` (empreintes et volumes vérifiés ; suppléments N5 et N1 si `lireSupplement`),
- * puis fabrique les fiches. Aucune donnée n'est lue autrement.
- * @param {(nom: string) => Promise<string>} lire @param {{ lireSupplement?: ((f: string) => Promise<string>) | null, jmv?: any }} [o]
+ * applique la surcouche de corrections autorisées (`appliquerCorrections`, comme `chargerCatalogueServi` côté navigateur), puis fabrique
+ * les fiches. Aucune donnée n'est lue autrement. La surcouche est obligatoire : sans elle, les fiches porteraient en silence le texte
+ * d'origine, non corrigé. `corrections: null` demande explicitement le texte d'origine (contrôles du corpus brut).
+ * @param {(nom: string) => Promise<string>} lire
+ * @param {{ lireSupplement?: ((f: string) => Promise<string>) | null, jmv?: any, corrections: { corrections: any[] } | null }} o
  */
-export async function chargerFiches(lire, { lireSupplement = null, jmv = null } = {}) {
-  return construireFiches(await chargerCatalogue(lire, { lireSupplement }), { jmv });
+export async function chargerFiches(lire, { lireSupplement = null, jmv = null, corrections } = {}) {
+  if (corrections === undefined) throw new Error('chargerFiches : surcouche de corrections requise (donnees/corrections/CORRECTIONS.json), ou null pour le texte d’origine');
+  const verifie = await chargerCatalogue(lire, { lireSupplement });
+  return construireFiches(corrections === null ? verifie : appliquerCorrections(verifie, corrections), { jmv });
 }
 
 /** Une fiche a-t-elle un contenu réel ? Recto et verso portent au moins une ligne non vide, et aucune ligne n'est vide. */

@@ -244,3 +244,8 @@
 .jx-souffle-texte { text-align: center; min-height: 5.5rem; }
 .jx-souffle-mot { font: var(--type-headline); }
 .jx-souffle-reste { font: var(--type-subtitle); color: var(--color-text-2); }
+
+/* Scène pixel art de l'izakaya (reprise de la V1) : canvas 384 × 216 agrandi sans lissage. */
+.sd-izakaya { margin: 0 0 var(--space-5); border-radius: var(--radius-r); overflow: hidden; border: var(--border-hair) solid var(--color-border); background: var(--color-surface); }
+.sd-pixel { display: block; width: 100%; height: auto; aspect-ratio: 384 / 216; image-rendering: pixelated; image-rendering: crisp-edges; }
+.sd-izakaya figcaption { margin: 0; padding: var(--space-3) var(--space-4); font: var(--type-meta); color: var(--color-text-2); }

@@ -1,7 +1,7 @@
 // KOTONOHA 2 · espace Fiches (#/fiches…), rubrique de l'onglet Pratiquer : la révision « au niveau d'Anki » de TOUTES les fiches,
 // celles de KOTONOHA (tirées du corpus des leçons) et les paquets Anki importés. Une seule entrée pour l'apprenant ; l'import Anki,
 // les imports et leur journal restent dans « Paquets Anki » (#/anki), accessible d'ici.
-// Adresses : #/fiches (tableau du jour) · /personnalisee · /parcourir · /statistiques · /options
+// Adresses : #/fiches (tableau du jour) · /personnalisee · /difficiles · /parcourir · /statistiques · /options
 // Tout l'état (file, échéances, statistiques) est DÉRIVÉ du journal par le domaine (core/fiches, core/planif) ; cette vue ne fait
 // qu'afficher et écrire des opérations (`answer`, `card.*`, `fiches.opt`).
 import { h, brut, NB, ajouter } from '../../dom.js';
@@ -18,6 +18,7 @@ import { charger, paquets, jourActuel, FACETTES, TYPES_NATIFS, DRAPEAUX } from '
 import { seance, heure, LIBELLES_NOTES } from './seance.js';
 import { faces, apercu, nature } from './rendu.js';
 import { barres, frise } from './graphiques.js';
+import { fichesDifficiles, REQUETE_DIFFICILES } from './difficiles.js';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n);
 const pl = (n, s, p = `${s}s`) => `${fmt(n)}${NB}${n > 1 ? p : s}`;
@@ -26,7 +27,7 @@ const dateCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeri
 const dateJour = (jour, D) => { const t = (jour * 86400 + D.generaux.jour.heureDebut * 3600 + 12 * 3600) * 1000; return new Date(t - fuseauLocal(t) * 60000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 const bouton = (texte, classe, run, extra = {}) => h('button', { type: 'button', class: `btn ${classe}`, on: { click: run }, ...extra }, texte);
 const sr = (t) => h('span', { class: 'fi-sr' }, t);
-const SOUS_VUES = [['', 'Aujourd’hui'], ['personnalisee', 'Séance personnalisée'], ['parcourir', 'Parcourir'], ['statistiques', 'Statistiques'], ['options', 'Options']];
+const SOUS_VUES = [['', 'Aujourd’hui'], ['personnalisee', 'Séance personnalisée'], ['difficiles', 'Fiches difficiles'], ['parcourir', 'Parcourir'], ['statistiques', 'Statistiques'], ['options', 'Options']];
 const ETAT_TYPE = { nouvelle: 'Nouvelle', apprentissage: 'En apprentissage', revision: 'En révision', reapprentissage: 'En réapprentissage' };
 const TYPE_REVLOG = { 0: 'Apprentissage', 1: 'Révision', 2: 'Réapprentissage', 3: 'Anticipée' };
 const PAGE = 50;
@@ -439,7 +440,31 @@ export function vue(ctx, r) {
     corps.replaceChildren(h('div', { class: 'fi-options-corps' }, ...blocs));
   }
 
-  const ouvrir = { '': tableau, personnalisee, parcourir, statistiques, options }[sousVue];
+  // ——— Fiches difficiles (V1 : cartes difficiles) : une recherche, puis la séance personnalisée existante ———
+  async function difficiles() {
+    attente();
+    const D = await charger(ctx); if (!vivant) return;
+    const l = fichesDifficiles(D.cartes, { maintenant: ctx.maintenant(), jour: D.generaux.jour });
+    const gardees = l.slice(0, PAGE);
+    const etat = h('p', { role: 'status', class: 'fi-statut', id: 'fi-dif-etat' });
+    const intro = h('p', {}, 'Les fiches que vous oubliez souvent : oubliées au moins quatre fois, ou de facilité très basse (150', NB, '% au plus), ou jugées très difficiles par FSRS après un oubli. Les fiches suspendues sont écartées. Une courte séance dédiée, sans changer leur planification : les réponses comptent comme d’habitude.');
+    const aide = h('p', { class: 'aide-courte' }, 'Recherche équivalente dans « Parcourir » : ', h('code', {}, REQUETE_DIFFICILES), '.');
+    if (!l.length) { corps.replaceChildren(h('section', { class: 'fi-bloc', 'aria-labelledby': 'fi-dif-titre' }, h('h2', { id: 'fi-dif-titre' }, 'Fiches difficiles'), intro, h('p', { id: 'fi-dif-vide' }, 'Aucune fiche difficile pour l’instant.'), aide)); return; }
+    const liste = h('ul', { class: 'fi-trouves fi-difficiles' }, ...gardees.map((c) => {
+      const texte = apercu(c), e = c.etat;
+      const detailEtat = [`oubliée ${pl(e.oublis, 'fois', 'fois')}`, e.facilite > 0 ? `facilité ${fmt(Math.round(e.facilite * 100))}${NB}%` : null, e.memoire ? `difficulté ${pct((e.memoire.difficulte - 1) / 9)}` : null].filter(Boolean).join(' · ');
+      return h('li', { class: 'fi-trouve', 'data-sujet': c.sujet }, h('p', { class: 'fi-trouve-texte', lang: /[぀-ヿ㐀-鿿]/u.test(texte) ? 'ja' : null }, brut(texte)), h('p', { class: 'fi-trouve-meta' }, brut(c.paquetNom), ` · ${nature(c)} · ${detailEtat}`));
+    }));
+    const go = bouton(`Réviser ${gardees.length > 1 ? `ces ${pl(gardees.length, 'fiche')}` : 'cette fiche'}`, 'btn-principal', () => {
+      if (!ctx.journal.canStartActivity()) { etat.textContent = 'Des actions précédentes ne sont pas encore enregistrées : exportez-les ou réessayez depuis le bandeau.'; return; }
+      lancer({ titre: `Fiches difficiles${NB}: ${pl(gardees.length, 'fiche')}`, perso: { sujets: gardees.map((c) => c.sujet) }, retour: () => difficiles() });
+    });
+    corps.replaceChildren(h('section', { class: 'fi-bloc', 'aria-labelledby': 'fi-dif-titre' }, h('h2', { id: 'fi-dif-titre' }, 'Fiches difficiles'), intro,
+      h('p', { id: 'fi-dif-total' }, `${pl(l.length, 'fiche difficile', 'fiches difficiles')}${l.length > PAGE ? `, les ${PAGE} premières ci-dessous` : ''}.`),
+      h('div', { class: 'barre-actions' }, go), etat, liste, aide));
+  }
+
+  const ouvrir = { '': tableau, personnalisee, difficiles, parcourir, statistiques, options }[sousVue];
   rafraichir = () => { if (!enSeance && sousVue === '') tableau(); };
   if (!ouvrir) corps.replaceChildren(h('p', {}, 'Cette page des fiches n’existe pas. ', h('a', { class: 'lnk', href: '#/fiches' }, 'Revenir au tableau du jour'), '.'));
   else ouvrir().catch((e) => { if (vivant) corps.replaceChildren(note({ type: 'erreur', texte: `Les fiches n’ont pas pu être préparées${NB}: ${e.message}.` })); });
