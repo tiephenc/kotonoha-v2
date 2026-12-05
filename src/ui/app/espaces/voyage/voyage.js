@@ -11,6 +11,7 @@ import { POINTS_INTERET } from './voyage-poi.js';
 import { SOUVENIRS } from './voyage-souvenirs.js';
 import { KAMON } from './kamon-donnees.js';
 import { equivalences, BAREME } from './voyage-progression.js';
+import { bandeauJeu } from '../../jeu.js';
 import { etatVoyage, iciDe, relireDocuments, poiArrete, sujetPoi, reglerPref, LIEU } from './voyage-journal.js';
 
 const nf = (n) => n.toLocaleString('fr-FR');
@@ -23,9 +24,13 @@ export function vue(ctx, r) {
   const arg = r && r.args && r.args[0] ? r.args[0] : null;
   const racine = h('div', { class: 'vue vue-voyage' });
   const scene = h('div', { class: 'vy-scene' });
+  // Bandeau de jeu : l'avancement de l'espace est le nombre d'étapes atteintes (dérivé du journal à chaque affichage).
+  let dernier = null;
+  const jeu = bandeauJeu(ctx, () => dernier && { titre: 'Étapes atteintes', valeur: `${dernier.atteintes.length} / ${dernier.et.length}`,
+    detail: `${nf(dernier.p.total)} points de voyage${dernier.suivante ? `, ${nf(dernier.suivante.reste)} avant ${dernier.suivante.lieu.name}` : ''}`, part: dernier.et.length ? dernier.atteintes.length / dernier.et.length : 0 });
   racine.append(h('h1', { tabindex: '-1' }, 'Voyage au Japon'),
     h('p', { class: 'chapeau vy-chapeau' }, 'Quatorze étapes de Tokyo à Sapporo, déroulées sur une carte peinte. Votre travail réel (réponses, leçons marquées, minutes d’étude, textes écrits, facettes consolidées) rapporte des points de voyage : chaque étape s’ouvre quand vous en avez assez. Ces points ne mesurent pas votre niveau de japonais, ne baissent jamais quand vous faites une pause, et aucune leçon n’en dépend.'),
-    scene);
+    jeu.element, scene);
 
   const selection = LIEU[arg] ? arg : null;
   let carte = null, vivant = true;
@@ -33,6 +38,7 @@ export function vue(ctx, r) {
 
   function rendre() {
     const etat = etatVoyage(ctx), ici = iciDe(ctx, etat.et);
+    dernier = etat; jeu.maj();
     carte = carteJapon({ etapes: etat.et, ici, selection, surChoix: aller });
     const panneauCarte = h('section', { class: 'vy-carte', 'aria-label': 'Carte du voyage' },
       h('div', { class: 'vy-toile' }, carte.element),
@@ -76,7 +82,7 @@ export function vue(ctx, r) {
           h('tbody', {}, p.parts.map((x) => h('tr', {}, h('th', { scope: 'row' }, `${x.libelle} (× ${BAREME[x.cle]})`), h('td', {}, nf(x.n)), h('td', {}, nf(x.pts)))),
             h('tr', { class: 'vy-total' }, h('th', { scope: 'row' }, 'Total'), h('td', {}), h('td', {}, nf(p.total))))),
         h('p', { class: 'vy-aide' }, 'La maîtrise (facettes consolidées) et les leçons terminées pèsent plus qu’une simple réponse. Les points sont recalculés à chaque visite à partir de votre journal : ils suivent donc la synchronisation et les sauvegardes. Les conversations de l’ancienne version n’existent plus et ne comptent pas.')),
-      h('h2', { class: 'vy-titre' }, 'Souvenirs du voyage'),
+      h('h2', { class: 'vy-titre' }, 'Souvenirs du voyage', h('span', { class: 'vy-titre-compte' }, ` · ${n} sur ${et.length}`)),
       h('ul', { class: 'vy-souvenirs' }, et.map((e) => h('li', { class: e.atteinte ? 'vy-souv' : 'vy-souv vy-souv-vide' },
         e.atteinte
           ? h('a', { href: hashPour('voyage', e.lieu.id) }, dessin(SOUVENIRS[e.lieu.souvenir[0]], { vb: '0 0 120 90', classe: 'vy-souv-art' }), h('span', { class: 'vy-souv-nom' }, e.lieu.name), h('span', { class: 'vy-souv-txt' }, e.lieu.souvenir[1]))

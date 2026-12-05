@@ -7,6 +7,8 @@ import { lirePref, reglerPref } from '../../../../app/etude.js';
 import { consolidate } from '../../../../core/consolidation.js';
 import { etatQuestion } from '../../../../core/suivi.js';
 import { jourLocal } from '../../../../core/revision.js';
+import { bandeauJeu, trophesObtenus } from '../../jeu.js';
+import { TROPHEES } from '../../../../core/jeu.js';
 import { entete, remplir, chargement, erreur, carteConflit, jourLong, duree, pluriel } from './commun.js';
 import { mesures, totaux, avancementMarques, NIVEAUX_VISES, niveauVise, numeroDe, normaliserObjectif, LIMITES_OBJECTIF, prochainesSessions } from './calculs.js';
 
@@ -27,7 +29,9 @@ export function vue(ctx) {
   const zoneObjectifs = h('section', { class: 'carte pf-objectifs', 'aria-labelledby': 'pf-objectifs' }, h('h2', { id: 'pf-objectifs' }, 'Mes objectifs'), chargement('Lecture de vos objectifs…'));
   const portes = h('section', { class: 'pf-portes', 'aria-labelledby': 'pf-portes' }, h('h2', { id: 'pf-portes' }, 'Les autres pièces'),
     h('ul', { class: 'pf-portes-liste' }, PORTES.map(([href, nom, texte]) => h('li', {}, lien(href, h('span', { class: 'porte-nom' }, nom), 'porte'), h('span', { class: 'porte-texte' }, texte)))));
-  racine.append(entete('profil', { titre: 'Profil', kanji: '玄関', chapeau: 'Le seuil : ce que vous visez, où vous en êtes, vos objectifs, et la porte vers les autres pièces.' }), zoneReperes, zoneResume, zoneObjectifs, portes);
+  // Bandeau de jeu : l'avancement du seuil est la vitrine des trophées (obtenus une fois, ils restent).
+  const jeu = bandeauJeu(ctx, () => { const n = trophesObtenus(ctx).size; return { titre: 'Trophées obtenus', valeur: `${n} / ${TROPHEES.length}`, detail: n ? 'Acquis pour de bon, même après une pause.' : 'Le premier vient vite : une leçon terminée suffit.', part: n / TROPHEES.length }; });
+  racine.append(entete('profil', { titre: 'Profil', kanji: '玄関', chapeau: 'Le seuil : ce que vous visez, où vous en êtes, vos objectifs, et la porte vers les autres pièces.' }), jeu.element, zoneReperes, zoneResume, zoneObjectifs, portes);
 
   let actif = true;
 
@@ -137,6 +141,6 @@ export function vue(ctx) {
   return {
     titre: 'Profil', element: racine,
     fin() { actif = false; },
-    maj() { if (!actif) return; dessinerResume(); chargerObjectifs(); },
+    maj() { if (!actif) return; jeu.maj(); dessinerResume(); chargerObjectifs(); },
   };
 }

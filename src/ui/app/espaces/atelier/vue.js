@@ -4,6 +4,7 @@
 import { h, brut, NB } from '../../dom.js';
 import { bouton, lien } from '../../composants-app.js';
 import { ecritoire } from './decor.js';
+import { bandeauJeu } from '../../jeu.js';
 import { ATELIER } from './donnees.js';
 import { NIVEAUX, SEGMENT } from './logique.js';
 import { vueEcriture, adresseProduction, listerProductions } from './ecriture.js';
@@ -19,9 +20,13 @@ function hub(ctx) {
   corbeille.append(listeCorbeille);
 
   const titreDe = (d) => d.data.titre || 'Texte libre';
+  // Bandeau de jeu : productions écrites (terminées et brouillons), relues après chaque chargement.
+  let nTextes = 0, nFinis = 0;
+  const jeu = bandeauJeu(ctx, () => ({ titre: 'Textes écrits', valeur: String(nTextes), detail: nTextes ? `${nFinis} terminé${nFinis > 1 ? 's' : ''} · ${nTextes - nFinis} brouillon${nTextes - nFinis > 1 ? 's' : ''}` : 'Votre premier texte vous attend.' }));
   const charger = async () => {
     const [vives, mortes] = await Promise.all([listerProductions(ctx), listerProductions(ctx, { corbeille: true })]);
     const textes = vives.filter((d) => d.data?.genre !== 'conversation');
+    nTextes = textes.length; nFinis = textes.filter((d) => d.data.etat === 'termine').length; jeu.maj();
     etat.classList.remove('chargement');
     etat.textContent = textes.length ? `${textes.length} production${textes.length > 1 ? 's' : ''}.` : 'Aucune production pour l’instant. Choisissez un sujet : votre texte est gardé au fil de l’écriture.';
     prods.replaceChildren(...textes.slice(0, 30).map((d) => h('li', { class: 'atelier-production' },
@@ -63,6 +68,7 @@ function hub(ctx) {
         h('p', { class: 'chapeau' }, 'Écrivez en japonais sur un sujet de votre niveau, comparez avec des exemples des leçons, puis jouez des situations de conversation. Vos textes sont gardés dans votre journal personnel.'),
         h('p', { class: 'aide-courte atelier-honnete' }, 'Aucune correction automatique : aucun service de correction n’est connecté et votre texte n’est envoyé nulle part. Les vérifications portent sur la forme (longueur, registre, ponctuation, points visés) ; la grille d’auto-évaluation est à cocher par vous.')),
       ecritoire()),
+    jeu.element,
     h('div', { class: 'atelier-grille' },
       h('section', { class: 'atelier-bloc atelier-ecrire', 'aria-labelledby': 'atelier-et' },
         h('h2', { id: 'atelier-et' }, 'Écrire'),

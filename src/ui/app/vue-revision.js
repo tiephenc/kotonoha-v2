@@ -15,6 +15,7 @@ import { budgetRevision, estRepos } from '../../core/seance.js';
 import { jourLocal } from '../../core/revision.js';
 import { ankiDe } from './anki-etat.js';
 import { enteteVue } from './art/ornements.js';
+import { bandeauJeu, bilanCourant } from './jeu.js';
 
 /** @param {number|null} p prochaine échéance @param {number} [demain] questions manquées aujourd'hui (reprises dès demain) @param {boolean} [perso] étude personnelle */
 const phraseEcheance = (p, demain = 0, perso = false) => [
@@ -29,7 +30,9 @@ export function vueRevision(ctx) {
   const zone = h('div', { class: 'revision', 'aria-live': 'polite' });
   // Fiches Anki importées : leur révision se fait dans l'espace Fiches (#/fiches) ; l'encart n'apparaît que si des fiches existent.
   const encartAnki = h('aside', { class: 'carte revision-anki', id: 'revision-anki', hidden: true, 'aria-label': 'Fiches Anki' });
-  racine.append(enteteVue('復', h('h1', { tabindex: '-1' }, 'Révisions'), h('p', { class: 'chapeau' }, 'Revoir au bon moment ce que vous avez déjà travaillé. Rien ne s’accumule contre vous.')), h('div', { class: 'revision-corps' }, zone, encartAnki));
+  // Bandeau de jeu : ce qui a été revu aujourd'hui, jamais l'arriéré (CU-14).
+  const jeu = bandeauJeu(ctx, () => { const n = bilanCourant(ctx).activite.revisions; return { titre: 'Revu aujourd’hui', valeur: String(n), detail: n ? `${n} révision${n > 1 ? 's' : ''} faite${n > 1 ? 's' : ''} aujourd’hui` : 'Chaque révision compte pour la journée.' }; });
+  racine.append(enteteVue('復', h('h1', { tabindex: '-1' }, 'Révisions'), h('p', { class: 'chapeau' }, 'Revoir au bon moment ce que vous avez déjà travaillé. Rien ne s’accumule contre vous.')), jeu.element, h('div', { class: 'revision-corps' }, zone, encartAnki));
   (async () => {
     try {
       const s = await ankiDe(ctx).compteursDuJour(); if (!s) return;
@@ -52,6 +55,7 @@ export function vueRevision(ctx) {
   }
   function rendre() {
     zone.removeAttribute('aria-busy');
+    jeu.maj();
     const r = calculer();
     if (r.etat === 'erreur') {
       afficher(note({ type: 'erreur', texte: 'Les révisions n’ont pas pu être calculées. Vos réponses sont intactes : réessayez.' }),

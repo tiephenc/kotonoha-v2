@@ -247,3 +247,6 @@
   .esp-perso *, .esp-perso *::before, .esp-perso *::after { animation: none !important; transition: none !important; }
 }
 html[data-mouvement="reduit"] .esp-perso *, html[data-mouvement="reduit"] .esp-perso *::before, html[data-mouvement="reduit"] .esp-perso *::after { animation: none !important; transition: none !important; }
+
+/* Bandeau de jeu du Profil : pleine largeur, l'espacement vient de la grille */
+.esp-perso > .jeu-bandeau { grid-column: 1 / -1; margin: 0; }

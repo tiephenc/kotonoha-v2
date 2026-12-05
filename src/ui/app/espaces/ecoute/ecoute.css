@@ -125,3 +125,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .vue-ecoute * { transition: none !important; animation: none !important; } }
 :root[data-mouvement="reduit"] .vue-ecoute * { transition: none !important; animation: none !important; }
+/* Prochaine étape (V1) : le bouton garde son style, seul le lien du titre prend la police de titre. */
+.vue-ecoute .ec-suite a.btn { font-family: var(--font-body); color: var(--color-on-action); }
+.vue-ecoute .ec-plaque-niv .module-jauge { width: 100%; margin-top: 6px; }

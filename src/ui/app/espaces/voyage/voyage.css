@@ -267,3 +267,7 @@ html[data-mouvement="reduit"] .cj-lanterne-anime { transition: none; }
   html:not([data-mouvement="reduit"]) .cu-arrachee { animation: cu-arracher .5s var(--ease, ease-in) forwards; }
   @keyframes cu-arracher { to { transform: translateY(-14px) rotate(-5deg) translateX(-30px); opacity: 0; } }
 }
+
+/* Bandeau de jeu et compte des souvenirs */
+.vue-voyage .jeu-bandeau { margin: var(--space-4) 0; }
+.vy-titre-compte { font: 400 .75em / 1 var(--font-body); color: var(--color-text-2); }

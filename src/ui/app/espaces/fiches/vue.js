@@ -8,6 +8,8 @@ import { h, brut, NB, ajouter } from '../../dom.js';
 const remplacer = (el, ...enfants) => { el.replaceChildren(); ajouter(el, enfants); };
 import { note } from '../../composants-app.js';
 import { enteteVue } from '../../art/ornements.js';
+import { bandeauJeu } from '../../jeu.js';
+import { MURE_JOURS } from '../../../../core/fiches/index.js';
 import { hashPour, etiquetteLecon } from '../../routeur.js';
 import {
   fileDuJour, seancePersonnalisee, chercher, statistiquesFiches, reglagesEffectifs, REGLAGES_DEFAUT, FAMILLES, fuseauLocal, cartesAnki,
@@ -126,7 +128,11 @@ export function vue(ctx, r) {
     const statut = h('p', { role: 'status', class: 'fi-statut', id: 'fi-statut' });
     const revs = F.file.filter((e) => e.genre !== 'nouvelle').map((e) => e.sujet), neuves = F.file.filter((e) => e.genre === 'nouvelle').map((e) => e.sujet);
     const ankiPresent = A.racines.some((x) => x.source === 'anki');
+    // Bandeau de jeu : fiches mûres (intervalle de 21 jours ou plus), comme le trophée des fiches.
+    const actives = D.cartes.filter((c) => !c.suspendue), mures = actives.filter((c) => c.etat?.type === 'revision' && (c.etat.intervalle ?? 0) >= MURE_JOURS).length;
+    const jeu = bandeauJeu(ctx, () => ({ titre: 'Fiches mûres', valeur: `${mures.toLocaleString('fr-FR')} / ${actives.length.toLocaleString('fr-FR')}`, detail: `intervalle de ${MURE_JOURS}${NB}jours ou plus`, part: actives.length ? mures / actives.length : 0 }));
     corps.replaceChildren(...[
+      jeu.element,
       ...notesEtat(D),
       h('div', { class: 'pq-actions-tete' },
         boutonListe(`Réviser ${pl(revs.length, 'carte')}`, 'Aucune carte à réviser', 'btn-principal', 'Révision', revs, () => tableau(), statut),

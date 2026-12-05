@@ -19,6 +19,7 @@ import { focusAffiche, poseFocus } from './cadre-logique.js';
 import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
 import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
 import { carteQuetes, bandeauJeu } from './jeu.js';
+import { carteCadrage } from './cadrage-jlpt.js';
 
 const NB = ' ';
 
@@ -89,6 +90,7 @@ export function vueAccueil(ctx) {
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   // Cadre repris de la V1 : bandeau de chiffres de l'affiche, journal de la semaine, bienvenue au premier lancement, renard selon le moment.
   const faits = bandeau(ctx), journalSem = journalSemaine(ctx), quetes = carteQuetes(ctx);
+  const cadrage = carteCadrage(ctx, () => { if (actif) rendre(); });
   const zoneBienvenue = h('div', { id: 'acc-bienvenue' });
   const renardSeance = h('span', { class: 'seance-renard' });
   let poseSeance = '';
@@ -124,7 +126,20 @@ export function vueAccueil(ctx) {
       lien(hashPour('lecon', suite.numero), commence ? `Reprendre la leçon ${etiquetteLecon(suite.numero)}` : `Commencer la leçon ${etiquetteLecon(suite.numero)}`, 'btn btn-principal'));
     // ——— Séance quotidienne : durée visée, charge, jours de repos (Réglages) ———
     const reg = reglagesDe(ctx), jour = jourLocal(ctx.maintenant());
+    try { cadrage.maj({ prefs, reg, jour, sv }); } catch { cadrage.element.hidden = true; }
     const duree = h('p', { id: 'acc-jour-duree', class: 'aide-courte' }, `Séance visée${NB}: ${reg.duree} min. `, lien('#/reglages', 'Régler la séance'));
+    // Jauge de la séance : temps d'étude actif du jour face à la durée visée (jamais de retard, seulement ce qui est fait).
+    const faitesMin = (() => { try { return activiteDuJour(mesures(ctx.journal.ops), jour).minutes; } catch { return 0; } })();
+    const accomplie = faitesMin >= reg.duree;
+    const jaugeSeance = h('div', { id: 'acc-seance-jauge', class: `seance-jauge${accomplie ? ' accomplie' : ''}` },
+      h('p', { class: 'seance-jauge-t' }, h('span', {}, 'Temps d’étude aujourd’hui'), h('b', {}, `${faitesMin}${NB}/${NB}${reg.duree}${NB}min`)),
+      h('div', { class: 'jeu-jauge', role: 'img', 'aria-label': `${faitesMin} minutes d’étude sur les ${reg.duree} visées` },
+        (() => { const i = h('i', {}); i.style.setProperty('--l', `${reg.duree ? Math.min(100, Math.round((faitesMin / reg.duree) * 100)) : 0}%`); return i; })()),
+      accomplie ? h('p', { class: 'seance-accomplie' }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, '済'), ' Séance accomplie. Ce qui suit est du bonus.')
+        : h('p', { class: 'aide-courte' }, faitesMin ? `Encore ${reg.duree - faitesMin}${NB}min pour la séance visée.` : 'Le temps se compte pendant les exercices, les lectures et les révisions.'));
+    // État de chaque étape : celle qui porte le bouton principal est « à faire maintenant » ; une étape sans rien à faire est « à jour ».
+    const etiqueter = (li, texte, classe) => { li.querySelector(':scope > .jour-etape-etat')?.remove(); if (texte) li.prepend(h('span', { class: `jour-etape-etat ${classe}` }, texte)); };
+    const marquer = () => { for (const li of [ligneRevision, ligneAnki, ligneLecon]) if (li.querySelector('.btn-principal')) etiqueter(li, 'À faire maintenant', 'maintenant'); else if (li.dataset.etat === 'a-jour') etiqueter(li, 'À jour', 'a-jour'); else etiqueter(li, ''); };
     if (estRepos(jour, reg.repos)) {
       let suivant = jour + 1; while (estRepos(suivant, reg.repos) && suivant < jour + 7) suivant++;
       zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'),
@@ -134,7 +149,8 @@ export function vueAccueil(ctx) {
         duree);
       return;
     }
-    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), duree, h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
+    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), jaugeSeance, duree, h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
+    marquer();
     etatRevision(ctx).then((r) => {
       if (!actif || num !== tour) return;
       const s = seanceDuJour({ reglages: reg, jour, revision: r, lecon: suite });
@@ -153,7 +169,9 @@ export function vueAccueil(ctx) {
           : r.demain ? `Rien à revoir aujourd’hui ; ${pluriel(r.demain, 'question')} manquée${r.demain > 1 ? 's' : ''} ${r.demain > 1 ? 'reviendront' : 'reviendra'} demain.`
             : 'Rien à revoir pour l’instant : les révisions apparaissent quand vous avez fait des exercices.';
         ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, texte));
+        if (r.prochaine != null || r.demain) ligneRevision.dataset.etat = 'a-jour';
       }
+      marquer();
     }, () => { if (actif && num === tour) ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, 'Les révisions du jour n’ont pas pu être calculées : ouvrez l’écran Révisions.')); });
     (async () => {
       try {
@@ -163,7 +181,9 @@ export function vueAccueil(ctx) {
         ligneAnki.replaceChildren(h('h3', {}, 'Fiches Anki'),
           h('p', {}, aFaire ? `${s.dues} à revoir${s.nouvelles ? `, ${pluriel(s.nouvelles, 'nouvelle')}` : ''}.` : 'Rien à revoir aujourd’hui.'),
           aFaire ? lien(hashPour('fiches'), 'Revoir les fiches', 'btn btn-secondaire') : '');
+        if (!aFaire) ligneAnki.dataset.etat = 'a-jour';
         ligneAnki.hidden = false;
+        marquer();
       } catch { /* encart facultatif */ }
     })();
     // Reprise : la dernière activité reconnue du journal (jamais un compteur ni une série).
@@ -215,7 +235,7 @@ export function vueAccueil(ctx) {
             h('p', { class: 'seance-keiko', lang: 'ja', 'aria-hidden': 'true' }, '本日の稽古'),
             h('p', { class: 'seance-salut' }, h('span', { lang: 'ja' }, sc.salut.ja), h('span', { class: 'seance-salut-fr' }, `${sc.salut.fr}. Voici la séance du jour.`))),
           zoneJour),
-        zoneReprise, zoneRappel),
+        cadrage.element, zoneReprise, zoneRappel),
       h('div', { class: 'accueil-cote' }, quetes.element, zoneAcquis)),
     journalSem.element,
     h('section', { class: 'lieux', 'aria-labelledby': 'acc-lieux' },

@@ -11,6 +11,8 @@ import { questionsDuParcours } from '../../revision-banque.js';
 import { NIVEAUX_OUVERTS, hashPour } from '../../routeur.js';
 import { seriesExamens, seriesPositionnement, evolution, MIN_SERIE_EXAMEN } from './historique.js';
 import { sectionEntrainement } from './entrainer.js';
+import { bandeauJeu } from '../../jeu.js';
+import { niveauCourant } from '../../vue-parcours.js';
 
 const NB = ' ';
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -47,7 +49,10 @@ export function vue(ctx) {
   const racine = h('div', { class: 'vue vue-examens' });
   const zone = h('div', { class: 'ex-salle' });
   const zoneEntr = h('div', { class: 'ex-entrainement' });
-  racine.append(h('h1', { tabindex: '-1' }, 'Examens'), zone, zoneEntr);
+  // Bandeau de jeu : niveaux où un examen (ou une longue série) a été passé.
+  let passes = 0;
+  const jeu = bandeauJeu(ctx, () => ({ titre: 'Niveaux essayés', valeur: `${passes} / ${NIVEAUX_OUVERTS.length}`, detail: passes ? `Un examen passé sur ${passes} niveau${passes > 1 ? 'x' : ''}` : 'Aucun examen passé pour l’instant.', part: passes / NIVEAUX_OUVERTS.length }));
+  racine.append(h('h1', { tabindex: '-1' }, 'Examens'), jeu.element, zone, zoneEntr);
   let actif = true, entr = null;
 
   function rendre() {
@@ -55,6 +60,10 @@ export function vue(ctx) {
     const niveauParItem = new Map(questionsDuParcours(ctx).map((q) => [`kc:${q.id}`, q.niveau]));
     const series = seriesExamens(ctx.journal.ops, (ref) => niveauParItem.get(ref) ?? null);
     const pos = seriesPositionnement(ctx.journal.ops);
+    passes = NIVEAUX_OUVERTS.filter((n) => series[n]?.length).length;
+    jeu.maj();
+    // Un seul bouton principal (V1) : l'examen du niveau en cours ; les autres feuilles restent ouvertes, en bouton secondaire.
+    let nivCour = null; try { nivCour = niveauCourant(ctx, ctx.prefs()).n; } catch { /* catalogue partiel */ }
 
     const aucunVerifie = !ctx.cat.lecons().some((l) => l.statutNiveau === 'verifie');
     const feuilles = NIVEAUX_OUVERTS.map((niv) => {
@@ -77,7 +86,7 @@ export function vue(ctx) {
             res.length > 1 ? h('div', { class: 'ex-evo' }, courbe(res, `Résultats ${niv} dans le temps`), h('p', { class: 'aide-courte' }, `Sur ${res.length} séries : ${evo > 0 ? '+' : ''}${evo}${NB}points depuis la première.`)) : h('p', { class: 'aide-courte' }, 'Une seule série pour l’instant : la courbe apparaîtra à la suivante.'),
             tableau(res, `Dernières séries ${niv}`))
           : h('p', { class: 'aide-courte' }, 'Aucun résultat pour l’instant.'),
-        ex.total && perso ? lien(hashPour('examen', niv), `Passer l’examen d’entraînement ${niv}`, 'btn btn-principal') : h('p', { class: 'aide-courte' }, perso ? '' : 'Examen disponible avec l’étude personnelle (réglages).'));
+        ex.total && perso ? lien(hashPour('examen', niv), `Passer l’examen d’entraînement ${niv}`, `btn ${niv === nivCour ? 'btn-principal' : 'btn-secondaire'}`) : h('p', { class: 'aide-courte' }, perso ? '' : 'Examen disponible avec l’étude personnelle (réglages).'));
     });
 
     const positionnement = h('article', { class: 'ex-feuille ex-feuille-pos', 'aria-labelledby': 'ex-pos-t' },

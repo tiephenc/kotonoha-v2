@@ -108,7 +108,7 @@ export function bilanJeu(parJour, aujourdhui, repos) {
   const vide = { reponses: 0, justes: 0, revisions: 0, minutes: 0, sections: 0 };
   const auj = parJour.get(aujourdhui) ?? vide;
   const actifs = new Set([...parJour].filter(([, a]) => a.reponses > 0 || a.minutes > 0 || a.sections > 0).map(([j]) => j));
-  return { niveau: niveauDe(xp), xpAujourdhui: xpDuJour(aujourdhui, auj), quetes: quetesDuJour(aujourdhui, auj), serie: serieDe(actifs, aujourdhui, repos) };
+  return { niveau: niveauDe(xp), xpAujourdhui: xpDuJour(aujourdhui, auj), activite: auj, quetes: quetesDuJour(aujourdhui, auj), serie: serieDe(actifs, aujourdhui, repos) };
 }
 
 // ——— Trophées de maîtrise ———
