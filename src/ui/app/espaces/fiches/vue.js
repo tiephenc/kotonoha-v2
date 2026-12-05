@@ -19,6 +19,8 @@ import { seance, heure, LIBELLES_NOTES } from './seance.js';
 import { faces, apercu, nature } from './rendu.js';
 import { barres, frise } from './graphiques.js';
 import { fichesDifficiles, REQUETE_DIFFICILES } from './difficiles.js';
+import { arbrePaquets, emblemeDe, etapeSuivante, ancetres } from './arbre.js';
+import { carteCorpus, carteEtape, entetePaquet, resumePaquet } from '../../paquets.js';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(n);
 const pl = (n, s, p = `${s}s`) => `${fmt(n)}${NB}${n > 1 ? p : s}`;
@@ -27,7 +29,7 @@ const dateCourte = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeri
 const dateJour = (jour, D) => { const t = (jour * 86400 + D.generaux.jour.heureDebut * 3600 + 12 * 3600) * 1000; return new Date(t - fuseauLocal(t) * 60000).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); };
 const bouton = (texte, classe, run, extra = {}) => h('button', { type: 'button', class: `btn ${classe}`, on: { click: run }, ...extra }, texte);
 const sr = (t) => h('span', { class: 'fi-sr' }, t);
-const SOUS_VUES = [['', 'Aujourd’hui'], ['personnalisee', 'Séance personnalisée'], ['difficiles', 'Fiches difficiles'], ['parcourir', 'Parcourir'], ['statistiques', 'Statistiques'], ['options', 'Options']];
+const SOUS_VUES = [['', 'Mes paquets'], ['jour', 'File du jour'], ['personnalisee', 'Séance personnalisée'], ['difficiles', 'Fiches difficiles'], ['parcourir', 'Parcourir'], ['statistiques', 'Statistiques'], ['options', 'Options']];
 const ETAT_TYPE = { nouvelle: 'Nouvelle', apprentissage: 'En apprentissage', revision: 'En révision', reapprentissage: 'En réapprentissage' };
 const TYPE_REVLOG = { 0: 'Apprentissage', 1: 'Révision', 2: 'Réapprentissage', 3: 'Anticipée' };
 const PAGE = 50;
@@ -48,7 +50,7 @@ export function vue(ctx, r) {
   const corps = h('div', { class: 'fi-corps' });
   let vivant = true, enSeance = null, rafraichir = null;
   const titre = h('h1', { tabindex: '-1' }, 'Fiches');
-  const nav = h('nav', { class: 'fi-nav', 'aria-label': 'Fiches' }, h('ul', {}, ...SOUS_VUES.map(([seg, t]) => h('li', {}, h('a', { href: seg ? `#/fiches/${seg}` : '#/fiches', ...(seg === sousVue ? { 'aria-current': 'page' } : {}) }, t)))));
+  const nav = h('nav', { class: 'fi-nav', 'aria-label': 'Fiches' }, h('ul', {}, ...SOUS_VUES.map(([seg, t]) => h('li', {}, h('a', { href: seg ? `#/fiches/${seg}` : '#/fiches', ...(seg === (sousVue === 'paquet' ? '' : sousVue) ? { 'aria-current': 'page' } : {}) }, t)))));
   racine.append(enteteVue('札', titre, h('p', { class: 'chapeau' }, 'Révisez comme dans Anki : vos fiches KOTONOHA, tirées du corpus des leçons, et vos paquets Anki importés, avec leurs échéances.')), nav, corps);
   const attente = (texte = 'Préparation des fiches…') => corps.replaceChildren(h('p', { role: 'status', class: 'chargement' }, h('span', { class: 'chargement-trait', 'aria-hidden': 'true' }), texte));
 
@@ -63,15 +65,15 @@ export function vue(ctx, r) {
     enSeance.focus();
   }
 
-  // ——— 1. Tableau du jour ———
-  async function tableau(focusSur = null) {
+  // ——— 1. File du jour (présentation d'Anki : nouvelles, apprentissage, à revoir par paquet) ———
+  async function fileJour(focusSur = null) {
     attente();
     const D = await charger(ctx); if (!vivant) return;
     const maintenant = ctx.maintenant(), liste = paquets(D);
     const ligne = (p, nom, classe = '') => {
       const f = fileDuJour(D.cartes, { maintenant, ...D.generaux, paquet: p });
       const c = f.compteurs, vide = !c.nouvelles && !c.apprentissage && !c.aRevoir;
-      const btn = bouton(['Étudier', sr(` : ${nom}`)], vide ? 'btn-secondaire' : 'btn-principal', () => lancer({ titre: `Étude${NB}: ${nom}`, paquet: p, retour: () => tableau(p ?? '*') }), { 'data-paquet': p ?? '*' });
+      const btn = bouton(['Étudier', sr(` : ${nom}`)], vide ? 'btn-secondaire' : 'btn-principal', () => lancer({ titre: `Étude${NB}: ${nom}`, paquet: p, retour: () => fileJour(p ?? '*') }), { 'data-paquet': p ?? '*' });
       return h('li', { class: `fi-paquet ${classe}`, 'data-paquet': p ?? '*' },
         h('span', { class: 'fi-paquet-nom' }, brut(nom)),
         h('span', { class: 'fi-paquet-compteurs' },
@@ -97,6 +99,79 @@ export function vue(ctx, r) {
     corps.replaceChildren(...blocs);
     if (focusSur) corps.querySelector(`button[data-paquet="${CSS.escape(focusSur)}"]`)?.focus();
   }
+
+  // ——— 0. Mes paquets (présentation de la V1) : corpus en grandes cartes, puis la page d'un paquet et ses étapes ———
+  const preparer = async () => {
+    const D = await charger(ctx), F = fileDuJour(D.cartes, { maintenant: ctx.maintenant(), ...D.generaux });
+    return { D, F, A: arbrePaquets(D, F, FAMILLES) };
+  };
+  const notesEtat = (D) => [
+    D.erreurAnki ? note({ type: 'erreur', texte: `Vos paquets Anki n’ont pas pu être lus sur cet appareil${NB}: ${D.erreurAnki.message}.` }) : null,
+    ctx.journal.canStartActivity() ? null : note({ type: 'avertissement', texte: 'Des actions précédentes ne sont pas encore enregistrées. Exportez-les ou réessayez depuis le bandeau avant d’étudier.' }),
+  ];
+  /** Bouton qui lance une séance sur une liste fixe de fiches (dans l'ordre de la file du jour). */
+  const boutonListe = (texte, vide, classe, titreSeance, sujets, retour, statut) => bouton(sujets.length ? texte : vide, classe, () => {
+    if (!ctx.journal.canStartActivity()) { statut.textContent = 'Des actions précédentes ne sont pas encore enregistrées : exportez-les ou réessayez depuis le bandeau.'; return; }
+    lancer({ titre: `${titreSeance}${NB}: ${pl(sujets.length, 'fiche')}`, perso: { sujets }, retour });
+  }, sujets.length ? {} : { disabled: true });
+  const lienBtn = (href, texte, classe = 'btn-secondaire') => h('a', { class: `btn ${classe}`, href }, texte);
+  const adressePaquet = (x) => `#/fiches/paquet/${x.cle}`;
+  const descDe = (x) => (x.source === 'natif' ? 'Tirées des leçons : vocabulaire, kanji et grammaire, avec leurs échéances.'
+    : x.enfants.length ? `Paquet Anki importé, en ${pl(x.enfants.length, 'sous-paquet')}.` : 'Paquet Anki importé.');
+  const embl = (x) => (x.source === 'natif' ? '言葉' : emblemeDe(x.nom));
+
+  async function tableau() {
+    attente();
+    const { D, F, A } = await preparer(); if (!vivant) return;
+    const statut = h('p', { role: 'status', class: 'fi-statut', id: 'fi-statut' });
+    const revs = F.file.filter((e) => e.genre !== 'nouvelle').map((e) => e.sujet), neuves = F.file.filter((e) => e.genre === 'nouvelle').map((e) => e.sujet);
+    const ankiPresent = A.racines.some((x) => x.source === 'anki');
+    corps.replaceChildren(...[
+      ...notesEtat(D),
+      h('div', { class: 'pq-actions-tete' },
+        boutonListe(`Réviser ${pl(revs.length, 'carte')}`, 'Aucune carte à réviser', 'btn-principal', 'Révision', revs, () => tableau(), statut),
+        boutonListe(`Apprendre ${pl(neuves.length, 'nouvelle carte', 'nouvelles cartes')}`, 'Nouvelles cartes du jour : fait', 'btn-secondaire', 'Nouvelles cartes', neuves, () => tableau(), statut),
+        lienBtn('#/fiches/statistiques', 'Tableau de bord'), lienBtn('#/fiches/parcourir', 'Toutes les cartes')),
+      statut,
+      A.racines.length ? h('div', { class: 'pq-corpus-grille' }, ...A.racines.map((x) => carteCorpus({ k: embl(x), titre: x.nom, desc: descDe(x), href: adressePaquet(x), bilan: x.bilan, unite: 'carte' })))
+        : h('p', {}, 'Aucune fiche à présenter pour l’instant.'),
+      h('p', {}, h('a', { class: 'lnk', href: hashPour('anki') }, ankiPresent ? 'Importer ou gérer vos paquets Anki' : 'Importer vos paquets Anki')),
+      h('p', { class: 'aide-courte' }, 'Une carte est « maîtrisée » quand son intervalle atteint 21 jours, « en cours » avant. « À réviser » suit la file du jour et ses limites (Options). Détail par paquet, comme dans Anki : ', h('a', { class: 'lnk', href: '#/fiches/jour' }, 'la file du jour'), '.'),
+    ].filter(Boolean));
+  }
+
+  async function pagePaquet() {
+    attente();
+    const { D, F, A } = await preparer(); if (!vivant) return;
+    const x = A.parCle.get(r?.args?.[1] ?? '');
+    if (!x) { corps.replaceChildren(note({ type: 'avertissement', texte: 'Ce paquet n’existe pas, ou plus, sur cet appareil.' }), h('p', {}, h('a', { class: 'lnk', href: '#/fiches' }, 'Revenir à mes paquets'))); return; }
+    const maintenant = ctx.maintenant(), o = { maintenant, jour: D.generaux.jour };
+    const cartes = chercher(D.cartes, x.requete, o);
+    const st = statistiquesFiches(cartes, { ...o, periode: 365, prevision: 1 });
+    const bilan = { ...x.bilan, reussite: st.vraieRetention.total.taux };
+    const dif = fichesDifficiles(cartes, o).slice(0, PAGE).map((c) => c.sujet);
+    const suite = etapeSuivante(x), statut = h('p', { role: 'status', class: 'fi-statut', id: 'fi-statut' });
+    const retour = () => pagePaquet();
+    const fil = [['Mes paquets', '#/fiches'], ...ancetres(x, A.parCle).map((y) => [y.nom, y === x ? null : adressePaquet(y)])];
+    const actions = [
+      boutonListe(`Réviser ${fmt(x.bilan.revisionsJour.length)}`, 'Rien à réviser', 'btn-principal', `Révision · ${x.nom}`, x.bilan.revisionsJour, retour, statut),
+      suite ? boutonListe(suite === x ? `Apprendre ${pl(suite.bilan.nouvellesJour.length, 'nouvelle carte', 'nouvelles cartes')}` : `Apprendre la suite · ${suite.nom}`, '', 'btn-secondaire', `Nouvelles cartes · ${suite.nom}`, suite.bilan.nouvellesJour, retour, statut)
+        : x.bilan.nouveaux ? bouton('Nouvelles cartes du jour : fait', 'btn-secondaire', () => {}, { disabled: true }) : null,
+      dif.length ? boutonListe(`Cartes difficiles (${fmt(dif.length)})`, '', 'btn-secondaire', `Cartes difficiles · ${x.nom}`, dif, retour, statut) : null,
+      bouton('Parcourir les cartes', 'btn-secondaire', () => { ctx._fichesRecherche = x.requete; location.hash = '#/fiches/parcourir'; }),
+    ].filter(Boolean);
+    const etapes = x.enfants.length && x.enfants.every((e) => /\d/.test(e.nom)) ? 'Étapes' : x.source === 'natif' ? 'Familles' : 'Paquets';
+    corps.replaceChildren(...[
+      ...notesEtat(D),
+      entetePaquet({ fil, k: embl(ancetres(x, A.parCle)[0]), titre: x.nom, desc: x.parent ? null : descDe(x) }),
+      resumePaquet(bilan, actions, { unite: 'carte' }), statut,
+      x.enfants.length ? h('section', { 'aria-labelledby': 'pq-etapes-t' }, h('h2', { class: 'pq-h2', id: 'pq-etapes-t' }, etapes),
+        h('ul', { class: 'pq-etapes' }, ...x.enfants.map((e) => h('li', {}, carteEtape({ titre: e.nom, href: adressePaquet(e), bilan: e.bilan, unite: 'carte' }))))) : null,
+      h('a', { class: 'carte pq-perso', href: '#/fiches/personnalisee' }, h('span', {}, h('b', {}, 'Séance personnalisée'), ' mode, cartes, nombre, filtres, recherche')),
+    ].filter(Boolean));
+    poser(x.nom);
+  }
+  const poser = (nom) => { if (vivant) document.title = `${nom} · Fiches · KOTONOHA`; };
 
   // ——— 2. Séance personnalisée ———
   async function personnalisee() {
@@ -464,9 +539,9 @@ export function vue(ctx, r) {
       h('div', { class: 'barre-actions' }, go), etat, liste, aide));
   }
 
-  const ouvrir = { '': tableau, personnalisee, difficiles, parcourir, statistiques, options }[sousVue];
-  rafraichir = () => { if (!enSeance && sousVue === '') tableau(); };
-  if (!ouvrir) corps.replaceChildren(h('p', {}, 'Cette page des fiches n’existe pas. ', h('a', { class: 'lnk', href: '#/fiches' }, 'Revenir au tableau du jour'), '.'));
+  const ouvrir = { '': tableau, jour: fileJour, paquet: pagePaquet, personnalisee, difficiles, parcourir, statistiques, options }[sousVue];
+  rafraichir = () => { if (enSeance) return; if (sousVue === '') tableau(); else if (sousVue === 'jour') fileJour(); else if (sousVue === 'paquet') pagePaquet(); };
+  if (!ouvrir) corps.replaceChildren(h('p', {}, 'Cette page des fiches n’existe pas. ', h('a', { class: 'lnk', href: '#/fiches' }, 'Revenir à mes paquets'), '.'));
   else ouvrir().catch((e) => { if (vivant) corps.replaceChildren(note({ type: 'erreur', texte: `Les fiches n’ont pas pu être préparées${NB}: ${e.message}.` })); });
   return { titre: 'Fiches', element: racine, fin: () => { vivant = false; enSeance?.fin(); }, maj: () => { if (vivant) rafraichir?.(); } };
 }

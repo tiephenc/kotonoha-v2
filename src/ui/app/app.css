@@ -279,8 +279,6 @@ ul.barre-actions { list-style: none; padding-left: 0; }
 .liste-competences li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-top: var(--border-hair) solid var(--color-border); }
 .liste-erreurs > li { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--border-hair) solid var(--color-border); }
 .liste-erreurs > li > p { margin: 0; }
-.limites > summary { cursor: pointer; font-weight: 600; }
-.limites[open] > summary { margin-bottom: var(--space-2); }
 
 /* En-tête mobile : marque et état de l'appareil sur une ligne, navigation sur une seule ligne défilante en dessous. */
 @media (max-width: 720px) {

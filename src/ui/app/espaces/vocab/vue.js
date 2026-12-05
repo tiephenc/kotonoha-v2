@@ -15,6 +15,7 @@ import { nouvelleGraine } from '../../../../core/melange.js';
 import { sansFurigana } from '../../../../core/catalogue.js';
 import { ankiDe } from '../../anki-etat.js';
 import { chargerMots, MENTION_JMDICT } from './donnees.js';
+import { carteCorpus, carteEtape, resumePaquet } from '../../paquets.js';
 import {
   ETATS, LIBELLE_ETAT, EXPLICATION_ETAT, MODES, JETONS_MODES, SENS, TAILLES_SERIE, NOUVEAUX_PAR_JOUR, REGLAGES_DEFAUT, SOURCE_VALIDE, SOURCES_GENERALES, TITRE_SOURCE,
   idJournal, indexerFacettes, etatMot, bilanEtats, rechercher, plageDeListe, resoudreSource, choisirMotsSeance, creerQuestion, evaluerSaisie, nouveauxDuJour,
@@ -38,13 +39,8 @@ function motJa(m, { lecture = true } = {}) {
 const etiquetteEtat = (e) => h('span', { class: 'vo-etat', 'data-etat': e }, h('span', { class: 'vo-glyphe', 'aria-hidden': 'true' }, GLYPHE[e]), LIBELLE_ETAT[e]);
 
 /** Frise des états d'un lot de mots : quatre segments proportionnels, décrits en toutes lettres. */
-function frise(b) {
-  const texte = `${pluriel(b.nouveau, 'nouveau', 'nouveaux')}, ${b['en-cours']} en cours, ${pluriel(b.maitrise, 'maîtrisé', 'maîtrisés')}, ${b['a-revoir']} à revoir`;
-  const el = h('span', { class: 'vo-frise', role: 'img', 'aria-label': texte });
-  for (const e of ETATS) el.append(fixer(h('span', { class: 'vo-seg', 'data-etat': e }), '--n', b[e]));
-  return el;
-}
-const resumeBilan = (b) => `${pluriel(b.total, 'mot', 'mots')} : ${b['a-revoir']} à revoir, ${b['en-cours']} en cours, ${pluriel(b.maitrise, 'maîtrisé', 'maîtrisés')}, ${pluriel(b.nouveau, 'nouveau', 'nouveaux')}`;
+/** Bilan au format des paquets (paquets.js) : « en cours » compte aussi les mots à revoir (déjà travaillés, pas encore retenus). */
+const versPaquet = (b) => ({ n: b.total, nouveaux: b.nouveau, enCours: b['en-cours'] + b['a-revoir'], maitrises: b.maitrise, aReviser: b['a-revoir'] });
 
 export function vue(ctx, r) {
   const racine = h('div', { class: 'vue vue-vocab' });
@@ -114,10 +110,6 @@ export function vue(ctx, r) {
     return h('div', { class: 'vo-registre-bloc' }, puces, compte, liste, suite);
   }
 
-  const tiroir = (glyphe, nom, detail, href, pied_) => h('a', { class: 'vo-tiroir', href },
-    h('span', { class: 'vo-plaque' }, h('span', { class: 'vo-plaque-glyphe', lang: 'ja', 'aria-hidden': 'true' }, glyphe), h('span', { class: 'vo-plaque-nom' }, nom)),
-    h('span', { class: 'vo-tiroir-detail' }, detail), h('span', { class: 'vo-tiroir-pied' }, pied_), h('span', { class: 'vo-poignee', 'aria-hidden': 'true' }));
-
   // ——— Recherche ———
   function formulaireRecherche() {
     const champ = h('input', { type: 'search', id: 'vo-q', class: 'fld-input', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'vo-q-aide' });
@@ -148,7 +140,6 @@ export function vue(ctx, r) {
     const idx = index(), j = jour();
     const fr_ = D.mots.filter((m) => m.lecons.length), jm = D.mots.filter((m) => m.listes.length);
     const bLec = bilanEtats(fr_, idx, j), bJm = bilanEtats(jm, idx, j), nRevoir = D.mots.filter((m) => etatMot(idx, m.id, j) === 'a-revoir').length;
-    const ligneBilan = (nom, b) => h('tr', {}, h('th', { scope: 'row' }, nom), h('td', {}, String(b.total)), ...ETATS.map((e) => h('td', { 'data-etat': e }, String(b[e]))), h('td', { class: 'vo-td-frise' }, frise(b)));
     const reprise = lireJetonReprise(lirePref(ctx.journal, 'vocab.reprise', 'aucune'));
     const sRep = reprise ? resoudreSource(D, reprise.source, idx, j) : null;
     const barreReprise = reprise && sRep ? h('section', { class: 'vo-reprise', 'aria-labelledby': 'vo-reprise-t' },
@@ -156,21 +147,20 @@ export function vue(ctx, r) {
       h('p', {}, `${MODES[reprise.mode].titre}, ${sRep.titre} : étape ${reprise.pos + 1}.`),
       h('p', { class: 'barre-actions' }, lien(hashPour('vocab', 'reprise'), 'Reprendre', 'btn btn-principal'), bouton('Clore cette séance', 'btn-secondaire', async () => { await ecrirePref('vocab.reprise', 'aucune'); hub(); }))) : null;
     const ankiNb = h('span', { class: 'vo-tiroir-nb' }, 'Paquets importés sur cet appareil');
+    const nNouveaux = Math.min(reglages().nouveaux, bLec.nouveau + bJm.nouveau);
     corps.replaceChildren(...[
-      h('p', { class: 'chapeau' }, 'Un casier de fiches : choisissez un tiroir, ouvrez le registre, puis entraînez-vous. Les mots viennent des leçons (sens en français) et des listes de fréquence JMdict (sens en anglais).'),
+      h('div', { class: 'pq-actions-tete' },
+        nRevoir ? lien(`${hashPour('vocab', 'seance')}/reviser/revoir`, `Réviser ${pluriel(nRevoir, 'mot', 'mots')}`, 'btn btn-principal') : h('button', { type: 'button', class: 'btn btn-principal', disabled: true }, 'Aucun mot à réviser'),
+        nNouveaux ? lien(`${hashPour('vocab', 'seance')}/apprendre/nv`, `Apprendre ${nNouveaux} nouveaux mots`, 'btn btn-secondaire') : null,
+        lien(hashPour('vocab', 'chercher'), 'Tous les mots', 'btn btn-secondaire')),
       barreReprise,
-      formulaireRecherche(),
-      h('section', { class: 'vo-casier', 'aria-label': 'Les tiroirs' },
-        tiroir('頻', 'Par fréquence', `${D.listes.length || 24} listes, des plus courantes aux moins courantes`, hashPour('vocab', 'freq'), D.erreurJmv ? 'Listes indisponibles' : pluriel(jm.length, 'mot', 'mots')),
-        tiroir('課', 'Par leçon', `${D.parLecon.length} leçons du parcours`, hashPour('vocab', 'lecons'), pluriel(fr_.length, 'mot', 'mots')),
-        tiroir('札', 'À revoir', 'Les mots qui demandent un rappel', nRevoir ? `${hashPour('vocab', 'seance')}/reviser/revoir` : hashPour('vocab', 'seance'), pluriel(nRevoir, 'mot', 'mots')),
-        tiroir('Ａ', 'Fiches Anki', 'Vos paquets importés : gestion et étude dans leur espace', hashPour('anki'), ankiNb)),
+      h('section', { class: 'pq-corpus-grille', 'aria-label': 'Corpus' },
+        carteCorpus({ k: '課文', titre: 'Leçons', desc: `Le vocabulaire des ${D.parLecon.length} leçons du parcours, avec ses sens en français.`, href: hashPour('vocab', 'lecons'), bilan: versPaquet(bLec) }),
+        jm.length ? carteCorpus({ k: '頻度', titre: 'Fréquence', desc: `Mots courants classés par tranches de fréquence de 500 (JMdict, nf01 à nf${String(D.listes.length || 24).padStart(2, '0')}), sens en anglais.`, href: hashPour('vocab', 'freq'), bilan: versPaquet(bJm) }) : null,
+        carteCorpus({ k: '札', titre: 'Fiches Anki', desc: 'Vos paquets importés, en étapes, avec leurs échéances : étudiez-les dans « Fiches ».', href: hashPour('fiches'), pied: ankiNb })),
       D.erreurJmv ? note({ type: 'avertissement', texte: `Les listes de fréquence n’ont pas pu être lues : ${D.erreurJmv}. Les mots des leçons restent disponibles.` }) : null,
-      h('section', { class: 'vo-livre', 'aria-labelledby': 'vo-livre-t' }, h('h2', { id: 'vo-livre-t' }, 'Votre registre'),
-        h('table', { class: 'vo-table' }, h('caption', {}, 'Mots par état, selon vos réponses enregistrées'),
-          h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Corpus'), h('th', { scope: 'col' }, 'Mots'), ...ETATS.map((e) => h('th', { scope: 'col' }, LIBELLE_ETAT[e])), h('th', { scope: 'col' }, 'Répartition'))),
-          h('tbody', {}, ligneBilan('Leçons', bLec), ...(jm.length ? [ligneBilan('Fréquence', bJm)] : []))),
-        h('dl', { class: 'vo-legende' }, ...ETATS.flatMap((e) => [h('dt', {}, etiquetteEtat(e)), h('dd', {}, EXPLICATION_ETAT[e])]))),
+      formulaireRecherche(),
+      h('dl', { class: 'vo-legende' }, ...ETATS.flatMap((e) => [h('dt', {}, etiquetteEtat(e)), h('dd', {}, EXPLICATION_ETAT[e])])),
     ].filter(Boolean));
     ankiDe(ctx).brut().then((b) => { const n = b.notes.filter((x) => !b.masques.has(x.version)).length; if (vivant) ankiNb.textContent = n ? `${pluriel(n, 'fiche importée', 'fiches importées')}` : 'Aucune fiche importée pour l’instant'; })
       .catch(() => { if (vivant) ankiNb.textContent = 'Fiches non lisibles pour l’instant'; });
@@ -184,11 +174,9 @@ export function vue(ctx, r) {
     if (!D.listes.length) { corps.replaceChildren(note({ type: 'avertissement', texte: `Les listes de fréquence ne sont pas disponibles${D.erreurJmv ? ` : ${D.erreurJmv}` : ''}.` }), h('p', {}, lien(hashPour('vocab'), 'Retour au casier'))); return; }
     corps.replaceChildren(
       h('p', { class: 'chapeau' }, 'Vingt-quatre tiroirs, du plus courant au moins courant (JMdict, bandes de fréquence nf01 à nf24). Les sens sont donnés en anglais, tels que dans le dictionnaire.'),
-      h('div', { class: 'vo-casier vo-casier-liste' }, ...D.listes.map((L) => {
+      h('ul', { class: 'pq-etapes', 'aria-label': 'Tranches de fréquence' }, ...D.listes.map((L) => {
         const mots = L.motIds.map((i) => D.parId.get(i)), b = bilanEtats(mots, idx, j), p = plageDeListe(L.nom);
-        return h('a', { class: 'vo-tiroir vo-tiroir-liste', href: `#/vocab/liste/${L.id}` },
-          h('span', { class: 'vo-plaque' }, h('span', { class: 'vo-plaque-nombre' }, String(L.step)), h('span', { class: 'vo-plaque-nom' }, p ? `${p.de} à ${p.a}` : L.nom)),
-          h('span', { class: 'vo-tiroir-detail' }, pluriel(mots.length, 'mot', 'mots')), frise(b), h('span', { class: 'vo-tiroir-pied' }, `${b['en-cours'] + b.maitrise + b['a-revoir']} travaillés`), h('span', { class: 'vo-poignee', 'aria-hidden': 'true' }));
+        return h('li', {}, carteEtape({ titre: p ? `${p.de} à ${p.a}` : L.nom, href: `#/vocab/liste/${L.id}`, bilan: versPaquet(b) }));
       })));
     rafraichir = pageFrequence;
   }
@@ -203,10 +191,9 @@ export function vue(ctx, r) {
     const plaques = h('div', { class: 'vo-niveaux', role: 'group', 'aria-label': 'Niveau' }, ...niveaux.map((n) => h('a', { class: 'vo-niveau', href: `#/vocab/lecons/${n.toLowerCase()}`, ...(n === courant ? { 'aria-current': 'true' } : {}) }, n)));
     const lecons = D.parLecon.filter((l) => l.niveau === courant);
     corps.replaceChildren(h('p', { class: 'chapeau' }, 'Le vocabulaire de chaque leçon du parcours, avec ses sens en français.'), plaques,
-      lecons.length ? h('ol', { class: 'vo-lecons' }, ...lecons.map((l) => {
+      lecons.length ? h('ol', { class: 'pq-etapes' }, ...lecons.map((l) => {
         const mots = l.motIds.map((i) => D.parId.get(i)), b = bilanEtats(mots, idx, j);
-        return h('li', {}, h('a', { class: 'vo-lecon', href: `#/vocab/lecon/${l.numero}` },
-          h('span', { class: 'vo-lecon-num' }, etiquetteLecon(l.numero)), h('span', { class: 'vo-lecon-titre' }, l.titre ?? `Leçon ${etiquetteLecon(l.numero)}`), h('span', { class: 'vo-lecon-nb' }, pluriel(mots.length, 'mot', 'mots')), frise(b)));
+        return h('li', {}, carteEtape({ titre: `Leçon ${etiquetteLecon(l.numero)}`, sous: l.titre, href: `#/vocab/lecon/${l.numero}`, bilan: versPaquet(b) }));
       })) : h('p', { class: 'vo-vide' }, 'Aucune leçon avec du vocabulaire pour ce niveau.'));
     rafraichir = pageLecons;
   }
@@ -219,8 +206,8 @@ export function vue(ctx, r) {
     const b = bilanEtats(s.mots, idx, j), seanceDe = (m) => `${hashPour('vocab', 'seance')}/${m}/${source}`;
     corps.replaceChildren(
       h('p', {}, lien(retour, '← Retour aux tiroirs')),
-      h('section', { class: 'vo-entete-liste' }, h('p', { class: 'chapeau' }, resumeBilan(b)), frise(b),
-        h('p', { class: 'barre-actions' }, lien(seanceDe('qcm'), 'S’entraîner (choix multiple)', 'btn btn-principal'), lien(seanceDe('apprendre'), 'Apprendre les nouveaux', 'btn btn-secondaire'), lien(seanceDe('flash'), 'Cartes à retourner', 'btn btn-secondaire'))),
+      h('div', { class: 'vo-entete-liste' }, resumePaquet(versPaquet(b), [
+        lien(seanceDe('qcm'), 'S’entraîner (choix multiple)', 'btn btn-principal'), lien(seanceDe('apprendre'), 'Apprendre les nouveaux', 'btn btn-secondaire'), lien(seanceDe('flash'), 'Cartes à retourner', 'btn btn-secondaire')])),
       registre(s.mots, idx, j, 'Cette liste ne contient aucun mot.'));
     rafraichir = () => pageRegistre(source, retour);
   }

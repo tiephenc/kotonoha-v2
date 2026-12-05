@@ -330,3 +330,58 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
   .accueil-tete .tn-date { grid-row: 5; padding-top: 12px; }
   .accueil-tete .tete-noren .chapeau { grid-row: 6; }
 }
+
+/* ——— Paquets « à la V1 » (vocabulaire et fiches, paquets.js) : corpus en grandes cartes, étapes en tuiles ——— */
+.pq-actions-tete { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 4px 0 18px; }
+.pq-corpus-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin: 0 0 22px; }
+.pq-corpus { display: flex; gap: 16px; align-items: flex-start; padding: 20px; background: var(--color-surface); border: 1.5px solid var(--v1-line); border-radius: var(--v1-r-sm); color: var(--color-text); text-decoration: none; box-shadow: var(--shadow-paper); transition: border-color .2s, transform .2s; }
+.pq-corpus:hover { border-color: var(--garance-pan); }
+.pq-corpus:focus-visible, .pq-etape:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.pq-k { flex: none; padding: 10px 8px; background: var(--garance-pan); color: #F4EAD6; font: 400 30px / 1.05 var(--font-monumental); letter-spacing: .08em; writing-mode: vertical-rl; }
+.pq-corpus-t { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.pq-titre { font: 400 clamp(28px, 3.4vw, 36px) / 1.1 var(--font-title); color: var(--v1-accent-text); }
+.pq-desc { margin: 2px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--color-text-2); }
+.pq-jauge { position: relative; display: flex; height: 8px; margin: 10px 0 6px; overflow: hidden; background: var(--v1-paper-3); }
+:root[data-theme="nuit"] .pq-jauge { background: #3A2C1F; }
+.pq-jauge-grande { height: 14px; }
+.pq-jauge i { display: block; height: 100%; width: var(--l); }
+.pq-jauge .pq-mt { background: var(--garance-pan); }
+.pq-jauge .pq-cr { background: repeating-linear-gradient(-45deg, var(--garance-pan) 0 3px, transparent 3px 7px); opacity: .6; }
+.pq-pct { margin: 0; font-size: 13px; color: var(--color-text-2); }
+.pq-pct b { color: var(--v1-accent-text); }
+.pq-compteurs { display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); gap: 6px 18px; margin: 10px 0 0; }
+.pq-c { display: flex; flex-direction: column; font-size: 12.5px; line-height: 1.3; color: var(--color-text-3); }
+.pq-c b { font: 400 clamp(24px, 2.6vw, 30px) / 1.1 var(--font-title); color: var(--color-text); }
+.pq-c.pq-g b { color: var(--v1-accent-text); }
+.pq-c.pq-r b, .pq-etape-s .pq-r { color: var(--color-warning); }
+.pq-tete { display: grid; gap: 8px; margin: 0 0 16px; }
+.pq-fil { font-size: 14px; color: var(--color-text-2); }
+.pq-tete-l { display: flex; gap: 16px; align-items: center; }
+.pq-tete .pq-k { writing-mode: horizontal-tb; padding: 8px 12px; font-size: 34px; }
+.vue .pq-tete-titre { margin: 0; font: 800 clamp(30px, 4.4vw, 50px) / 1.1 var(--font-title); }
+.pq-resume { max-width: none; gap: 4px; }
+.pq-actions { margin-top: 12px; }
+.pq-perso { display: block; max-width: none; color: var(--color-text-2); text-decoration: none; font-size: 14px; }
+.pq-perso b { color: var(--color-text); font-size: 16px; margin-right: 4px; }
+.pq-perso:hover { border-color: var(--garance-pan); }
+.pq-perso:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.vue .pq-h2 { margin: 24px 0 10px; font: 400 clamp(24px, 2.6vw, 30px) / 1.2 var(--font-title); }
+.pq-etapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.pq-etape { display: block; height: 100%; padding: 12px 14px; background: var(--color-surface); border: 1.5px solid var(--v1-line); border-radius: var(--v1-r-sm); color: var(--color-text); text-decoration: none; transition: border-color .15s, transform .15s; }
+.pq-etape:hover { border-color: var(--garance-pan); }
+.pq-etape-t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pq-etape-t b { font: 400 20px / 1.2 var(--font-title); }
+.pq-etape-t span, .pq-etape-s { font-size: 12.5px; color: var(--color-text-3); }
+.pq-etape-sous { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--color-text-2); }
+.pq-etape-s { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.pq-etape-s .pq-r { font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .pq-corpus:hover { transform: translateY(-2px); }
+  .pq-etape:hover { transform: translateY(-1px); }
+  .pq-jauge i { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+}
+@media (max-width: 560px) {
+  .pq-corpus { padding: 16px; gap: 12px; }
+  .pq-k { font-size: 24px; }
+  .pq-compteurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
