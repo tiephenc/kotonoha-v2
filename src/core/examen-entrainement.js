@@ -18,6 +18,28 @@ export const PARTIES_EXAMEN = Object.freeze([
     consigne: 'Écoutez chaque dialogue (ou lisez sa transcription si la voix n’est pas disponible), puis répondez.' }),
 ]);
 
+/**
+ * Formats (V1 : « court » et « complet », renderExam). Court : les quatre parties ci-dessus (30 questions, environ 45 min).
+ * Complet : environ deux fois plus de questions et de temps. Les durées sont des repères d'entraînement, pas celles de l'épreuve.
+ */
+export const FORMATS_EXAMEN = Object.freeze({
+  court: Object.freeze({ libelle: 'Format court', n: { langue: 15, ordre: 5, lecture: 6, ecoute: 4 }, minutes: { langue: 15, ordre: 5, lecture: 15, ecoute: 10 } }),
+  complet: Object.freeze({ libelle: 'Format complet', n: { langue: 30, ordre: 10, lecture: 12, ecoute: 8 }, minutes: { langue: 30, ordre: 10, lecture: 30, ecoute: 20 } }),
+});
+
+/**
+ * Repère INFORMATIF d'une partie ou de l'ensemble : une appréciation sur le taux de bonnes réponses obtenu ici, jamais un score JLPT,
+ * jamais une équivalence sur 180, jamais « réussi » ou « échoué ». Seuils repris de la V1 (80 % et 60 %, sprintCard).
+ * @param {number} taux 0 à 1 @param {number} n questions répondues
+ */
+export function repereInformatif(taux, n) {
+  if (!n) return { cle: 'aucun', texte: 'Aucune réponse : pas de repère.' };
+  if (n < 5) return { cle: 'peu', texte: 'Trop peu de réponses pour un repère.' };
+  if (taux >= 0.8) return { cle: 'solide', texte: 'Solide sur ces questions.' };
+  if (taux >= 0.6) return { cle: 'en-cours', texte: 'En bonne voie : quelques points à revoir.' };
+  return { cle: 'a-renforcer', texte: 'À renforcer : revoir les leçons indiquées.' };
+}
+
 /** Partie d'un item du catalogue. */
 export function partieDe(it) {
   if (it.type === 'ordonner') return 'ordre';
@@ -38,12 +60,15 @@ function parSupport(items) {
  * @param {any[]} pool @param {{graine: any}} o
  * @returns {{parties: {cle: string, titre: string, consigne: string, minutes: number, items: any[]}[], total: number, complet: boolean, manques: string[]}}
  */
-export function composerExamen(pool, { graine }) {
+export function composerExamen(pool, { graine, format = 'court' }) {
+  const F = FORMATS_EXAMEN[format];
+  if (!F) throw new RangeError(`format d’examen inconnu : ${format}`);
   if (graine === undefined || graine === null || graine === '') throw new Error('graine obligatoire');
   // Admissibles en étude personnelle, dans un ordre tiré de la graine (aucun item n'est ajouté ni modifié).
   const admis = selectionner(pool, { mode: 'personnel', n: pool.length, graine: `${graine}|examen` }).items;
   const manques = [];
-  const parties = PARTIES_EXAMEN.map((p) => {
+  const parties = PARTIES_EXAMEN.map((p0) => {
+    const p = { ...p0, n: F.n[p0.cle], minutes: F.minutes[p0.cle] };
     const candidats = admis.filter((it) => partieDe(it) === p.cle);
     let items;
     if (p.cle === 'lecture' || p.cle === 'ecoute') {
@@ -55,7 +80,7 @@ export function composerExamen(pool, { graine }) {
     return { cle: p.cle, titre: p.titre, consigne: p.consigne, minutes: p.minutes, items: items.map((it) => (it.statut === 'verifie' ? it : rattacherPerso(it))) };
   }).filter((p) => p.items.length > 0);
   const total = parties.reduce((s, p) => s + p.items.length, 0);
-  return { parties, total, complet: manques.length === 0, manques };
+  return { parties, total, complet: manques.length === 0, manques, format };
 }
 
 /**

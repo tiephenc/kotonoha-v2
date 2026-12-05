@@ -1,26 +1,19 @@
-# Direction artistique · « La maison au fil du jour »
+# Direction artistique · « Socle V2, visage V1 »
 
-KOTONOHA 2 est une vieille maison de campagne (kominka) dans le satoyama. On n'empile pas des cartes : chaque écran est un lieu de la maison, composé (titre, rythme, colonne de lecture, panneau en marge sur PC).
+KOTONOHA 2 garde son moteur et reprend l'apparence de KOTONOHA V1 (`app/theme.css` de la V1 : « un vieil izakaya de campagne, au pochoir »). La direction précédente, « La maison au fil du jour » (scène SVG du satoyama, plaques de bois, shoji), est abandonnée.
 
-## Principes
-- **Cadre commun** : poutre en bois teint (en-tête), onglets en noren, bande de rubriques en *nafuda* (plaquettes de bois sous la poutre), grand idéogramme de l'onglet en filigrane (`main::before`, décor), frise de satoyama posée sur le pied.
-- **En-tête de vue** : un sceau teint (kanji du lieu, `aria-hidden`) à gauche de l'unique `h1` (`enteteVue(k, h1, …)` de `art/ornements.js`).
-- **Accueil « Aujourd'hui »** : noren et grande scène SVG (`art/scene.js`) qui suit le moment (matin, jour, soir, nuit) et la saison ; le thème nuit allume la maison (fenêtres, lanternes, tōrō). La séance du jour au premier plan (enseigne teinte avec Kitsune, `art/renard.js`), la reprise, puis les espaces présentés comme les pièces de la maison (façade de shoji entre des poteaux).
-- **Écrans d'étude** : colonne de lecture (≈ 70 caractères), panneau latéral collant à partir de 1080 px (avancement, sommaire), une seule feuille continue plutôt que des cartes identiques.
-- **Matières** : bois veiné, washi, kakishibu, indigo la nuit, mousse, pierre. Garance `#A3302A`, papier `#F7F0E0`, fond `#ECE2CB`. Shippori Mincho B1 (titres), Zen Kaku Gothic New (texte).
-- **Mouvement** : fondu d'entrée des vues, scène vivante (fumée, pétales, flocons, lucioles, lueurs) ; tout est coupé par `prefers-reduced-motion` et `html[data-mouvement="reduit"]`.
-- **Téléphone** : onglets en barre de bois fixe en bas ; rubriques défilables sous la poutre ; scène sous le noren ; aucun défilement horizontal à 320 px.
+## Où vit le visuel
+- `src/ui/app/visage-v1.css`, chargée **en dernier** (`link[data-visage]` dans `index.html` ; `coquille.js` et `recherche.js` insèrent les feuilles d'espace et de recherche **avant** elle). Elle redéfinit le vocabulaire du « monde » de `monde.css` (`--veine`, `--plaque`, `--teinture`, `--grain`, `--washi`, `--frise`…) avec les valeurs de la V1 : les espaces suivent sans être réécrits, puis elle restyle le cadre commun, l'accueil, le parcours et la leçon.
+- `monde.css` reste la base de mise en page ; ses règles de scène (`.scene`) ne servent plus.
 
-## Classes partagées (monde.css, spécificité nulle via `:where()`, surchargeables)
-| Classe | Usage |
-|---|---|
-| `.papier` | feuille de washi : surface, filet d'encre, ombre de papier, marges généreuses |
-| `.planche` | planche de bois veiné, texte en réserve (enseigne, étagère, socle) |
-| `.teinture` | tissu teint kakishibu (indigo la nuit), texte en réserve |
-| `.etiquette-bois` | plaquette de bois (nafuda) pour un libellé court |
-| `.sceau` | carré teint portant un kanji (décoratif, `aria-hidden`) |
-| `.entete-vue` / `.entete-vue-texte` | en-tête composé : sceau + h1 + chapeau (voir `enteteVue`) |
-| `.frise` | bande de satoyama (collines, cèdres, maison) à poser sous une section |
-| `.scene` (+ `data-moment`, `data-saison`) | conteneur de scène SVG ; couleurs par variables `--sc-*` |
+## Principes repris de la V1
+- **En-tête** : la barre a la couleur du fond (écru le jour, presque noire la nuit), filet teint kaki dessous ; marque = tête de Kitsune + 言の葉 ; onglets avec idéogramme garance (`#92271F` / nuit `#F28B78`), onglet courant = pan de noren teint (`#5E331C`, nuit indigo `#1B2640`) avec point de lanterne. Téléphone : barre teinte fixe en bas, onglet courant en garance.
+- **Rubriques** : texte gras, filet garance sous la rubrique courante, alignées à gauche.
+- **Accueil** : affiche (champ garance `#A3302A`, nuit indigo, semé de kamon), salut en Dela Gothic One, KOTONOHA en Anton, 言の葉 vertical, grand Kitsune, bandeau de réserve (date, présentation) ; la séance : perche de bois, tête de noren 本日の稽古 + « Séance du jour », étapes en pans teints numérotés en pastille ; espaces en « stations » à emblème teint ; lisière du jardin au pied.
+- **Matières** : coton écru et fibres (`--v1-grain`), coton teint (`--v1-cloth`), feuilles réservées (`--v1-leaves`). Cartes de papier à 6 px, boutons garance à 3 px, secondaire à l'encre.
+- **Polices** : Shippori Mincho B1 (titres), Zen Kaku Gothic New (texte), Dela Gothic One et Anton (affiche seulement, sous-ensembles dans `polices/`, OFL).
+- **Contraste** : le rouge d'affiche ne porte que du texte de réserve (`#F4EAD6`, 6,2:1) ; aucune valeur `#D2233F` / `#F2E8D8`.
+- **Mouvement** : entrée des vues en glissé, KOTONOHA qui monte, Kitsune qui flotte ; coupé par `prefers-reduced-motion`.
 
-Aides JS : `art/svg.js` (`svg()` balisage interne → nœud, compatible CSP ; `alea()` graine stable), `art/scene.js` (`elementScene`), `art/renard.js` (`renard(pose)`), `art/ornements.js` (`sceau`, `enteteVue`).
+## Aides JS restantes
+`art/svg.js` (`svg()` compatible CSP), `art/renard.js` (`renard(pose)`), `art/ornements.js` (`sceau`, `enteteVue` ; le sceau est masqué par le visage V1), `art/scene.js` (`momentDe` : salut et pose de Kitsune).

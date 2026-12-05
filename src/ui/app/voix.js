@@ -1,10 +1,19 @@
 // KOTONOHA 2.0 · synthèse vocale du navigateur : seulement sur action, désactivable, état « indisponible » sans voix japonaise.
 export const synthese = () => globalThis.speechSynthesis ?? null;
-/** Une voix japonaise est-elle installée ? */
-export function voixJaponaise() {
+/** Voix japonaises installées sur cet appareil (la liste se remplit de façon asynchrone). */
+export function voixJaponaises() {
   const s = synthese();
-  if (!s || typeof s.getVoices !== 'function') return null;
-  return s.getVoices().find((v) => /^ja\b/i.test(v.lang)) ?? null;
+  if (!s || typeof s.getVoices !== 'function') return [];
+  return s.getVoices().filter((v) => /^ja\b/i.test(v.lang));
+}
+/** Voix choisie par l'apprenant : mémorisée sur cet appareil seulement (les voix installées diffèrent d'un appareil à l'autre). */
+export const CLE_VOIX = 'kotonoha2.voix';
+export function voixChoisie() { try { return globalThis.localStorage?.getItem(CLE_VOIX) || null; } catch { return null; } }
+export function choisirVoix(nom) { try { if (nom) globalThis.localStorage?.setItem(CLE_VOIX, String(nom)); else globalThis.localStorage?.removeItem(CLE_VOIX); return true; } catch { return false; } }
+/** Voix japonaise à utiliser : celle choisie si elle est toujours installée, sinon la première ; null sans voix japonaise. */
+export function voixJaponaise() {
+  const toutes = voixJaponaises(), nom = voixChoisie();
+  return (nom && toutes.find((v) => v.name === nom)) || toutes[0] || null;
 }
 /** Prévient quand la liste des voix change (elle se remplit de façon asynchrone). */
 export function surVoix(f) {

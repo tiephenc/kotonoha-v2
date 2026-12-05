@@ -35,6 +35,22 @@ export function accentDepuis(parCompetence) {
   return pire;
 }
 
+/** Questions travaillées minimum, par compétence, pour désigner la plus fragile (la V1 le faisait sur très peu de données). */
+export const MIN_FRAGILE = 10;
+const LIEN_COMPETENCE = Object.freeze({ 'Grammaire et vocabulaire': 'grammaire', Kanji: 'kanji', 'Compréhension écrite': 'lecture' });
+/**
+ * Compétence la plus fragile, d'après `parCompetence` de core/suivi (questions dont la dernière réponse est connue : une question
+ * jamais répondue n'est comptée ni juste ni fausse). Il faut au moins deux compétences comparables, chacune avec `min` questions travaillées.
+ * @returns {{statut: 'insuffisant', comparables: number, min: number} | {statut: 'aucune'} | {statut: 'ok', cat: string, nom: string, taux: number, travaillees: number}}
+ */
+export function competenceFragile(parCompetence, { min = MIN_FRAGILE } = {}) {
+  const comparables = Object.entries(parCompetence ?? {}).filter(([nom, s]) => LIEN_COMPETENCE[nom] && s.travaillees >= min);
+  if (comparables.length < 2) return { statut: 'insuffisant', comparables: comparables.length, min };
+  let pire = null;
+  for (const [nom, s] of comparables) { const taux = s.reussies / s.travaillees; if (taux < 0.8 && (!pire || taux < pire.taux)) pire = { statut: 'ok', cat: LIEN_COMPETENCE[nom], nom, taux, travaillees: s.travaillees }; }
+  return pire ?? { statut: 'aucune' };
+}
+
 function melanger(liste, graine) {
   const a = [...liste], r = rng(graine);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }

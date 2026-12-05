@@ -38,7 +38,7 @@ export function vueEcriture(ctx, sid, seg) {
     }
     let suj = sid && sid !== 'libre' ? sujetPar(sid) : null;
     const mUnite = /^unite-(\d{1,3})$/.exec(sid ?? '');
-    if (!suj && mUnite) suj = sujetDeLecon(await chargerBase(), Number(mUnite[1]));
+    if (!suj && mUnite) suj = sujetDeLecon(await chargerBase(ctx), Number(mUnite[1]));
     if (!suj && mUnite) { corps.replaceChildren(h('p', {}, 'Cette leçon n’a pas de point de grammaire à viser (bilan de module, par exemple) : choisissez une autre leçon ou un sujet.'), lien('#/atelier', '← Retour à l’atelier')); return; }
     if (!suj && sid !== 'libre') { corps.replaceChildren(h('p', {}, 'Ce sujet n’existe pas.'), lien('#/atelier', '← Retour à l’atelier')); return; }
     Object.assign(etat, await monter(ctx, { h1, corps, suj, sid, doc }));
@@ -113,7 +113,7 @@ async function monter(ctx, { h1, corps, suj, sid, doc }) {
     if (!zone.value.trim()) { zoneVerifs.replaceChildren(h('p', { class: 'aide-courte' }, 'Écrivez d’abord quelques phrases.')); return; }
     rendreVerifs(verifier(zone.value, suj));
     try {
-      const dico = await chargerDicoAtelier();
+      const dico = await chargerDicoAtelier(ctx);
       rendreVerifs(verifier(zone.value, suj, { inconnus: inconnusDuTexte(decouper, dico, zone.value) }));
     } catch { rendreVerifs(verifier(zone.value, suj), ' Le dictionnaire n’a pas pu être chargé : les mots inconnus n’ont pas été recherchés.'); }
   };
@@ -145,7 +145,7 @@ async function monter(ctx, { h1, corps, suj, sid, doc }) {
     zoneModele.replaceChildren(h('h2', { id: 'atelier-modele-t' }, 'Comparer avec des modèles'), h('p', { class: 'chargement', role: 'status' }, 'Recherche des exemples dans les leçons…'));
     zoneModele.focus();
     try {
-      const base = suj?.g?.length ? await chargerBase() : null;
+      const base = suj?.g?.length ? await chargerBase(ctx) : null;
       const blocs = (suj?.g ?? []).map((g, i) => {
         const m = modeleDuPoint(base, g, suj.u?.[i] ?? null);
         const hit = ((suj.m && suj.m[i]) || [g]).some((x) => zone.value.includes(x));

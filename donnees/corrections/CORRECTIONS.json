@@ -1,6 +1,6 @@
 {
  "registre": "docs/developpement/REGISTRE-CORRECTIONS-CONTENUS.md",
- "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026 ; C-0106 et C-0107 le 20/11/2026 (reprise pédagogique des lots N3-L2, N3-L3, N2-L1).",
+ "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026 ; C-0106 et C-0107 le 20/11/2026 (reprise pédagogique des lots N3-L2, N3-L3, N2-L1). C-0108 à C-0111 le 30/11/2026 (relecture linguistique des fiches, contrôle kotonoha-linguiste ; relevé v2/RELEVE-CORRECTIONS-20261130.md). C-0112 à C-0115 le 30/11/2026 (même autorisation ; premières corrections d’éléments v2: et premier rattachement).",
  "corrections": [
   {
    "id": "C-0001",
@@ -1654,6 +1654,125 @@
    "autorisation": {
     "date": "2026-11-20",
     "citation": "« Reprends ces trois lots en conservant les contenus utiles et en examinant les éléments sous l’angle de leur qualité pédagogique […] Intègre les lots dès qu’ils sont pédagogiquement satisfaisants. »"
+   }
+  },
+  {
+   "id": "C-0108",
+   "loc": "v1:kanji:149#3",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "embrasser, porter",
+   "apres": "serrer dans ses bras, porter dans les bras",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : « embrasser » se lit aujourd’hui « donner un baiser », faux ami pour 抱く (étreindre) et 抱える (porter dans les bras). Le sens s’affiche sur les fiches K-SEN, K-ECR, K-LCT et K-REC.",
+   "source": "KANJIDIC (« embrace, hug, hold in arms »), connaissance du linguiste, non consulté en ligne ; texte d’origine identique dans la V1 (index.html) et dans donnees/catalogue-v1 ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0109",
+   "loc": "v1:vocab:166#4",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "s'acquérir",
+   "apres": "être acquis, être assimilé (savoir, compétence)",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : la glose isolée « s’acquérir », sans sujet, est peu idiomatique et se confond avec 身につける (acquérir) sur la fiche V-FOR. « être acquis » seul serait ambigu (« c’est acquis ») : le linguiste ajoute « être assimilé » et précise l’objet. La traduction de la phrase « Une langue étrangère ne s’acquiert pas en un mois » est idiomatique et reste inchangée.",
+   "source": "JMdict (« to become one’s own, to be learned, to be acquired (of knowledge, skill) »), connaissance du linguiste, non consulté en ligne ; texte d’origine identique dans la V1 (index.html) et dans donnees/catalogue-v1 ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0110",
+   "loc": "v1:exemple:g87-4#2",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Tant qu'à passer l'examen, je veux le réussir.",
+   "apres": "Du moment que je passe l’examen, je veux le réussir.",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : « tant qu’à » rend どうせ〜なら (résignation), alors que 〜以上(は) est affiché « du moment que, puisque » (un fait engage une volonté) ; la traduction contredisait l’emploi enseigné. Formulation alignée sur l’exemple voisin g87-4#0 (« Du moment qu’on a accepté… »).",
+   "source": "explication et exemples de la grammaire v1:grammaire:g87-4 et de l’unité 64 ; texte d’origine identique dans la V1 (index.html) et dans donnees/catalogue-v1 ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0111",
+   "loc": "v1:exemple:g145-1#2",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Il est venu en mettant trois heures, juste pour me voir.",
+   "apres": "Rien que parce que j’avais envie de te voir, j’ai mis trois heures entières à venir.",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : « en mettant trois heures » calque 三時間もかけて et ne rend pas も (insistance sur la durée) ; « juste pour » ne rend pas ばかりに (« rien que parce que », sens affiché). Le linguiste corrige aussi le sujet : 会いたい exprime le désir du locuteur (je), « il … me voir » était incohérent.",
+   "source": "sens et explication de la grammaire v1:grammaire:g145-1 (« Avec たい : désir si fort qu’on fait un effort excessif ») ; texte d’origine identique dans la V1 (index.html) et dans donnees/catalogue-v1 ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0112",
+   "loc": "v2:grammaire:n5g2-2",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "この, その, あの, どの ne s’emploient jamais seuls : ils sont toujours suivis d’un nom. On dit この本 (ce livre-ci), mais pas この seul. Pour demander le prix : いくらですか.",
+   "apres": "この, その, あの, どの sont toujours suivis d’un nom : on dit この本{ほん} (ce livre), jamais この seul. Pour un objet seul, on emploie これ, それ, あれ, どれ. (「あの…」 d’hésitation, « euh… », est un autre mot.)",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : « ne s’emploient jamais seuls » est exact pour les déterminants, mais 「あの…」 / 「その…」 d’hésitation, interjections homographes très fréquentes, semblaient le contredire. Formulation du linguiste : la règle, l’alternative これ・それ・あれ・どれ pour un objet seul, et la mise en garde sur あの… d’hésitation ; la phrase sur いくらですか, sans rapport avec la règle, est retirée (le champ forme et l’exemple la portent).",
+   "source": "texte d’origine identique dans donnees/catalogue-n5/n5.json (supplément N5, « produit ») ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0113",
+   "loc": "v2:kanji:234#5",
+   "chemin": [
+    "kun"
+   ],
+   "avant": "ゆる-い",
+   "apres": "ゆる-い・ゆる-やか・ゆる-む・ゆる-める",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : seule ゆる-い était donnée, alors que le mot associé de la même fiche est 緩{ゆる}やか. Lectures kun du Jōyō 2010 complétées, dans la notation du corpus (okurigana après le tiret, séparateur ・).",
+   "source": "liste des kanji Jōyō (2010) et KANJIDIC, de mémoire ; texte d’origine identique dans donnees/catalogue-n1/n1.json (supplément, « produit ») ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0114",
+   "loc": "v2:kanji:223#5",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "embrasser, défendre",
+   "apres": "étreindre, protéger, défendre",
+   "justification": "Relecture linguistique des fiches (30/11/2026) : « embrasser » se lit aujourd’hui « donner un baiser », même faux ami que 抱 (C-0108). Mots associés : 擁護 (protéger, défendre), 抱擁 (étreinte). « étreindre » évite aussi de doubler le sens de 抱 (« serrer dans ses bras ») sur la fiche K-ECR.",
+   "source": "KANJIDIC (« hold, embrace, hug, protect, support »), de mémoire ; texte d’origine identique dans donnees/catalogue-n1/n1.json ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0115",
+   "loc": "v1:exemple:g31-2#2",
+   "rattacher": {
+    "avant": "g31-2",
+    "apres": "g31-1"
+   },
+   "justification": "Relecture linguistique des fiches (30/11/2026) : 駅で知らない人に道を聞かれた n’est pas un passif « de possession » (g31-2 : partie du corps ou objet du sujet ; 道 n’appartient pas au sujet). C’est le passif direct d’un verbe à deux compléments (知らない人が私に道を聞いた → 私は知らない人に道を聞かれた) : rattaché à g31-1 « Le passif direct ». Texte et traduction inchangés.",
+   "source": "explication et sens de v1:grammaire:g31-1 et g31-2 ; rattachement d’origine identique dans la V1 (index.html) et donnees/catalogue-v1/v1-exemples.json ; contrôle linguistique kotonoha-linguiste du 30/11/2026 (relevé v2/RELEVE-CORRECTIONS-20261130.md)",
+   "autorisation": {
+    "date": "2026-11-30",
+    "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
    }
   }
  ]

@@ -13,7 +13,7 @@ import { lirePref, ETUDE_PERSO_DEFAUT } from '../../../../app/etude.js';
 import { questionsDuParcours, suivi } from '../../revision-banque.js';
 import { niveauCourant } from '../../vue-parcours.js';
 import { hashPour, etiquetteLecon } from '../../routeur.js';
-import { tirerDefi, graineDefi, accentDepuis, reponsesDuJour, categorieDe, CATEGORIES, LIBELLE_CATEGORIE } from './tirage.js';
+import { tirerDefi, graineDefi, accentDepuis, competenceFragile, reponsesDuJour, categorieDe, CATEGORIES, LIBELLE_CATEGORIE, MIN_FRAGILE } from './tirage.js';
 import { emaTablette } from './ema.js';
 
 const NB = ' ';
@@ -54,7 +54,18 @@ function composerSerie(ctx) {
   const memo = lireCache(cle), parId = new Map(pool.map((q) => [q.id, q]));
   if (memo && memo.length && memo.every((id) => parId.has(id))) items = memo.map((id) => parId.get(id));
   else { items = tirerDefi(candidats, { graine, accent: accent?.cat ?? null }).items; ecrireCache(cle, items.map((i) => i.id), jour, apprenant); }
-  return { jour, graine, items, niveau, accent, nbLecons: new Set(items.map((q) => q.lecon)).size };
+  return { jour, graine, items, niveau, accent, nbLecons: new Set(items.map((q) => q.lecon)).size, pool, set, lecons };
+}
+
+/** Défi sur la compétence la plus fragile (V1 : défi du jour sur la compétence la plus faible) : 8 questions de cette compétence,
+ * prises d'abord dans les leçons travaillées, sinon dans le niveau courant. Rien si les données sont insuffisantes. */
+function composerFragile(ctx, s) {
+  const f = competenceFragile(suivi(ctx).parCompetence);
+  if (f.statut !== 'ok') return { f, items: [] };
+  const deCat = s.pool.filter((q) => categorieDe(q) === f.cat);
+  let candidats = deCat.filter((q) => s.set.has(q.lecon));
+  if (candidats.length < 5) candidats = deCat.filter((q) => s.lecons.some((l) => l.numero === q.lecon));
+  return { f, items: tirerDefi(candidats, { graine: `${s.graine}|fragile`, n: 8, quotas: { [f.cat]: 8 } }).items };
 }
 
 /** Cartes difficiles : les éléments les plus souvent manqués d'après le journal (facettes de core/consolidation). */
@@ -74,8 +85,9 @@ function cartesDifficiles(ctx) {
 export function vue(ctx) {
   const racine = h('div', { class: 'vue vue-defi' });
   const zoneDefi = h('section', { class: 'df-defi', 'aria-labelledby': 'df-defi-t' });
+  const zoneFragile = h('section', { class: 'df-fragile', 'aria-labelledby': 'df-fragile-t', hidden: true });
   const zoneCartes = h('section', { class: 'df-cartes', 'aria-labelledby': 'df-cartes-t' });
-  racine.append(h('h1', { tabindex: '-1' }, 'Défi du jour'), zoneDefi, zoneCartes);
+  racine.append(h('h1', { tabindex: '-1' }, 'Défi du jour'), zoneDefi, zoneFragile, zoneCartes);
   let actif = true, chrono = null, avecChrono = false, enSerie = false, debut = 0;
   const arreterChrono = () => { if (chrono) { clearInterval(chrono); chrono = null; } };
   const titreDefi = (t, extra = {}) => h('h2', { id: 'df-defi-t', ...extra }, t);
@@ -117,6 +129,42 @@ export function vue(ctx) {
       }
     }
     zoneDefi.replaceChildren(h('div', { class: 'df-ema' }, ema), corps);
+    rendreFragile(s);
+  }
+
+  function rendreFragile(s) {
+    zoneFragile.hidden = false;
+    const tete = h('h2', { id: 'df-fragile-t' }, 'Défi sur la compétence la plus fragile');
+    let r;
+    try { r = composerFragile(ctx, s); } catch (e) { zoneFragile.replaceChildren(tete, note({ type: 'erreur', texte: `Ce défi n’a pas pu être préparé : ${e.message}.` })); return; }
+    const { f, items } = r;
+    if (f.statut === 'insuffisant') {
+      zoneFragile.replaceChildren(tete, h('p', { id: 'df-fragile-etat' }, `Pas encore assez de données pour désigner une compétence plus fragile : il faut au moins ${MIN_FRAGILE} questions travaillées dans au moins deux compétences (grammaire et vocabulaire, kanji, lecture). Pour l’instant : ${f.comparables} compétence${f.comparables > 1 ? 's' : ''} assez travaillée${f.comparables > 1 ? 's' : ''}. Les questions jamais répondues ne comptent pas.`));
+      return;
+    }
+    if (f.statut === 'aucune' || !items.length) {
+      zoneFragile.replaceChildren(tete, h('p', { id: 'df-fragile-etat' }, f.statut === 'aucune' ? `Aucune compétence sous 80${NB}% de réussite : pas de défi ciblé aujourd’hui.` : 'Aucune question disponible pour cette compétence dans vos leçons.'));
+      return;
+    }
+    zoneFragile.replaceChildren(tete,
+      h('p', { id: 'df-fragile-etat' }, `${LIBELLE_CATEGORIE[f.cat]} : ${Math.round(f.taux * 100)}${NB}% de questions réussies sur ${pluriel(f.travaillees, 'question travaillée')}, la plus basse de vos compétences. ${pluriel(items.length, 'question')} de cette compétence, sans chronomètre.`),
+      h('div', { class: 'barre-actions' }, bouton('Commencer le défi ciblé', 'btn-secondaire', async () => {
+        if (!ctx.journal.canStartActivity()) { ctx.echec(Object.assign(new Error('actions en attente'), { code: 'blocked' })); return; }
+        enSerie = true;
+        const aire = h('div', { class: 'df-serie', 'aria-live': 'polite' });
+        zoneFragile.replaceChildren(tete, aire);
+        jouerSerie(ctx, aire, items.map((it) => melangerItem(it, `${s.graine}|fragile`)), {
+          prefixe: 'dff', arreter: true,
+          resume: (res, partiel, aff) => {
+            enSerie = false;
+            const t = h('h3', { tabindex: '-1' }, partiel ? 'Défi ciblé mis de côté' : 'Défi ciblé terminé');
+            aff([t, h('p', { class: 'df-score' }, res.total ? `${pluriel(res.justes, 'bonne réponse')} sur ${res.total}.` : 'Aucune question répondue.'),
+              h('p', { class: 'aide-courte' }, 'Seules les questions répondues comptent. Les erreurs rejoignent le carnet et reviendront en révision.'),
+              h('div', { class: 'barre-actions' }, bouton('Revenir au défi', 'btn-principal', async () => { rendreDefi(); rendreCartes(); racine.querySelector('#df-fragile-t')?.focus?.(); }))]);
+            t.focus();
+          },
+        });
+      })));
   }
 
   function lancer(s, restantes) {
@@ -176,7 +224,7 @@ export function vue(ctx) {
       });
     });
     zoneCartes.replaceChildren(tete,
-      h('p', { class: 'aide-courte' }, `${pluriel(lignes.length, 'carte')} manquée${lignes.length > 1 ? 's' : ''} au moins une fois, les plus souvent en premier${lignes.length > TAILLE_CARTES ? ` (les ${TAILLE_CARTES} premières)` : ''}. Elles reviennent aussi d’elles-mêmes dans les révisions.`),
+      h('p', { class: 'aide-courte' }, `${pluriel(lignes.length, 'carte')} manquée${lignes.length > 1 ? 's' : ''} au moins une fois, les plus souvent en premier${lignes.length > TAILLE_CARTES ? ` (les ${TAILLE_CARTES} premières)` : ''}. Elles reviennent aussi d’elles-mêmes dans les révisions. `, lien('#/fiches/difficiles', 'Toutes les fiches difficiles')),
       liste, h('div', { class: 'barre-actions' }, btn), aire);
   }
 

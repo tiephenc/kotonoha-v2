@@ -11,9 +11,13 @@ import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
 import { ankiDe } from './anki-etat.js';
-import { elementScene } from './art/scene.js';
+import { momentDe } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
+import { bandeau, journalSemaine, bienvenue, bienvenueAAfficher } from './accueil-cadre.js';
+import { focusAffiche, poseFocus } from './cadre-logique.js';
+import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
+import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
 
 const NB = ' ';
 
@@ -64,7 +68,10 @@ const leconsDu = (ctx, niveau) => ctx.cat.lecons().filter((l) => l.niveau === ni
 /** Niveau à reprendre : le premier niveau ouvert commencé et non terminé, sinon le premier non terminé. */
 export function niveauCourant(ctx, prefs) {
   const etats = NIVEAUX_OUVERTS.map((n) => { const ls = leconsDu(ctx, n); return { n, ls, suite: prochaineLecon(ls, prefs), commence: ls.some((l) => etatLecon(l, prefs).etat !== 'non-commencee') }; });
-  return (etats.find((e) => e.commence && e.suite) ?? etats.find((e) => e.suite) ?? etats[0]);
+  // Niveau de départ choisi (Bienvenue, Profil) : tant que rien n'est commencé, c'est lui qui est proposé (V1 startUnit).
+  const depart = String(prefs['profil.depart']?.v ?? '').toUpperCase();
+  const choisi = !etats.some((e) => e.commence) ? etats.find((e) => e.n === depart && e.suite) : null;
+  return (etats.find((e) => e.commence && e.suite) ?? choisi ?? etats.find((e) => e.suite) ?? etats[0]);
 }
 
 export function vueAccueil(ctx) {
@@ -78,8 +85,25 @@ export function vueAccueil(ctx) {
   const total = NIVEAUX_OUVERTS.reduce((s, n) => s + leconsDu(ctx, n).length, 0);
   let actif = true, tour = 0;
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  // Cadre repris de la V1 : bandeau de chiffres de l'affiche, journal de la semaine, bienvenue au premier lancement, renard selon le moment.
+  const faits = bandeau(ctx), journalSem = journalSemaine(ctx);
+  const zoneBienvenue = h('div', { id: 'acc-bienvenue' });
+  const renardSeance = h('span', { class: 'seance-renard' });
+  let poseSeance = '';
+  const majBienvenue = () => {
+    if (bienvenueAAfficher(ctx)) { if (!zoneBienvenue.firstChild) zoneBienvenue.append(bienvenue(ctx, { surFini: (f) => { zoneBienvenue.replaceChildren(); if (f) titre.focus({ preventScroll: false }); } })); }
+    else zoneBienvenue.replaceChildren();
+  };
+  const majRenard = (moment, reg, jour) => {
+    let ph = 'idle'; try { ph = focusAffiche(localStorage.getItem(CLE_FOCUS), Date.now()).phase; } catch { /* stockage indisponible */ }
+    const faites = activiteDuJour(mesures(ctx.journal.ops), jour).minutes;
+    const pose = ph === 'work' ? 'focus' : ph === 'brk' ? 'repos' : !estRepos(jour, reg.repos) && faites >= reg.duree ? 'celebration' : moment === 'nuit' ? 'sommeil' : faites > 0 ? 'etude' : ph !== 'idle' ? poseFocus(ph) : 'accueil';
+    if (pose !== poseSeance) { poseSeance = pose; renardSeance.dataset.pose = pose; renardSeance.replaceChildren(renard(pose)); }
+  };
   const rendre = () => {
     const prefs = ctx.prefs(), num = ++tour;
+    majBienvenue(); faits.maj(); journalSem.maj();
+    majRenard(momentDe(ctx.maintenant()).moment, reglagesDe(ctx), jourLocal(ctx.maintenant()));
     const cour = niveauCourant(ctx, prefs);
     const suite = cour.suite;
     const sv = suivi(ctx);
@@ -171,23 +195,27 @@ export function vueAccueil(ctx) {
   };
   rendre();
   const niv = niveauCourant(ctx, ctx.prefs()).n;
-  // La scène change avec l'heure et la saison ; le thème nuit allume la maison (monde.css).
-  const sc = elementScene(document, ctx.maintenant(), { classe: 'scene-accueil' });
+  // L'affiche d'ouverture de la V1 : champ teint semé de kamon, salut du moment, KOTONOHA monumental, grand Kitsune (décor).
+  const sc = momentDe(ctx.maintenant());
   racine.dataset.moment = sc.moment;
-  racine.append(h('header', { class: 'accueil-tete' }, sc.element,
+  racine.append(zoneBienvenue, h('header', { class: 'accueil-tete' },
+      h('p', { class: 'affiche-kana', lang: 'ja', 'aria-hidden': 'true' }, sc.salut.ja),
+      h('span', { class: 'affiche-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
       h('div', { class: 'tete-noren' }, titre,
+        faits.element,
         h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
         h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
         h('span', { class: 'tn-fente', 'aria-hidden': 'true' }), h('span', { class: 'tn-fente', 'aria-hidden': 'true' }))),
     h('div', { class: 'accueil-grille' },
       h('div', { class: 'accueil-principal' },
         h('div', { class: 'seance' },
-          h('div', { class: 'seance-tete' }, h('span', { class: 'seance-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
+          h('div', { class: 'seance-tete' }, renardSeance,
             h('p', { class: 'seance-keiko', lang: 'ja', 'aria-hidden': 'true' }, '本日の稽古'),
             h('p', { class: 'seance-salut' }, h('span', { lang: 'ja' }, sc.salut.ja), h('span', { class: 'seance-salut-fr' }, `${sc.salut.fr}. Voici la séance du jour.`))),
           zoneJour),
         zoneReprise, zoneRappel),
       h('div', { class: 'accueil-cote' }, zoneAcquis)),
+    journalSem.element,
     h('section', { class: 'lieux', 'aria-labelledby': 'acc-lieux' },
       h('div', { class: 'lieux-tete' }, h('h2', { id: 'acc-lieux' }, 'Les pièces de la maison'),
         h('p', { class: 'aide-courte' }, 'Chaque espace a sa place. Entrez où vous voulez : rien n’est verrouillé.')),
@@ -209,7 +237,9 @@ export function vueAccueil(ctx) {
             h('li', {}, 'Les exercices notés : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant. L’étude personnelle, activée par défaut (modifiable dans les réglages), donne accès aux exercices, avec un niveau estimé et non certifié.'),
             h('li', {}, 'Les examens blancs notés : seul l’examen d’entraînement, en étude personnelle, est proposé (résultat indicatif).'),
             h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.')))));
-  return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; } };
+  // Le renard de la séance suit le Focus (lancé ou arrêté dans un autre onglet, ou fin d'un bloc) : relu toutes les 15 s.
+  const minuteurRenard = setInterval(() => { if (actif) majRenard(momentDe(ctx.maintenant()).moment, reglagesDe(ctx), jourLocal(ctx.maintenant())); }, 15000);
+  return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; clearInterval(minuteurRenard); faits.fin(); journalSem.fin(); } };
 }
 
 /** @param {any} ctx @param {{niveau?: string}} [r] */
@@ -228,6 +258,7 @@ export function vueParcours(ctx, r = {}) {
       h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
       h('p', { class: 'entete-vue-meta' }, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.'))),
     onglets,
+    h('p', { class: 'aide-courte' }, lien('#/carte', 'Carte du parcours'), ' : les prérequis et les liens entre les leçons, avec une version texte.'),
     h('div', { class: 'parcours-corps' }, liste,
       h('aside', { class: 'parcours-cote', 'aria-label': `Bilan du parcours ${niv}` }, resume,
         h('section', { class: 'carte', 'aria-labelledby': 'parc-examen' }, h('h2', { id: 'parc-examen' }, 'S’entraîner comme à l’examen'),

@@ -14,6 +14,8 @@ import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/se
 import { sectionMigrationV1 } from './migration-v1-apercu.js';
 import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
+import { carteInstallation } from './installation.js';
+import { choixFurigana } from './choix-furigana.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -27,17 +29,17 @@ export function vueReglages(ctx) {
     });
     return sw;
   };
-  const swFur = bascule('reg-furigana', 'Afficher les furigana', 'affichage.furigana', true, ['Furigana affichés.', 'Furigana masqués.']);
+  const swFur = choixFurigana(ctx, 'reg-furigana'); // trois états : tous, selon mon niveau, aucun
   const swVoix = bascule('reg-voix', 'Synthèse vocale', 'voix.active', true, ['Synthèse vocale activée.', 'Synthèse vocale désactivée.']);
   const swPerso = bascule('reg-etude-perso', 'Étude personnelle', 'etude.personnel', ETUDE_PERSO_DEFAUT, ['Étude personnelle activée.', 'Étude personnelle désactivée.']);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
-  // Thème : trois choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
-  const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil' };
+  // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
+  const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
   const radiosTheme = THEMES.map((v) => {
     const input = h('input', { type: 'radio', name: 'reg-theme', id: `reg-theme-${v}`, value: v, class: 'chk-input' });
     input.addEventListener('change', async () => {
       if (!input.checked) return;
-      try { const r = await reglerPref(j, 'affichage.theme', v); ctx.confirmer(r, v === 'nuit' ? 'Thème nuit appliqué.' : v === 'jour' ? 'Thème jour appliqué.' : 'Le thème suit maintenant votre appareil.'); } catch (e) { ctx.echec(e); majTheme(); }
+      try { const r = await reglerPref(j, 'affichage.theme', v); ctx.confirmer(r, v === 'nuit' ? 'Thème nuit appliqué.' : v === 'jour' ? 'Thème jour appliqué.' : v === 'heure' ? 'Le thème suit maintenant l’heure : nuit de 19 h à 7 h.' : 'Le thème suit maintenant votre appareil.'); } catch (e) { ctx.echec(e); majTheme(); }
     });
     return input;
   });
@@ -201,6 +203,7 @@ export function vueReglages(ctx) {
 
   const corps = h('div', { class: 'reglages-corps' });
   const sommaire = h('ol', { class: 'reglages-sommaire-liste' });
+  const appli = carteInstallation(ctx);
   racine.append(enteteVue('設', h('h1', { tabindex: '-1' }, 'Réglages'), h('p', { class: 'chapeau' }, 'Votre séance, l’affichage, la voix et la protection de vos données. Tout est enregistré sur cet appareil et dans vos sauvegardes.')),
     h('div', { class: 'reglages-cadre' }, h('nav', { class: 'reglages-sommaire', 'aria-label': 'Rubriques des réglages' }, sommaire), corps));
   corps.append(
@@ -218,6 +221,7 @@ export function vueReglages(ctx) {
       h('p', {}, 'Importer votre collection Anki avec sa progression (cartes maîtrisées, en cours, échéances, historique), puis la réviser ici. Les fiches importées font partie de la sauvegarde.'),
       h('p', {}, h('a', { class: 'lnk', href: '#/anki', id: 'reg-lien-anki' }, 'Importer et réviser mes fiches Anki'))),
     sectionMigrationV1(ctx),
+    appli.element,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-eff' }, h('h2', { id: 'reg-eff' }, 'Effacement définitif'),
       h('p', {}, 'Effacer des textes pour de bon : ils sont masqués tout de suite et détruits après un délai de 72 heures, pendant lequel vous pouvez annuler.'),
       h('p', {}, h('a', { class: 'lnk', href: '#/effacement' }, 'Gérer les effacements'))),
@@ -234,6 +238,6 @@ export function vueReglages(ctx) {
     sommaire.append(h('li', {}, h('button', { type: 'button', class: 'reglages-sommaire-lien', 'aria-label': `Aller à la rubrique ${t.textContent}`, on: { click: () => { t.setAttribute('tabindex', '-1'); s.scrollIntoView({ block: 'start' }); t.focus({ preventScroll: true }); } } }, t.textContent)));
   }
   const finVoix = surVoix(majVoix);
-  const fin = () => { finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
+  const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
 }

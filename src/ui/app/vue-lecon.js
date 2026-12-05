@@ -17,6 +17,8 @@ import { lectureAvecDico } from './lecture-dico.js';
 import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 import { blocAnkiLecon } from './anki-lecon.js';
 import { enteteVue } from './art/ornements.js';
+import { choixFurigana } from './choix-furigana.js';
+import { sectionTestUnite, sectionProlonger } from './vue-test-unite.js';
 
 const NB = ' ';
 /** Un outil ne conclut pas à la conformité d'un contenu : il signale ce qu'il détecte. */
@@ -179,9 +181,7 @@ export function vueLecon(ctx, { numero }) {
     try { const r = await marquerEtude(ctx.journal, l.numero, null, cible); ctx.confirmer(r, cible ? 'Leçon marquée comme étudiée.' : 'Marque « leçon étudiée » retirée.'); } catch (e) { ctx.echec(e); }
     maj();
   });
-  const sw = interrupteur('lecon-furigana', 'Afficher les furigana', lirePref(ctx.journal, 'affichage.furigana', true), async (on) => {
-    try { const r = await reglerPref(ctx.journal, 'affichage.furigana', on); ctx.confirmer(r, on ? 'Furigana affichés.' : 'Furigana masqués.'); } catch (e) { ctx.echec(e); sw.regler(!on); }
-  });
+  const sw = choixFurigana(ctx, 'lecon-furigana');
   const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolComplet(l);
   // Composition : en-tête (sceau, titre), puis le texte de la leçon dans une colonne de lecture et, sur grand écran,
   // un panneau latéral collant (avancement, actions, sommaire des sections).
@@ -219,7 +219,10 @@ export function vueLecon(ctx, { numero }) {
     texte.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
   }
   if (l.champs.kind || l.champs.bilan) { const m = sectionsMethode(ctx, l); texte.append(...m.sections); majs.push(...m.majs); }
+  let testUnite = null;
+  if (!l.champs.kind && !l.champs.bilan) { testUnite = sectionTestUnite(ctx, l); texte.append(testUnite.element); }
   texte.append(blocAnkiLecon(ctx, l));
+  if (!l.champs.bilan) texte.append(sectionProlonger(l));
   // Sommaire : un bouton par section (l'adresse `#/…` est celle du routeur : pas d'ancre), qui fait défiler et place le focus sur le titre.
   for (const s of texte.querySelectorAll(':scope > section.section')) {
     const t = s.querySelector('h2');
@@ -233,11 +236,12 @@ export function vueLecon(ctx, { numero }) {
     bar.maj(e.faites, Math.max(e.total, 1));
     etat.textContent = e.etat === 'terminee' ? (leconMarquee(prefs(), l.numero) && e.faites < e.total ? 'Leçon terminée (marquée comme étudiée dans son ensemble).' : 'Leçon terminée.') : e.etat === 'en-cours' ? 'Leçon en cours.' : 'Leçon non commencée.';
     btnLecon.textContent = leconMarquee(prefs(), l.numero) ? 'Retirer la marque « leçon étudiée »' : 'Marquer toute la leçon comme étudiée';
-    sw.regler(lirePref(ctx.journal, 'affichage.furigana', true));
+    sw.regler();
     for (const f of majs) f();
   }
   maj();
-  return { titre: `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`, element: racine, maj, fin: surVoix(maj) };
+  const retraitVoix = surVoix(maj);
+  return { titre: `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`, element: racine, maj, fin: () => { testUnite?.arreter(); retraitVoix(); } };
 }
 
 export function vueIntrouvableLecon(numero) {

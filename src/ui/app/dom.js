@@ -1,5 +1,10 @@
 // KOTONOHA 2.0 · construction du DOM par nœuds (jamais `innerHTML` sur une donnée) et typographie française.
 import { segmenterFurigana, sansFurigana } from '../../core/catalogue.js';
+import { baseConnue } from '../../core/furigana-niveau.js';
+
+/** Kanji que l'apprenant a étudiés (mode furigana « selon mon niveau ») : mis à jour par la coquille. */
+let kanjiConnus = new Set();
+export const definirKanjiConnus = (ensemble) => { kanjiConnus = ensemble instanceof Set ? ensemble : new Set(); };
 
 export const NB = ' ';
 /** Typographie française des textes d'interface : espace insécable avant « : ; ? ! » et à l'intérieur des guillemets. */
@@ -41,6 +46,7 @@ export function furigana(texte) {
   for (const s of segs) {
     if (!s.lecture) { f.append(brut(s.base)); continue; }
     const r = document.createElement('ruby');
+    if (baseConnue(s.base, kanjiConnus)) r.className = 'kn';
     const rp1 = document.createElement('rp'); rp1.textContent = '(';
     const rt = document.createElement('rt'); rt.textContent = s.lecture;
     const rp2 = document.createElement('rp'); rp2.textContent = ')';

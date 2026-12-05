@@ -7,6 +7,7 @@ import { mouvementReduit } from '../../../pause-jeux.js';
 import { AMBIANCES, MINUTERIES, creerMelangeur, creerMinuterie } from './ambiances.js';
 import { PAS, GAMMES, PISTES, SCENES, TEMPO, SWING_MAX, creerMoteur, normaliser, exemple, vierge, basculer, fusionner, nomNote, midiDuDegre, nbNotes } from './musique.js';
 import { creerScene } from './scene.js';
+import { creerSceneIzakaya } from './scene-pixel.js';
 
 const BASE_SONS = new URL('../../../../../sons/', import.meta.url).href;
 const TYPE_DOC = 'composition';
@@ -15,7 +16,7 @@ const date = (t) => { try { return new Date(t).toLocaleString('fr-FR', { dateSty
 export function vue(ctx) {
   let comp = exemple('soir'), docId = null, obj = null, sale = false, pisteActive = 'koto', curseur = [0, 0], boucleDemandee = false, detruite = false;
   let liste = [], corbeille = [], chargement = true, erreurListe = null;
-  let sceneEl = null;
+  let sceneEl = null, dernierPas = 0;
   const maintenant = () => (ctx.maintenant ? ctx.maintenant() : Date.now());
 
   // ------------------------------------------------------------------ moteurs (créés sans bruit ; le son naît d'un geste)
@@ -118,6 +119,7 @@ export function vue(ctx) {
   function marquerPas(i) {
     for (const c of grille.querySelectorAll('.sd-pas-now')) c.classList.remove('sd-pas-now');
     if (i >= 0) for (const c of grille.querySelectorAll(`[data-pas="${i}"]`)) c.classList.add('sd-pas-now');
+    if (i >= 0 && i % 4 === 0) dernierPas = performance.now();
     if (i >= 0 && i % 4 === 0 && !mouvementReduit()) { racine.classList.add('sd-battement'); setTimeout(() => racine.classList.remove('sd-battement'), 380); }
   }
   const nomLigne = (def, l) => { if (!def.melodique) return def.noms[l]; const m = midiDuDegre(comp.gamme, def.base, l); return `${nomNote(m)}${Math.floor(m / 12) - 1}`; };
@@ -278,7 +280,10 @@ export function vue(ctx) {
   }
 
   // ------------------------------------------------------------------ assemblage
-  racine.append(hero, annonce, h('div', { class: 'sd-piece-corps' }, h('div', { class: 'sd-colonne-large' }, atelier, mes), h('div', { class: 'sd-colonne-etroite' }, lecteur, ambiances)));
+  // Scène pixel art de la V1 (izakaya de campagne) : jour ou nuit selon le thème affiché, lanternes au rythme de la boucle.
+  const izakaya = creerSceneIzakaya({ theme: () => (document.documentElement.dataset.theme === 'nuit' ? 'nuit' : 'jour'), pluie: () => racine.classList.contains('sd-pluie-on'), joue: () => racine.dataset.boucle === '1', battement: () => dernierPas, reduit: mouvementReduit });
+  const pixel = h('figure', { class: 'sd-izakaya' }, izakaya.element, h('figcaption', {}, 'Un izakaya perdu dans la campagne, de jour ou de nuit selon le thème de l’application. Décor seulement : les lanternes battent la mesure quand la boucle joue.'));
+  racine.append(hero, pixel, annonce, h('div', { class: 'sd-piece-corps' }, h('div', { class: 'sd-colonne-large' }, atelier, mes), h('div', { class: 'sd-colonne-etroite' }, lecteur, ambiances)));
   selGamme.value = comp.gamme; cochePluie.checked = comp.pluie;
   majScene(); rendreOnglets(); rendreGrille(); majSauvegarde(); majLecteur(); rendreListe();
   charger();
@@ -286,6 +291,6 @@ export function vue(ctx) {
   return {
     titre: 'Salle lofi', element: racine,
     maj() { charger(); },
-    fin() { detruite = true; minuterie.arreter(); moteur.detruire(); melangeur.detruire(); },
+    fin() { detruite = true; izakaya.arreter(); minuterie.arreter(); moteur.detruire(); melangeur.detruire(); },
   };
 }

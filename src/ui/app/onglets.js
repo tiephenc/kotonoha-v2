@@ -47,7 +47,7 @@ export const ONGLETS = Object.freeze([
 ].map((o) => Object.freeze({ ...o, rubriques: Object.freeze(o.rubriques.map((r) => Object.freeze(r))) })));
 
 /** Vues rattachées à une rubrique voisine (elles n'ont pas d'entrée propre). */
-const PARENT = Object.freeze({ lecon: 'parcours', examen: 'examens', positionnement: 'accueil', compte: 'profil', effacement: 'reglages', anki: 'fiches' });
+const PARENT = Object.freeze({ lecon: 'parcours', carte: 'parcours', examen: 'examens', positionnement: 'accueil', compte: 'profil', effacement: 'reglages', anki: 'fiches' });
 
 /** Rubrique (vue) à marquer comme courante, ou null. @param {{vue: string}} r */
 export function rubriqueDe(r) {

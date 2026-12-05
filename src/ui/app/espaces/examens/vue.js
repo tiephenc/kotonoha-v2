@@ -10,6 +10,7 @@ import { lirePref, ETUDE_PERSO_DEFAUT } from '../../../../app/etude.js';
 import { questionsDuParcours } from '../../revision-banque.js';
 import { NIVEAUX_OUVERTS, hashPour } from '../../routeur.js';
 import { seriesExamens, seriesPositionnement, evolution, MIN_SERIE_EXAMEN } from './historique.js';
+import { sectionEntrainement } from './entrainer.js';
 
 const NB = ' ';
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -45,8 +46,9 @@ function tableau(series, legende) {
 export function vue(ctx) {
   const racine = h('div', { class: 'vue vue-examens' });
   const zone = h('div', { class: 'ex-salle' });
-  racine.append(h('h1', { tabindex: '-1' }, 'Examens'), zone);
-  let actif = true;
+  const zoneEntr = h('div', { class: 'ex-entrainement' });
+  racine.append(h('h1', { tabindex: '-1' }, 'Examens'), zone, zoneEntr);
+  let actif = true, entr = null;
 
   function rendre() {
     const perso = lirePref(ctx.journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true;
@@ -100,8 +102,12 @@ export function vue(ctx) {
       h('p', { class: 'chapeau' }, 'La salle d’examen : un tableau d’affichage, une feuille par niveau. Choisissez-en une, prenez votre temps, la correction viendra à la fin.'),
       h('div', { class: 'ex-tableau' }, ...feuilles, positionnement),
       honnetete);
+    // Entraînement par compétence et analyse : créés une fois (une série en cours n'est jamais redessinée), étude personnelle seulement.
+    if (perso && !entr) { entr = sectionEntrainement(ctx); zoneEntr.replaceChildren(entr.element, entr.analyse); }
+    else if (!perso && entr) { entr.fin(); entr = null; zoneEntr.replaceChildren(); }
+    else entr?.maj();
   }
 
   try { rendre(); } catch (e) { zone.replaceChildren(note({ type: 'erreur', texte: `La page n’a pas pu être préparée : ${e.message}. Vos données ne sont pas touchées.` })); }
-  return { titre: 'Examens', element: racine, fin: () => { actif = false; }, maj: () => { if (actif) { try { rendre(); } catch { /* garde l'affichage */ } } } };
+  return { titre: 'Examens', element: racine, fin: () => { actif = false; entr?.fin(); }, maj: () => { if (actif) { try { rendre(); } catch { /* garde l'affichage */ } } } };
 }
