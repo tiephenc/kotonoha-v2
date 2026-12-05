@@ -132,3 +132,46 @@ export async function trophees(ctx, M) {
   }
   return T;
 }
+
+// ——— Bandeau de jeu des espaces (le bandeau du « Chemin » de la V1) ———
+/** Mesures de maîtrise, en cache tant que le journal ne change pas (sans les fiches, lues à part). */
+function maitriseCourante(ctx) {
+  const n = `${ctx.journal.ops.length}:${ctx.cat ? 1 : 0}`, c = ctx._maitrise; // le catalogue peut arriver après le premier calcul
+  if (c && c.n === n) return c.M;
+  const M = mesuresMaitrise(ctx);
+  ctx._maitrise = { n, M };
+  return M;
+}
+/** Trophée non obtenu le plus proche (part du but atteinte la plus grande), ou `null`. Rien n'est enregistré ici. */
+export function prochainTrophee(ctx) {
+  const T = etatTrophees(maitriseCourante(ctx), trophesObtenus(ctx)).filter((t) => !t.obtenu && t.valeur !== null);
+  T.sort((a, b) => b.valeur / b.but - a.valeur / a.but || a.but - b.but);
+  return T[0] ?? null;
+}
+/**
+ * Bandeau de quatre cases : niveau et XP, série, avancement propre à l'espace, prochain trophée.
+ * @param {any} ctx @param {() => {titre: string, valeur: string, detail: string, part?: number}} avancement
+ */
+export function bandeauJeu(ctx, avancement) {
+  const element = h('section', { class: 'jeu-bandeau', 'aria-label': 'Niveau, série et progression' });
+  const caseB = (titre, ...corps) => h('div', { class: 'jeu-bandeau-case' }, h('p', { class: 'jeu-bandeau-t' }, titre), ...corps);
+  const maj = () => {
+    let B; try { B = bilanCourant(ctx); } catch { element.hidden = true; return; }
+    const n = B.niveau, s = B.serie, a = avancement(), t = prochainTrophee(ctx);
+    element.hidden = false;
+    element.replaceChildren(
+      caseB(`Niveau ${n.niveau} · ${n.titre}`, h('p', { class: 'jeu-bandeau-v' }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, n.k), ` ${texteXp(n.xp)}`),
+        jaugeXp(n), h('p', { class: 'jeu-bandeau-d' }, `${texteXp(n.pour - n.dans)} avant le niveau ${n.niveau + 1}`)),
+      caseB('Série', h('p', { class: `jeu-bandeau-v${s.aujourdhui ? ' allumee' : ''}` }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, '灯'), ` ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}`),
+        h('p', { class: 'jeu-bandeau-d' }, s.aujourdhui ? 'Journée comptée, bravo.' : s.actuelle ? 'La journée reste ouverte.' : 'Une réponse suffit pour commencer.')),
+      caseB(a.titre, h('p', { class: 'jeu-bandeau-v' }, a.valeur),
+        a.part === undefined ? null : h('div', { class: 'jeu-jauge', role: 'img', 'aria-label': a.detail }, fixer(h('i', {}), '--l', `${Math.round(Math.min(1, Math.max(0, a.part)) * 100)}%`)),
+        h('p', { class: 'jeu-bandeau-d' }, a.detail)),
+      caseB('Prochain trophée', t
+        ? h('p', { class: 'jeu-bandeau-v jeu-bandeau-trophee' }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, t.k), ` ${t.titre}`)
+        : h('p', { class: 'jeu-bandeau-v' }, 'Tous obtenus'),
+        h('p', { class: 'jeu-bandeau-d' }, t ? `${t.valeur} sur ${t.but} · ` : '', h('a', { class: 'lnk', href: '#/quetes' }, 'Quêtes et trophées'))));
+  };
+  maj();
+  return { element, maj };
+}
