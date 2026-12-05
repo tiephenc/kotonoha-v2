@@ -7,6 +7,7 @@ import { renard } from './art/renard.js';
 import { CLE_STOCKAGE } from '../focus.js';
 import { lirePref, reglerPref } from '../../app/etude.js';
 import { THEME_DEFAUT, appliquerTheme } from './theme.js';
+import { pastilleJeu } from './jeu.js';
 import { focusAffiche, poseFocus, prochainTheme, libelleLanterne, NOM_THEME } from './cadre-logique.js';
 
 const ICONE_FOCUS = '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>';
@@ -31,7 +32,8 @@ export function installerCadre(ctx) {
   const pastillePhase = h('small', { class: 'focus-pastille-phase', lang: 'ja', 'aria-hidden': 'true' });
   const pastilleTemps = h('b', { class: 'focus-pastille-temps' }), pastillePrecision = h('span', { class: 'kds-masque' });
   const pastille = h('a', { href: '#/focus', id: 'focus-pastille', class: 'focus-pastille', hidden: true }, pastilleRenard, h('span', {}, pastillePhase, pastilleTemps, pastillePrecision));
-  const zone = h('div', { class: 'cadre-outils' }, btnFocus, lanterne);
+  const jeu = pastilleJeu(ctx);
+  const zone = h('div', { class: 'cadre-outils' }, jeu.element, btnFocus, lanterne);
   const ancre = document.getElementById('btn-recherche') ?? document.querySelector('.sync-zone');
   if (ancre) ancre.before(zone); else document.querySelector('.entete-rangee')?.append(zone);
 
@@ -75,6 +77,6 @@ export function installerCadre(ctx) {
     try { ctx.confirmer(await reglerPref(ctx.journal, 'affichage.theme', suivant), `Ambiance ${NOM_THEME[suivant]}.`); } catch (e) { ctx.echec(e); appliquerTheme(pref()); }
     majLanterne();
   });
-  ctx.journal.on?.(() => majLanterne());
+  ctx.journal.on?.(() => { majLanterne(); jeu.maj(); });
   return { maj: () => { majFocus(); majLanterne(); } };
 }

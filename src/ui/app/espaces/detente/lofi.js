@@ -7,7 +7,9 @@ import { mouvementReduit } from '../../../pause-jeux.js';
 import { AMBIANCES, MINUTERIES, creerMelangeur, creerMinuterie } from './ambiances.js';
 import { PAS, GAMMES, PISTES, SCENES, TEMPO, SWING_MAX, creerMoteur, normaliser, exemple, vierge, basculer, fusionner, nomNote, midiDuDegre, nbNotes } from './musique.js';
 import { creerScene } from './scene.js';
-import { creerSceneIzakaya } from './scene-pixel.js';
+import { creerSceneMaison } from './scene-pixel.js';
+import { momentDe } from '../../art/scene.js';
+import { saisonDuMois } from '../../theme.js';
 
 const BASE_SONS = new URL('../../../../../sons/', import.meta.url).href;
 const TYPE_DOC = 'composition';
@@ -280,9 +282,12 @@ export function vue(ctx) {
   }
 
   // ------------------------------------------------------------------ assemblage
-  // Scène pixel art de la V1 (izakaya de campagne) : jour ou nuit selon le thème affiché, lanternes au rythme de la boucle.
-  const izakaya = creerSceneIzakaya({ theme: () => (document.documentElement.dataset.theme === 'nuit' ? 'nuit' : 'jour'), pluie: () => racine.classList.contains('sd-pluie-on'), joue: () => racine.dataset.boucle === '1', battement: () => dernierPas, reduit: mouvementReduit });
-  const pixel = h('figure', { class: 'sd-izakaya' }, izakaya.element, h('figcaption', {}, 'Un izakaya perdu dans la campagne, de jour ou de nuit selon le thème de l’application. Décor seulement : les lanternes battent la mesure quand la boucle joue.'));
+  // Maison lofi en pixel art : moment réel (matin, jour, soir, nuit) accordé au thème affiché, saison des couleurs du site,
+  // lanternes au rythme de la boucle.
+  const momentScene = () => { const m = momentDe(maintenant()).moment, nuit = document.documentElement.dataset.theme === 'nuit'; return nuit ? (m === 'soir' ? 'soir' : 'nuit') : m === 'nuit' ? 'soir' : m; };
+  const saisonScene = () => document.documentElement.dataset.saison || saisonDuMois(new Date(maintenant()).getMonth() + 1);
+  const izakaya = creerSceneMaison({ moment: momentScene, saison: saisonScene, pluie: () => racine.classList.contains('sd-pluie-on'), joue: () => racine.dataset.boucle === '1', battement: () => dernierPas, reduit: mouvementReduit });
+  const pixel = h('figure', { class: 'sd-izakaya' }, izakaya.element, h('figcaption', {}, 'Une maison de campagne en pixel art, qui suit l’heure (matin, jour, soir, nuit) et la saison des couleurs du site : pétales au printemps, lucioles l’été, feuilles rousses l’automne, neige l’hiver. Décor seulement : les lanternes battent la mesure quand la boucle joue.'));
   racine.append(hero, pixel, annonce, h('div', { class: 'sd-piece-corps' }, h('div', { class: 'sd-colonne-large' }, atelier, mes), h('div', { class: 'sd-colonne-etroite' }, lecteur, ambiances)));
   selGamme.value = comp.gamme; cochePluie.checked = comp.pluie;
   majScene(); rendreOnglets(); rendreGrille(); majSauvegarde(); majLecteur(); rendreListe();

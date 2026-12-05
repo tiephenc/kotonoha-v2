@@ -385,3 +385,51 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
   .pq-k { font-size: 24px; }
   .pq-compteurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ——— Ludification (XP, niveaux, quêtes du jour, série, trophées) ——— */
+.jeu-jauge { position: relative; height: 10px; margin: 8px 0 4px; overflow: hidden; border-radius: 5px; background: var(--v1-paper-3); }
+:root[data-theme="nuit"] .jeu-jauge { background: #3A2C1F; }
+.jeu-jauge i { display: block; height: 100%; width: var(--l); border-radius: inherit; background: linear-gradient(90deg, var(--garance-pan), var(--v1-lamp)); }
+.jeu-jauge-mini { height: 5px; margin: 0; border-radius: 3px; }
+.jeu-tete { display: flex; align-items: center; gap: 14px; }
+.jeu-tete h2 { margin: 0; }
+.jeu-k { display: inline-grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--v1-cloth), var(--garance-pan); color: var(--v1-rsv); font: 700 17px / 1 var(--font-title); letter-spacing: -.04em; box-shadow: 0 8px 14px -10px rgba(30, 15, 5, .8); }
+.jeu-k-grand { width: 72px; height: 72px; font-size: 24px; }
+.jeu-niveau { margin: 4px 0 0; }
+.jeu-reste { margin: 2px 0 12px; }
+.jeu-quetes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.jeu-quete { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1.5px solid var(--v1-line); border-radius: var(--v1-r); }
+.jeu-quete.finie { border-color: var(--v1-matcha); background: color-mix(in srgb, var(--v1-matcha) 12%, transparent); }
+.jeu-quete-coche { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--v1-line-2); border-radius: 50%; font: 700 13px / 1 var(--font-title); }
+.jeu-quete.finie .jeu-quete-coche { border-color: var(--v1-matcha-text); background: var(--v1-matcha-text); color: var(--v1-rsv); }
+:root[data-theme="nuit"] .jeu-quete.finie .jeu-quete-coche { color: #15100C; }
+.jeu-quete-t { display: grid; gap: 5px; min-width: 0; }
+.jeu-quete-barre { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--v1-paper-3); }
+:root[data-theme="nuit"] .jeu-quete-barre { background: #3A2C1F; }
+.jeu-quete-barre i { display: block; height: 100%; width: var(--l); background: var(--garance-pan); }
+.jeu-quete.finie .jeu-quete-barre i { background: var(--v1-matcha-text); }
+.jeu-quete-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.jeu-quete.finie .jeu-quete-n { color: var(--v1-matcha-text); }
+.jeu-pied { margin: 12px 0 0; }
+.jeu-serie.allumee > span:first-child, .jeu-serie.allumee { color: inherit; }
+.jeu-serie > span[lang="ja"], span.jeu-serie[lang="ja"] { color: var(--v1-accent-text); font-family: var(--font-title); }
+.jeu-serie.allumee > span[lang="ja"], span.jeu-serie.allumee[lang="ja"] { color: var(--v1-lamp); text-shadow: 0 0 8px color-mix(in srgb, var(--v1-lamp) 60%, transparent); }
+.jeu-grille { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+.jeu-chiffres { display: grid; gap: 10px; margin: 0; }
+.jeu-chiffres div { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--v1-line); }
+.jeu-chiffres dd { margin: 0; font: 700 18px / 1.2 var(--font-title); font-variant-numeric: tabular-nums; }
+.jeu-trophees { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.jeu-trophee { display: grid; grid-template-columns: 48px 1fr; gap: 12px; align-items: start; padding: 12px; border: 1.5px dashed var(--v1-line-2); border-radius: var(--v1-r); }
+.jeu-trophee-k { display: inline-grid; place-items: center; width: 48px; height: 48px; border: 1.5px solid var(--v1-line-2); border-radius: 50%; color: var(--color-text-muted, inherit); font: 700 16px / 1 var(--font-title); }
+.jeu-trophee-t { display: grid; gap: 3px; }
+.jeu-trophee-t > span { font-size: 14px; }
+.jeu-trophee-etat { font-weight: 700; color: var(--color-text-muted, inherit); }
+.jeu-trophee.obtenu { border-style: solid; border-color: var(--v1-lamp); background: color-mix(in srgb, var(--v1-lamp) 10%, transparent); }
+.jeu-trophee.obtenu .jeu-trophee-k { border: 0; background: var(--v1-cloth), var(--garance-pan); color: var(--v1-rsv); }
+.jeu-trophee.obtenu .jeu-trophee-etat { color: var(--v1-accent-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .jeu-jauge i, .jeu-quete-barre i { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
+}
+@media (max-width: 720px) { .jeu-grille { grid-template-columns: 1fr; } }
+.vue-quetes .carte { max-width: none; }
+.carte .jeu-quetes, .carte .jeu-trophees { padding-left: 0; }

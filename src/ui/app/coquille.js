@@ -29,7 +29,7 @@ import { vueKana } from './vue-kana.js';
 import { vueAnki } from './vue-anki.js';
 import { vueErreurs } from './vue-erreurs.js';
 import { exporterSauvegarde } from './sauvegarde.js';
-import { appliquerTheme, THEME_DEFAUT } from './theme.js';
+import { appliquerTheme, THEME_DEFAUT, appliquerSaison, SAISON_DEFAUT } from './theme.js';
 import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 import { documents } from '../../app/documents.js';
 import { REGISTRE } from './espaces/registre.js';
@@ -100,6 +100,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     if (modeFur === 'niveau' && ctx.cat) definirKanjiConnus(kanjiConnus(ctx.cat.lecons(), journal.view.prefs)); else definirKanjiConnus(null);
     if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
+    appliquerSaison(lirePref(journal, 'affichage.saison', SAISON_DEFAUT));
   };
   appliquerPrefs();
 
