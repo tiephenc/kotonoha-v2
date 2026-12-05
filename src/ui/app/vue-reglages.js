@@ -9,7 +9,7 @@ import { pointsAuto, sauvegardeDuPoint, dernierExport } from '../../app/sauvegar
 import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
-import { THEMES, THEME_DEFAUT } from './theme.js';
+import { THEMES, THEME_DEFAUT, SAISONS, SAISON_DEFAUT, NOM_SAISON } from './theme.js';
 import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/seance.js';
 import { sectionMigrationV1 } from './migration-v1-apercu.js';
 import { serviceCompte } from '../../infra/compte.js';
@@ -47,6 +47,20 @@ export function vueReglages(ctx) {
   majTheme();
   const choixTheme = h('fieldset', { class: 'chk-groupe', id: 'reg-theme' }, h('legend', {}, 'Thème'),
     ...radiosTheme.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_THEME[r.value]))));
+  // Couleurs : palette de la saison (selon la date par défaut), ou classiques de la V1.
+  const LIB_SAISON = { auto: 'Selon la date (la palette change avec la saison)', automne: 'Automne (bordeaux, ocre, cuivre)', ete: 'Été (olive, sable, corail)', printemps: 'Printemps (rouge, vert, crème)', hiver: 'Hiver (violets et bleus)', classique: 'Classique (garance et écru de la V1)' };
+  const radiosSaison = SAISONS.map((v) => {
+    const input = h('input', { type: 'radio', name: 'reg-saison', id: `reg-saison-${v}`, value: v, class: 'chk-input' });
+    input.addEventListener('change', async () => {
+      if (!input.checked) return;
+      try { const r = await reglerPref(j, 'affichage.saison', v); ctx.confirmer(r, `Couleurs${String.fromCharCode(160)}: ${NOM_SAISON[v]}.`); } catch (e) { ctx.echec(e); majSaison(); }
+    });
+    return input;
+  });
+  const majSaison = () => { const p = lirePref(j, 'affichage.saison', SAISON_DEFAUT); for (const r of radiosSaison) r.checked = r.value === p; };
+  majSaison();
+  const choixSaison = h('fieldset', { class: 'chk-groupe', id: 'reg-saison' }, h('legend', {}, 'Couleurs de saison'),
+    ...radiosSaison.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_SAISON[r.value]))));
   // Séance quotidienne : durée visée, part des révisions, jours de repos (core/seance.js), enregistrés dans le journal.
   const lireSeance = () => reglagesSeance((s, d) => lirePref(j, s, d));
   const ecrire = async (sujet, v, texte, restaurer) => { try { const r = await reglerPref(j, sujet, v); ctx.confirmer(r, texte); } catch (e) { ctx.echec(e); restaurer(); } };
@@ -212,7 +226,7 @@ export function vueReglages(ctx) {
     h('section', { class: 'carte', 'aria-labelledby': 'reg-aff' }, h('h2', { id: 'reg-aff' }, 'Affichage'),
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
-      choixTheme),
+      choixTheme, choixSaison),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de KOTONOHA V1, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels, ne sont jamais notés ni utilisés en examen blanc, et leur niveau n’est pas certifié.`), swPerso.element),
@@ -239,5 +253,5 @@ export function vueReglages(ctx) {
   }
   const finVoix = surVoix(majVoix);
   const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
 }

@@ -18,6 +18,7 @@ import { bandeau, journalSemaine, bienvenue, bienvenueAAfficher } from './accuei
 import { focusAffiche, poseFocus } from './cadre-logique.js';
 import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
 import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
+import { carteQuetes } from './jeu.js';
 
 const NB = ' ';
 
@@ -86,7 +87,7 @@ export function vueAccueil(ctx) {
   let actif = true, tour = 0;
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   // Cadre repris de la V1 : bandeau de chiffres de l'affiche, journal de la semaine, bienvenue au premier lancement, renard selon le moment.
-  const faits = bandeau(ctx), journalSem = journalSemaine(ctx);
+  const faits = bandeau(ctx), journalSem = journalSemaine(ctx), quetes = carteQuetes(ctx);
   const zoneBienvenue = h('div', { id: 'acc-bienvenue' });
   const renardSeance = h('span', { class: 'seance-renard' });
   let poseSeance = '';
@@ -102,7 +103,7 @@ export function vueAccueil(ctx) {
   };
   const rendre = () => {
     const prefs = ctx.prefs(), num = ++tour;
-    majBienvenue(); faits.maj(); journalSem.maj();
+    majBienvenue(); faits.maj(); journalSem.maj(); quetes.maj();
     majRenard(momentDe(ctx.maintenant()).moment, reglagesDe(ctx), jourLocal(ctx.maintenant()));
     const cour = niveauCourant(ctx, prefs);
     const suite = cour.suite;
@@ -214,7 +215,7 @@ export function vueAccueil(ctx) {
             h('p', { class: 'seance-salut' }, h('span', { lang: 'ja' }, sc.salut.ja), h('span', { class: 'seance-salut-fr' }, `${sc.salut.fr}. Voici la séance du jour.`))),
           zoneJour),
         zoneReprise, zoneRappel),
-      h('div', { class: 'accueil-cote' }, zoneAcquis)),
+      h('div', { class: 'accueil-cote' }, quetes.element, zoneAcquis)),
     journalSem.element,
     h('section', { class: 'lieux', 'aria-labelledby': 'acc-lieux' },
       h('div', { class: 'lieux-tete' }, h('h2', { id: 'acc-lieux' }, 'Les pièces de la maison'),

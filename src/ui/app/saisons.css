@@ -1,0 +1,151 @@
+/* KOTONOHA 2 · palettes des saisons (demande de l'utilisateur, décembre 2026) : le site change de couleurs avec la saison
+   (automne, été, printemps, hiver) et avec le moment (jour, nuit). Chargée après visage-v1.css : elle ne redéfinit que des jetons
+   (couleurs sémantiques de jetons.css et vocabulaire « V1 »), jamais une règle. Contrastes vérifiés (WCAG 2.2 AA, 4,5:1 au moins
+   pour tout texte : texte, liens, actions, texte sur teinture). La saison vient de html[data-saison] (theme.js, theme-tot.js) ;
+   « classique » (V1 : garance et écru) n'en pose aucune. Fichier généré : modifier les palettes, puis régénérer. */
+
+/* ——— automne (bordeaux, ocre, brun, cuivre, crème) ——— */
+:root[data-saison="automne"] {
+  --color-bg: #F3E3C3; --color-surface: #FBF1DB; --color-surface-2: #EBD5A9;
+  --color-text: #2B1A10; --color-text-2: #4A3020; --color-text-3: #6A4A30;
+  --color-action: #6F1D1B; --color-on-action: #FFE6A7; --color-link: #6F1D1B; --color-error: #6F1D1B;
+  --color-light: #BB9457; --color-dye-noren: #432818; --color-on-dye: #FFE6A7;
+  --color-border: rgba(34, 20, 12, .16); --color-border-strong: rgba(34, 20, 12, .32); --color-field-border: #6A4A30;
+  --color-focus: #2B1A10; --color-focus-on-dye: #FFE6A7;
+  --v1-noren: #432818; --v1-noren-2: #2E1B10; --v1-rsv: #FFE6A7; --v1-rsv-2: #FFE6A7CC;
+  --v1-accent-text: #7E2B1F; --v1-matcha: #99582A; --v1-matcha-text: #6B3E1C; --v1-lamp: #BB9457; --v1-kaki: #99582A;
+  --v1-line: rgba(34, 20, 12, .16); --v1-line-2: rgba(34, 20, 12, .32); --v1-paper-3: #EBD5A9;
+  --v1-field: #6F1D1B; --v1-field-type: #FFE6A7; --v1-field-acc: #FFE6A7;
+  --v1-pan-rev: #432818; --v1-pan-les: #6F1D1B; --v1-pan-def: #432818;
+  --garance-pan: #6F1D1B; --mousse: #99582A; --mousse-texte: #6B3E1C; --lanterne: #BB9457;
+  --plaque: #EBD5A9; --plaque-texte: #2B1A10; --plaque-bord: rgba(34, 20, 12, .3); --pierre: #EBD5A9; --pierre-bord: rgba(34, 20, 12, .3);
+}
+:root[data-saison="automne"][data-theme="nuit"] {
+  --color-bg: #1C110B; --color-surface: #281910; --color-surface-2: #382316;
+  --color-text: #FBECCB; --color-text-2: #E7D2A8; --color-text-3: #CDB287;
+  --color-action: #E0B46F; --color-on-action: #1C110B; --color-link: #EDC489; --color-error: #EDC489;
+  --color-light: #BB9457; --color-dye-noren: #3E1412; --color-on-dye: #FFE6A7;
+  --color-border: rgba(251, 236, 203, .14); --color-border-strong: rgba(251, 236, 203, .3); --color-field-border: #CDB287;
+  --color-focus: #FBECCB; --color-focus-on-dye: #FFE6A7;
+  --v1-noren: #3E1412; --v1-noren-2: #2C0E0D; --v1-rsv: #FFE6A7; --v1-rsv-2: #FFE6A7CC;
+  --v1-accent-text: #F09A86; --v1-matcha: #C9874E; --v1-matcha-text: #D9A06A; --v1-lamp: #BB9457; --v1-kaki: #99582A;
+  --v1-line: rgba(251, 236, 203, .14); --v1-line-2: rgba(251, 236, 203, .3); --v1-paper-3: #382316;
+  --v1-field: #3E1412; --v1-field-type: #FFE6A7; --v1-field-acc: #E0B46F;
+  --v1-pan-rev: #3E1412; --v1-pan-les: #6F1D1B; --v1-pan-def: #2C0E0D;
+  --garance-pan: #6F1D1B; --mousse: #C9874E; --mousse-texte: #D9A06A; --lanterne: #BB9457;
+  --plaque: #382316; --plaque-texte: #FBECCB; --plaque-bord: rgba(251, 236, 203, .3); --pierre: #382316; --pierre-bord: rgba(251, 236, 203, .3);
+}
+
+/* ——— été (olive, sable, orange, corail, rouille) ——— */
+:root[data-saison="ete"] {
+  --color-bg: #FAEDCB; --color-surface: #FFF7E3; --color-surface-2: #F3D9A0;
+  --color-text: #2A2410; --color-text-2: #433A18; --color-text-3: #5E5323;
+  --color-action: #772F1A; --color-on-action: #FFF1D2; --color-link: #772F1A; --color-error: #772F1A;
+  --color-light: #F2A65A; --color-dye-noren: #585123; --color-on-dye: #FFF1D2;
+  --color-border: rgba(42, 36, 16, .16); --color-border-strong: rgba(42, 36, 16, .32); --color-field-border: #5E5323;
+  --color-focus: #2A2410; --color-focus-on-dye: #FFF1D2;
+  --v1-noren: #585123; --v1-noren-2: #433E1A; --v1-rsv: #FFF1D2; --v1-rsv-2: #FFF1D2CC;
+  --v1-accent-text: #8F3A1E; --v1-matcha: #585123; --v1-matcha-text: #585123; --v1-lamp: #F2A65A; --v1-kaki: #F58549;
+  --v1-line: rgba(42, 36, 16, .16); --v1-line-2: rgba(42, 36, 16, .32); --v1-paper-3: #F3D9A0;
+  --v1-field: #772F1A; --v1-field-type: #FFF1D2; --v1-field-acc: #FFF1D2;
+  --v1-pan-rev: #585123; --v1-pan-les: #772F1A; --v1-pan-def: #585123;
+  --garance-pan: #772F1A; --mousse: #585123; --mousse-texte: #585123; --lanterne: #F2A65A;
+  --plaque: #F3D9A0; --plaque-texte: #2A2410; --plaque-bord: rgba(42, 36, 16, .3); --pierre: #F3D9A0; --pierre-bord: rgba(42, 36, 16, .3);
+}
+:root[data-saison="ete"][data-theme="nuit"] {
+  --color-bg: #1B190B; --color-surface: #26230F; --color-surface-2: #363216;
+  --color-text: #FFF2D3; --color-text-2: #EEDDB0; --color-text-3: #D6C48F;
+  --color-action: #F2A65A; --color-on-action: #1B190B; --color-link: #F6B47C; --color-error: #F6B47C;
+  --color-light: #EEC170; --color-dye-noren: #4A1F10; --color-on-dye: #FFF1D2;
+  --color-border: rgba(255, 242, 211, .14); --color-border-strong: rgba(255, 242, 211, .3); --color-field-border: #D6C48F;
+  --color-focus: #FFF2D3; --color-focus-on-dye: #FFF1D2;
+  --v1-noren: #4A1F10; --v1-noren-2: #36160B; --v1-rsv: #FFF1D2; --v1-rsv-2: #FFF1D2CC;
+  --v1-accent-text: #F8A07A; --v1-matcha: #A89F52; --v1-matcha-text: #D6CB7A; --v1-lamp: #EEC170; --v1-kaki: #F58549;
+  --v1-line: rgba(255, 242, 211, .14); --v1-line-2: rgba(255, 242, 211, .3); --v1-paper-3: #363216;
+  --v1-field: #4A1F10; --v1-field-type: #FFF1D2; --v1-field-acc: #F2A65A;
+  --v1-pan-rev: #4A1F10; --v1-pan-les: #772F1A; --v1-pan-def: #36160B;
+  --garance-pan: #772F1A; --mousse: #A89F52; --mousse-texte: #D6CB7A; --lanterne: #EEC170;
+  --plaque: #363216; --plaque-texte: #FFF2D3; --plaque-bord: rgba(255, 242, 211, .3); --pierre: #363216; --pierre-bord: rgba(255, 242, 211, .3);
+}
+
+/* ——— printemps (rouge, vert profond, vert tendre, crème, brun) ——— */
+:root[data-saison="printemps"] {
+  --color-bg: #F1EECF; --color-surface: #FBF9E7; --color-surface-2: #E0E5BC;
+  --color-text: #2B1A13; --color-text-2: #43291F; --color-text-3: #5E4436;
+  --color-action: #B81F2B; --color-on-action: #FFFBEA; --color-link: #A51C27; --color-error: #A51C27;
+  --color-light: #87C38F; --color-dye-noren: #226F54; --color-on-dye: #F4F0BB;
+  --color-border: rgba(43, 26, 19, .16); --color-border-strong: rgba(43, 26, 19, .32); --color-field-border: #5E4436;
+  --color-focus: #2B1A13; --color-focus-on-dye: #F4F0BB;
+  --v1-noren: #226F54; --v1-noren-2: #1A5641; --v1-rsv: #F4F0BB; --v1-rsv-2: #F4F0BBCC;
+  --v1-accent-text: #A51C27; --v1-matcha: #87C38F; --v1-matcha-text: #1D5E47; --v1-lamp: #87C38F; --v1-kaki: #43291F;
+  --v1-line: rgba(43, 26, 19, .16); --v1-line-2: rgba(43, 26, 19, .32); --v1-paper-3: #E0E5BC;
+  --v1-field: #226F54; --v1-field-type: #F4F0BB; --v1-field-acc: #F4F0BB;
+  --v1-pan-rev: #226F54; --v1-pan-les: #B81F2B; --v1-pan-def: #226F54;
+  --garance-pan: #B81F2B; --mousse: #87C38F; --mousse-texte: #1D5E47; --lanterne: #87C38F;
+  --plaque: #E0E5BC; --plaque-texte: #2B1A13; --plaque-bord: rgba(43, 26, 19, .3); --pierre: #E0E5BC; --pierre-bord: rgba(43, 26, 19, .3);
+}
+:root[data-saison="printemps"][data-theme="nuit"] {
+  --color-bg: #101B15; --color-surface: #18271F; --color-surface-2: #22372C;
+  --color-text: #F6F3D6; --color-text-2: #E2E3C0; --color-text-3: #C3C9A3;
+  --color-action: #F07A83; --color-on-action: #101B15; --color-link: #F6A0A6; --color-error: #F6A0A6;
+  --color-light: #87C38F; --color-dye-noren: #43291F; --color-on-dye: #F4F0BB;
+  --color-border: rgba(246, 243, 214, .14); --color-border-strong: rgba(246, 243, 214, .3); --color-field-border: #C3C9A3;
+  --color-focus: #F6F3D6; --color-focus-on-dye: #F4F0BB;
+  --v1-noren: #43291F; --v1-noren-2: #311D15; --v1-rsv: #F4F0BB; --v1-rsv-2: #F4F0BBCC;
+  --v1-accent-text: #F6A0A6; --v1-matcha: #87C38F; --v1-matcha-text: #9FD3A6; --v1-lamp: #87C38F; --v1-kaki: #43291F;
+  --v1-line: rgba(246, 243, 214, .14); --v1-line-2: rgba(246, 243, 214, .3); --v1-paper-3: #22372C;
+  --v1-field: #1A5641; --v1-field-type: #F4F0BB; --v1-field-acc: #F4F0BB;
+  --v1-pan-rev: #43291F; --v1-pan-les: #8E1A24; --v1-pan-def: #311D15;
+  --garance-pan: #8E1A24; --mousse: #87C38F; --mousse-texte: #9FD3A6; --lanterne: #87C38F;
+  --plaque: #22372C; --plaque-texte: #F6F3D6; --plaque-bord: rgba(246, 243, 214, .3); --pierre: #22372C; --pierre-bord: rgba(246, 243, 214, .3);
+}
+
+/* ——— hiver (rose, violet, indigo, bleu, cyan : néons nostalgiques) ——— */
+:root[data-saison="hiver"] {
+  --color-bg: #ECEEFA; --color-surface: #F8F9FE; --color-surface-2: #DCE2F7;
+  --color-text: #160F38; --color-text-2: #2D2466; --color-text-3: #4A4380;
+  --color-action: #3A0CA3; --color-on-action: #FFFFFF; --color-link: #560BAD; --color-error: #560BAD;
+  --color-light: #4361EE; --color-dye-noren: #480CA8; --color-on-dye: #F3F0FF;
+  --color-border: rgba(22, 15, 56, .16); --color-border-strong: rgba(22, 15, 56, .32); --color-field-border: #4A4380;
+  --color-focus: #160F38; --color-focus-on-dye: #F3F0FF;
+  --v1-noren: #480CA8; --v1-noren-2: #3A0CA3; --v1-rsv: #F3F0FF; --v1-rsv-2: #F3F0FFCC;
+  --v1-accent-text: #9C1488; --v1-matcha: #4895EF; --v1-matcha-text: #2F48B8; --v1-lamp: #4361EE; --v1-kaki: #B5179E;
+  --v1-line: rgba(22, 15, 56, .16); --v1-line-2: rgba(22, 15, 56, .32); --v1-paper-3: #DCE2F7;
+  --v1-field: #3A0CA3; --v1-field-type: #F3F0FF; --v1-field-acc: #F3F0FF;
+  --v1-pan-rev: #480CA8; --v1-pan-les: #7209B7; --v1-pan-def: #480CA8;
+  --garance-pan: #7209B7; --mousse: #4895EF; --mousse-texte: #2F48B8; --lanterne: #4361EE;
+  --plaque: #DCE2F7; --plaque-texte: #160F38; --plaque-bord: rgba(22, 15, 56, .3); --pierre: #DCE2F7; --pierre-bord: rgba(22, 15, 56, .3);
+}
+:root[data-saison="hiver"][data-theme="nuit"] {
+  --color-bg: #0C0A24; --color-surface: #151135; --color-surface-2: #211A4E;
+  --color-text: #EEEAFF; --color-text-2: #D6D0F5; --color-text-3: #B7B0E0;
+  --color-action: #4CC9F0; --color-on-action: #0C0A24; --color-link: #7FD8F5; --color-error: #7FD8F5;
+  --color-light: #F72585; --color-dye-noren: #2A0A6E; --color-on-dye: #F3F0FF;
+  --color-border: rgba(238, 234, 255, .14); --color-border-strong: rgba(238, 234, 255, .3); --color-field-border: #B7B0E0;
+  --color-focus: #EEEAFF; --color-focus-on-dye: #F3F0FF;
+  --v1-noren: #2A0A6E; --v1-noren-2: #1E0752; --v1-rsv: #F3F0FF; --v1-rsv-2: #F3F0FFCC;
+  --v1-accent-text: #FF7AB8; --v1-matcha: #4895EF; --v1-matcha-text: #7FD8F5; --v1-lamp: #F72585; --v1-kaki: #B5179E;
+  --v1-line: rgba(238, 234, 255, .14); --v1-line-2: rgba(238, 234, 255, .3); --v1-paper-3: #211A4E;
+  --v1-field: #2A0A6E; --v1-field-type: #F3F0FF; --v1-field-acc: #4CC9F0;
+  --v1-pan-rev: #2A0A6E; --v1-pan-les: #560BAD; --v1-pan-def: #1E0752;
+  --garance-pan: #560BAD; --mousse: #4895EF; --mousse-texte: #7FD8F5; --lanterne: #F72585;
+  --plaque: #211A4E; --plaque-texte: #EEEAFF; --plaque-bord: rgba(238, 234, 255, .3); --pierre: #211A4E; --pierre-bord: rgba(238, 234, 255, .3);
+}
+
+/* ——— Règles de visage-v1.css aux couleurs fixes de la V1, rendues aux jetons quand une saison est active ——— */
+:root[data-saison] .entete::after { background: linear-gradient(var(--v1-kaki), var(--v1-noren-2)); }
+:root[data-saison] .entete nav:not(.sous-nav) { border-top-color: var(--v1-kaki); }
+:root[data-saison] .accueil-tete::after { background: var(--color-surface); border-top-color: var(--color-text); }
+:root[data-saison][data-theme="nuit"] .accueil-tete::after { border-top-color: var(--v1-lamp); }
+:root[data-saison] .accueil-tete .tn-date, :root[data-saison] .tn-faits dt { color: var(--v1-accent-text); }
+:root[data-saison] .accueil-tete .tete-noren .chapeau, :root[data-saison] .tn-faits { color: var(--color-text); }
+:root[data-saison][data-theme="nuit"] .prog-barre, :root[data-saison][data-theme="nuit"] .pq-jauge,
+:root[data-saison][data-theme="nuit"] .jeu-jauge, :root[data-saison][data-theme="nuit"] .jeu-quete-barre { background: var(--color-surface-2); }
+:root[data-saison] .jour-etape .btn-principal, :root[data-saison] .jour-etape .btn-secondaire:hover:not([aria-disabled="true"]) { color: var(--v1-noren-2); }
+:root[data-saison] .lieu:nth-child(4n+2) .lieu-k { --kj: var(--garance-pan); }
+:root[data-saison] .lieu:nth-child(4n+3) .lieu-k { --kj: var(--v1-noren); }
+:root[data-saison] .lieu:nth-child(4n+4) .lieu-k { --kj: var(--v1-kaki); }
+:root[data-saison] .pq-k { color: var(--v1-rsv); }
+:root[data-saison] .affiche-renard .kit .fk { fill: var(--v1-noren); }
+/* degré « maîtrisé » : texte crème sur la teinture de la saison (le vert de saison est trop clair pour porter du texte) */
+:root[data-saison] .vue-maitrise .degre-maitrise { background: var(--v1-noren); border-color: var(--v1-noren); color: var(--v1-rsv); }

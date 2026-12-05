@@ -163,3 +163,23 @@
 .focus-lanterne::before { content: ""; position: absolute; left: 50%; top: -9px; width: 1.5px; height: 8px; background: var(--color-border); }
 .focus-lanterne::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 1.5px; background: var(--color-border); opacity: .6; }
 .focus-lanterne.allumee { background: var(--lanterne, #E59A2E); border-color: var(--garance-pan, #A3302A); box-shadow: 0 0 14px 3px color-mix(in srgb, var(--lanterne, #E59A2E) 55%, transparent); }
+
+/* Ludification : pastille de niveau (niveau, jauge d'XP, série). Lien vers « Quêtes et trophées ». */
+.btn-jeu { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 6px; border: 1.5px solid var(--v1-line-2); border-radius: 22px; color: var(--color-text); text-decoration: none; white-space: nowrap; font: 700 13px / 1 var(--font-body); }
+.btn-jeu:hover { background: var(--v1-paper-3, #D8C6A3); }
+.btn-jeu:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.btn-jeu-k { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--v1-cloth), var(--garance-pan); color: var(--v1-rsv); font: 700 12px / 1 var(--font-title); letter-spacing: -.04em; }
+.btn-jeu-t { display: grid; gap: 4px; min-width: 52px; }
+.btn-jeu-serie { display: inline-flex; align-items: center; gap: 2px; color: var(--color-text-muted, inherit); font-variant-numeric: tabular-nums; }
+.btn-jeu-serie.allumee span { color: var(--v1-lamp); }
+@media (max-width: 720px) {
+  .btn-jeu { padding: 0 8px 0 5px; gap: 6px; }
+  .btn-jeu-t { min-width: 0; }
+  .btn-jeu-t .jeu-jauge { display: none; }
+}
+@media (max-width: 480px) {
+  .btn-jeu { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .btn-jeu-t, .btn-jeu-serie { display: none; }
+}
+/* Très petits écrans (moins de 380 px) : la place manque dans l'en-tête ; le niveau reste sur l'accueil (carte « Quêtes du jour »). */
+@media (max-width: 379px) { .btn-jeu { display: none; } }
