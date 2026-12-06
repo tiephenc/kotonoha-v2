@@ -1,7 +1,7 @@
 // KOTONOHA 2 · ludification, partie affichage : pastille de niveau de l'en-tête, carte « Quêtes du jour » de l'accueil, mesures de
 // maîtrise des trophées. Les règles (XP, niveaux, quêtes, série, trophées) sont dans core/jeu.js ; tout vient du journal.
 import { h, NB } from './dom.js';
-import { bilanJeu, activiteParJour, etatTrophees, CLE_TROPHEE, texteXp, TROPHEES } from '../../core/jeu.js';
+import { bilanJeu, activiteParJour, etatTrophees, CLE_TROPHEE, texteXp, TROPHEES, estLeconCursus, leconsCursusTerminees } from '../../core/jeu.js';
 import { jourLocal } from '../../core/revision.js';
 import { estRepos } from '../../core/seance.js';
 import { consolidate } from '../../core/consolidation.js';
@@ -16,20 +16,35 @@ import { NIVEAUX_OUVERTS } from './routeur.js';
 const fixer = (el, k, v) => { el.style.setProperty(k, String(v)); return el; };
 const pct = (x, n) => (n ? Math.min(100, Math.round((x / n) * 100)) : 0);
 
+/** Leçons du cursus (N5 à N2) terminées : marquées, ou toutes leurs sections étudiées (règle du parcours). */
+export function leconsCursus(ctx) {
+  const prefs = ctx.prefs();
+  if (!ctx.cat) return leconsCursusTerminees(prefs);
+  return ctx.cat.lecons().filter((l) => estLeconCursus(l.numero) && etatLecon(l, prefs).etat === 'terminee').length;
+}
+
 /** Bilan de jeu du moment (mis en cache tant que le journal ne change pas). */
 export function bilanCourant(ctx) {
-  const ops = ctx.journal.ops, jour = jourLocal(ctx.maintenant());
+  const ops = ctx.journal.ops, jour = jourLocal(ctx.maintenant()), cat = !!ctx.cat;
   const c = ctx._jeu;
-  if (c && c.n === ops.length && c.jour === jour) return c.bilan;
+  if (c && c.n === ops.length && c.jour === jour && c.cat === cat) return c.bilan;
   const repos = reglagesDe(ctx).repos;
-  const bilan = bilanJeu(activiteParJour(mesures(ops), sectionsParJour(ops, jourLocal)), jour, (j) => estRepos(j, repos));
-  ctx._jeu = { n: ops.length, jour, bilan };
+  const bilan = bilanJeu(activiteParJour(mesures(ops), sectionsParJour(ops, jourLocal)), jour, (j) => estRepos(j, repos), leconsCursus(ctx));
+  ctx._jeu = { n: ops.length, jour, cat, bilan };
   return bilan;
+}
+
+const leconsTexte = (k) => `${k}${NB}leçon${k > 1 ? 's' : ''}`;
+/** Ce qu'il faut pour le niveau suivant : XP, leçons du cursus, ou rien au dernier niveau. */
+export function texteSuivant(n) {
+  if (n.max) return 'Dernier niveau : vous avez terminé le cursus, du N5 au N2.';
+  const xp = n.pour - n.dans, parts = [xp > 0 ? texteXp(xp) : null, n.leconsManquantes ? `${leconsTexte(n.leconsManquantes)} du parcours à terminer` : null].filter(Boolean);
+  return `${parts.join(' et ')} avant le niveau ${n.niveau + 1}.`;
 }
 
 /** Jauge d'XP du niveau en cours. */
 export function jaugeXp(n, classe = '') {
-  return h('div', { class: `jeu-jauge ${classe}`, role: 'img', 'aria-label': `${n.dans} XP sur ${n.pour} vers le niveau ${n.niveau + 1}` },
+  return h('div', { class: `jeu-jauge ${classe}`, role: 'img', 'aria-label': n.max ? 'Dernier niveau atteint : cursus terminé' : `${n.dans} XP sur ${n.pour} vers le niveau ${n.niveau + 1}${n.leconsManquantes ? `, et ${leconsTexte(n.leconsManquantes)} à terminer` : ''}` },
     fixer(h('i', {}), '--l', `${pct(n.dans, n.pour)}%`));
 }
 
@@ -44,7 +59,7 @@ export function pastilleJeu(ctx) {
       h('span', { class: 'btn-jeu-k', lang: 'ja', 'aria-hidden': 'true' }, n.k),
       h('span', { class: 'btn-jeu-t' }, h('b', {}, `Niv.${NB}${n.niveau}`), jaugeXp(n, 'jeu-jauge-mini')),
       s.actuelle ? h('span', { class: `btn-jeu-serie${s.aujourdhui ? ' allumee' : ''}`, 'aria-hidden': 'true' }, h('span', { lang: 'ja' }, '灯'), String(s.actuelle)) : null,
-      h('span', { class: 'kds-masque' }, ` (${n.titre}, ${n.dans} XP sur ${n.pour}${s.actuelle ? `, série de ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}` : ''}. Quêtes et trophées)`)].filter(Boolean));
+      h('span', { class: 'kds-masque' }, ` (${n.titre}, ${n.max ? 'dernier niveau' : `${n.dans} XP sur ${n.pour}`}${s.actuelle ? `, série de ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}` : ''}. Quêtes et trophées)`)].filter(Boolean));
   };
   maj();
   return { element: el, maj };
@@ -73,7 +88,7 @@ export function carteQuetes(ctx) {
         h('div', {}, h('h2', { id: 'acc-quetes-t' }, 'Quêtes du jour'),
           h('p', { class: 'jeu-niveau' }, h('b', {}, `Niveau ${n.niveau}`), ` · ${n.titre} · ${texteXp(B.xpAujourdhui)} aujourd’hui`))),
       jaugeXp(n),
-      h('p', { class: 'aide-courte jeu-reste' }, `${texteXp(n.pour - n.dans)} avant le niveau ${n.niveau + 1}.`),
+      h('p', { class: 'aide-courte jeu-reste' }, texteSuivant(n)),
       listeQuetes(B.quetes),
       ...(trophee ? [h('p', { class: 'jeu-trophee-suivant' }, h('span', { class: 'jeu-trophee-k', lang: 'ja', 'aria-hidden': 'true' }, trophee.k),
         h('span', {}, `Prochain trophée${NB}: `, h('b', {}, trophee.titre), ` · ${trophee.valeur} sur ${trophee.but}`))] : []),
@@ -92,7 +107,7 @@ export function carteQuetes(ctx) {
 /** Mesures de maîtrise réelles. Les fiches sont lues à part (chargement du paquet Anki). */
 export function mesuresMaitrise(ctx) {
   const prefs = ctx.prefs();
-  const M = { lecons: null, leconsVerifiees: null, niveaux: null, mots: null, kanji: null, fichesMures: null };
+  const M = { lecons: null, leconsCursus: null, leconsVerifiees: null, niveaux: null, mots: null, kanji: null, fichesMures: null };
   if (ctx.cat) {
     let lecons = 0, niveaux = 0;
     for (const niv of NIVEAUX_OUVERTS) {
@@ -100,7 +115,7 @@ export function mesuresMaitrise(ctx) {
       const t = ls.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
       lecons += t; if (ls.length && t === ls.length) niveaux++;
     }
-    M.lecons = lecons; M.niveaux = niveaux;
+    M.lecons = lecons; M.niveaux = niveaux; M.leconsCursus = leconsCursus(ctx);
     try { M.leconsVerifiees = [...suivi(ctx).parLecon.values()].filter(leconVerifiee).length; } catch { /* banque indisponible */ }
   }
   // Mots et kanji consolidés : toutes leurs facettes travaillées sont en M3 ou au-delà (l'échéance n'y change rien).

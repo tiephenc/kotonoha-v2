@@ -4,6 +4,8 @@
 // en commençant au N4 ; un bloc réussi fait monter, un bloc échoué fait descendre ; le test s'arrête dès que le niveau est
 // encadré. Aucun retour question par question ; « Je ne sais pas » compte comme non su. L'apprenant choisit ensuite.
 
+import { melangerOptions } from './melange.js';
+
 export const ORDRE = Object.freeze(['N5', 'N4', 'N3', 'N2', 'N1']);
 export const DEPART = 'N4';
 export const PAR_COMPETENCE_NIVEAU = 2;
@@ -42,8 +44,13 @@ export function blocsParNiveau(questions, { graine = 0, dejaVues = new Set() } =
   return blocs;
 }
 
-/** Déroulement adaptatif. @param {Record<string, any[]>} blocs */
-export function creerTestAdaptatif(blocs, depart = DEPART) {
+/**
+ * Déroulement adaptatif. Avec `graine`, les options de chaque question sont mélangées ICI, une fois : `courant` est la question
+ * telle qu'elle est affichée, et `repondre(choix)` compare l'index affiché à la bonne réponse de cette même question.
+ * @param {Record<string, any[]>} blocs @param {string} [depart] @param {{graine?: string}} [o]
+ */
+export function creerTestAdaptatif(blocsBruts, depart = DEPART, { graine = null } = {}) {
+  const blocs = graine == null ? blocsBruts : Object.fromEntries(Object.entries(blocsBruts).map(([n, qs]) => [n, qs.map((q) => melangerOptions(q, graine))]));
   const niveaux = ORDRE.filter((n) => blocs[n]);
   if (!niveaux.length) throw new Error('aucun bloc de niveau');
   let niveau = niveaux.includes(depart) ? depart : niveaux[0], k = 0, fini = false;

@@ -1,8 +1,8 @@
 // KOTONOHA 2 · espace « Quêtes et trophées » : niveau et XP, quêtes du jour, série (sans punition), trophées de maîtrise.
 import { h, NB } from '../../dom.js';
 import { enteteVue } from '../../art/ornements.js';
-import { bilanCourant, jaugeXp, listeQuetes, mesuresMaitrise, fichesMures, trophees } from '../../jeu.js';
-import { XP, texteXp, seuilNiveau, PALIERS } from '../../../../core/jeu.js';
+import { bilanCourant, jaugeXp, listeQuetes, mesuresMaitrise, fichesMures, trophees, texteSuivant } from '../../jeu.js';
+import { XP, texteXp, seuilNiveau, PALIERS, NIVEAU_MAX, LECONS_CURSUS } from '../../../../core/jeu.js';
 
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
 const jours = (n) => `${n}${NB}jour${n > 1 ? 's' : ''}`;
@@ -23,7 +23,8 @@ export function vue(ctx) {
         h('div', {}, h('h2', { id: 'qt-niveau' }, `Niveau ${n.niveau} · ${n.titre}`),
           h('p', { class: 'jeu-niveau' }, `${texteXp(n.xp)} gagnés · ${texteXp(B.xpAujourdhui)} aujourd’hui`))),
       jaugeXp(n),
-      h('p', { class: 'aide-courte jeu-reste' }, `${texteXp(n.dans)} sur ${fmt(n.pour)} : encore ${texteXp(n.pour - n.dans)} avant le niveau ${n.niveau + 1}.`),
+      h('p', { class: 'aide-courte jeu-reste' }, texteSuivant(n)),
+      h('p', { class: 'aide-courte' }, `Cursus${NB}: ${B.lecons} leçon${B.lecons > 1 ? 's' : ''} terminée${B.lecons > 1 ? 's' : ''} sur ${LECONS_CURSUS} (N5 à N2).`),
       h('h3', {}, 'Quêtes du jour'), listeQuetes(B.quetes),
       h('p', { class: 'aide-courte' }, 'Deux quêtes reviennent chaque jour, la troisième change. Elles se remettent à zéro à minuit.'));
     zoneSerie.replaceChildren(h('h2', { id: 'qt-serie' }, 'Série de jours d’étude'),
@@ -59,8 +60,9 @@ export function vue(ctx) {
       h('ul', { class: 'liste-liens' },
         h('li', {}, `Chaque réponse${NB}: ${texteXp(XP.reponse)}, juste ou non. Se tromper fait partie de l’apprentissage.`),
         h('li', {}, `Chaque section de leçon étudiée${NB}: ${texteXp(XP.section)}.`),
+        h('li', {}, `Chaque leçon du cursus terminée${NB}: ${texteXp(XP.lecon)}.`),
         h('li', {}, `Chaque quête du jour terminée${NB}: ${texteXp(XP.quete)}, et ${texteXp(XP.journee)} de plus quand les trois sont faites.`)),
-      h('p', { class: 'aide-courte' }, `Le niveau 2 demande ${texteXp(seuilNiveau(1))}, puis chaque niveau ${texteXp(50)} de plus. Paliers${NB}: `,
+      h('p', { class: 'aide-courte' }, `Le niveau 2 demande ${texteXp(seuilNiveau(1))}, puis chaque niveau ${texteXp(50)} de plus. Chaque niveau demande aussi sa part du cursus (N5 à N2) : quelques leçons au début, puis davantage ; le niveau ${NIVEAU_MAX}, le dernier, s’atteint en terminant les ${LECONS_CURSUS} leçons. Paliers${NB}: `,
         PALIERS.map((p) => `${p.titre} (${p.k}, niveau ${p.des})`).join(', '), '. L’XP mesure l’effort fourni sur KOTONOHA 2 ; la maîtrise, elle, se lit dans les trophées et le Profil.')));
   rendre();
   return { titre: 'Quêtes et trophées', element: racine, maj: rendre, fin: () => { actif = false; } };

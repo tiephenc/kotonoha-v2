@@ -6,6 +6,7 @@ import { jourLocal } from '../../../../core/revision.js';
 import { lirePref, reglerPref } from '../../../../app/etude.js';
 import { bilanDuJournal, pointsVoyage, etapes, ordonner } from './voyage-progression.js';
 import { LIEUX } from './voyage-donnees.js';
+import { leconsCursus } from '../../jeu.js';
 
 export const ORDRE = ordonner(LIEUX);
 export const LIEU = Object.fromEntries(LIEUX.map((l) => [l.id, l]));
@@ -27,9 +28,9 @@ export async function relireDocuments(ctx) {
 }
 /** Points, étapes et état complet du voyage, dérivés du journal. */
 export function etatVoyage(ctx) {
-  const b = bilan(ctx), p = pointsVoyage(b), et = etapes(ORDRE, p.total);
+  const b = bilan(ctx), p = pointsVoyage(b), lecons = leconsCursus(ctx), et = etapes(ORDRE, p.total, lecons);
   const atteintes = et.filter((e) => e.atteinte);
-  return { b, p, et, atteintes, complet: atteintes.length === et.length, suivante: et.find((e) => e.suivante) || null };
+  return { b, p, lecons, et, atteintes, complet: atteintes.length === et.length, suivante: et.find((e) => e.suivante) || null };
 }
 /** Destination où se trouve la lanterne : celle choisie si elle est atteinte, sinon la dernière atteinte. */
 export function iciDe(ctx, et) {

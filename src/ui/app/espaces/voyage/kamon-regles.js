@@ -16,9 +16,10 @@ export const REGLES = Object.freeze({
   r100: { cible: 100, unite: 'réponses', mesure: (b) => b.reponses, besoin: 'Enregistrer 100 réponses sur le site' },
   r1000: { cible: 1000, unite: 'réponses', mesure: (b) => b.reponses, besoin: 'Enregistrer 1 000 réponses sur le site' },
   r5000: { cible: 5000, unite: 'réponses', mesure: (b) => b.reponses, besoin: 'Enregistrer 5 000 réponses sur le site' },
+  // Le dernier kamon de modules (clé V1 « mod24 ») demande TOUS les modules du cursus : il arrive avec la fin du parcours.
   ...Object.fromEntries([1, 3, 6, 9, 12, 15, 18, 21, 24].map((n) => [`mod${n}`, {
-    cible: n, unite: 'modules', mesure: (b) => modulesTermines(b.leconsMarquees),
-    besoin: n === 1 ? 'Terminer toutes les leçons d’un premier module (marquées comme étudiées)' : `Terminer toutes les leçons de ${n} modules (marquées comme étudiées)`,
+    cible: n === 24 ? NB_MODULES : n, unite: 'modules', mesure: (b) => modulesTermines(b.leconsMarquees),
+    besoin: n === 24 ? `Terminer les ${NB_MODULES} modules du parcours, du N4 au N2 (leçons marquées comme étudiées)` : n === 1 ? 'Terminer toutes les leçons d’un premier module (marquées comme étudiées)' : `Terminer toutes les leçons de ${n} modules (marquées comme étudiées)`,
   }])),
   exam: { cible: 1, unite: 'réponse d’examen', mesure: (b) => b.evaluations, besoin: 'Répondre à une série d’examen blanc (réponses de simulation ou d’évaluation)' },
   lvN4: { cible: 1, unite: 'niveau', mesure: (b) => niveauMesure('N4', b), besoin: 'Terminer tous les modules du niveau N4', detail: (b) => niveauDetail('N4', b) },

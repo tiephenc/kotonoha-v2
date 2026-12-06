@@ -1,7 +1,8 @@
 // KOTONOHA 2 · VOYAGE (#/voyage, #/voyage/<destination>) : carte peinte du Japon et carnet de route.
 // Les 14 destinations de la V1 s'ouvrent selon l'activité et la maîtrise réelles du journal (voir voyage-progression.js : état DÉRIVÉ,
 // recalculé à chaque affichage). Ces points ne mesurent pas le niveau de japonais et ne bloquent aucune leçon.
-import { h, jaFurigana } from '../../dom.js';
+import { h, jaFurigana, NB } from '../../dom.js';
+import { LECONS_CURSUS } from '../../../../core/jeu.js';
 import { barre } from '../../composants-app.js';
 import { hashPour } from '../../routeur.js';
 import { dessin } from './svg-aide.js';
@@ -16,6 +17,8 @@ import { etatVoyage, iciDe, relireDocuments, poiArrete, sujetPoi, reglerPref, LI
 
 const nf = (n) => n.toLocaleString('fr-FR');
 const ETAT_TEXTE = { atteinte: 'Atteinte', suivante: 'Prochaine étape', lointaine: 'Plus loin' };
+/** Ce qui manque pour une étape : points, leçons du cursus, ou les deux. */
+const manque = (e) => [e.reste ? `${nf(e.reste)} point${e.reste > 1 ? 's' : ''}` : null, e.leconsManquantes ? `${nf(e.leconsManquantes)} leçon${e.leconsManquantes > 1 ? 's' : ''} du parcours à terminer` : null].filter(Boolean).join(' et ');
 const MODES = { train: 'En train', bateau: 'En bateau', pied: 'À pied', route: 'Par la route' };
 const recherche = (q) => 'https://fr.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(q);
 const reduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.mouvement === 'reduit';
@@ -27,7 +30,7 @@ export function vue(ctx, r) {
   // Bandeau de jeu : l'avancement de l'espace est le nombre d'étapes atteintes (dérivé du journal à chaque affichage).
   let dernier = null;
   const jeu = bandeauJeu(ctx, () => dernier && { titre: 'Étapes atteintes', valeur: `${dernier.atteintes.length} / ${dernier.et.length}`,
-    detail: `${nf(dernier.p.total)} points de voyage${dernier.suivante ? `, ${nf(dernier.suivante.reste)} avant ${dernier.suivante.lieu.name}` : ''}`, part: dernier.et.length ? dernier.atteintes.length / dernier.et.length : 0 });
+    detail: `${nf(dernier.p.total)} points de voyage${dernier.suivante ? `, ${manque(dernier.suivante)} avant ${dernier.suivante.lieu.name}` : ''}`, part: dernier.et.length ? dernier.atteintes.length / dernier.et.length : 0 });
   racine.append(h('h1', { tabindex: '-1' }, 'Voyage au Japon'),
     h('p', { class: 'chapeau vy-chapeau' }, 'Quatorze étapes de Tokyo à Sapporo, déroulées sur une carte peinte. Votre travail réel (réponses, leçons marquées, minutes d’étude, textes écrits, facettes consolidées) rapporte des points de voyage : chaque étape s’ouvre quand vous en avez assez. Ces points ne mesurent pas votre niveau de japonais, ne baissent jamais quand vous faites une pause, et aucune leçon n’en dépend.'),
     jeu.element, scene);
@@ -61,15 +64,15 @@ export function vue(ctx, r) {
       const prec = et[suivante.rang - 1];
       const b = barre('vy-barre', `Vers ${suivante.lieu.name}`, Math.min(p.total, suivante.lieu.pts), suivante.lieu.pts, 'points');
       bloc.append(h('div', { class: 'vy-prochaine' }, b.element,
-        h('p', { class: 'vy-reste' }, `Il reste ${nf(suivante.reste)} point${suivante.reste > 1 ? 's' : ''} avant ${suivante.lieu.name}${prec ? ` (depuis ${prec.lieu.name})` : ''}. Par exemple :`),
-        h('ul', { class: 'vy-equiv' }, equivalences(suivante.reste).map((e) => h('li', { 'data-cle': e.cle }, e.texte))),
-        h('p', { class: 'vy-aide' }, 'Ces équivalences sont indicatives : tout compte, dans n’importe quel ordre.')));
+        h('p', { class: 'vy-reste' }, `Avant ${suivante.lieu.name}${prec ? ` (depuis ${prec.lieu.name})` : ''}${NB}: ${manque(suivante)}.${suivante.reste ? ' Pour les points, par exemple :' : ''}`),
+        suivante.reste ? h('ul', { class: 'vy-equiv' }, equivalences(suivante.reste).map((e) => h('li', { 'data-cle': e.cle }, e.texte))) : null,
+        h('p', { class: 'vy-aide' }, `Ces équivalences sont indicatives : tout compte, dans n’importe quel ordre. Le voyage avance avec le cursus${NB}: ${nf(etat.lecons)} leçon${etat.lecons > 1 ? 's' : ''} terminée${etat.lecons > 1 ? 's' : ''} sur ${LECONS_CURSUS} (N5 à N2) ; la dernière étape demande de les terminer toutes.`)));
     } else {
       bloc.append(h('p', { class: 'vy-fin' }, 'Tout l’itinéraire est parcouru. Le voyage reste ouvert : vous pouvez revenir sur chaque étape quand vous voulez.'));
     }
     bloc.append(h('h2', { class: 'vy-titre' }, 'L’itinéraire'),
       h('ol', { class: 'vy-itineraire' }, et.map((e) => {
-        const reste = e.atteinte ? (e.lieu.id === ici ? 'Vous êtes ici' : ETAT_TEXTE.atteinte) : `${ETAT_TEXTE[e.etat]} · ${nf(e.lieu.pts)} points`;
+        const reste = e.atteinte ? (e.lieu.id === ici ? 'Vous êtes ici' : ETAT_TEXTE.atteinte) : `${ETAT_TEXTE[e.etat]} · ${nf(e.lieu.pts)} points${e.leconsExigees ? ` et ${nf(e.leconsExigees)} leçons` : ''}`;
         return h('li', { class: `vy-etape vy-${e.etat}`, 'data-etape': e.lieu.id },
           h('a', { href: hashPour('voyage', e.lieu.id), class: 'vy-lien' },
             h('span', { class: 'vy-num', 'aria-hidden': 'true' }, String(e.rang + 1)),
@@ -104,9 +107,9 @@ export function vue(ctx, r) {
       const prec = et[i - 1];
       page.append(h('h2', { class: 'vy-titre vy-brume' }, `${L.name}, dans la brume`),
         h('div', { class: 'vy-brume-zone' }, h('span', { class: 'vy-souv-q', 'aria-hidden': 'true' }, '?')),
-        h('p', {}, `Cette étape est encore dans la brume : elle s’ouvre à ${nf(L.pts)} points de voyage (vous en avez ${nf(p.total)}).`),
-        h('p', {}, `Il en reste ${nf(e.reste)}${prec && !prec.atteinte ? `, et l’étape précédente, ${prec.lieu.name}, vient d’abord` : ''}. Par exemple :`),
-        h('ul', { class: 'vy-equiv' }, equivalences(e.reste).map((x) => h('li', {}, x.texte))),
+        h('p', {}, `Cette étape est encore dans la brume : elle s’ouvre à ${nf(L.pts)} points de voyage (vous en avez ${nf(p.total)})${e.leconsExigees ? ` et ${nf(e.leconsExigees)} leçons du cursus terminées (vous en avez ${nf(etat.lecons)})` : ''}.`),
+        h('p', {}, `Il manque ${manque(e)}${prec && !prec.atteinte ? `, et l’étape précédente, ${prec.lieu.name}, vient d’abord` : ''}.${e.reste ? ' Pour les points, par exemple :' : ''}`),
+        ...(e.reste ? [h('ul', { class: 'vy-equiv' }, equivalences(e.reste).map((x) => h('li', {}, x.texte)))] : []),
         h('p', { class: 'vy-aide' }, 'Rien ne presse : le voyage n’a pas de date limite.'), nav);
       return page;
     }

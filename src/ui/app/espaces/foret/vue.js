@@ -9,6 +9,7 @@ import { poolComplet } from '../../../../core/exercices.js';
 import { sectionExercices } from '../../vue-exercices.js';
 import { NIVEAUX_OUVERTS, etiquetteLecon } from '../../routeur.js';
 import { enteteVue } from '../../art/ornements.js';
+import { carteForet } from './carte.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, attrs = {}, ...enfants) => {
@@ -20,122 +21,6 @@ const s = (tag, attrs = {}, ...enfants) => {
 const pl = (n, mot, pluriel = `${mot}s`) => `${n}${NB}${n > 1 ? pluriel : mot}`;
 const titreLecon = (l) => `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`;
 const hashLecon = (n) => `#/foret/${n}`;
-
-// ——— Géométrie d'un arbre (coordonnées locales). Deux gabarits : large (quatre rameaux par rang) et étroit (deux par rang,
-// pour que chaque rameau reste assez grand à toucher sur téléphone). Les rangs impairs sont décalés : rien ne se chevauche.
-const GABARITS = Object.freeze({
-  large: Object.freeze({ LARGEUR: 520, PAR_RANG: 4, PAS_X: 52, DEBUT: 80 }),
-  etroit: Object.freeze({ LARGEUR: 300, PAR_RANG: 2, PAS_X: 50, DEBUT: 58 }),
-});
-const PAS_RANG = 60, SOL = 74, CIME = 56, MARGE = 34;
-let G = GABARITS.large, LARGEUR = G.LARGEUR, AXE = LARGEUR / 2;
-const gabarit = (g) => { G = g; LARGEUR = g.LARGEUR; AXE = LARGEUR / 2; };
-
-function dessinArbre(arbre) {
-  const hauteurs = arbre.branches.map((b) => 58 + (Math.ceil(b.lecons.length / G.PAR_RANG) - 1) * PAS_RANG);
-  const H = SOL + hauteurs.reduce((a, b) => a + b, 0) + CIME;
-  const noeuds = [], branches = [];
-  let y = H - SOL - 18;
-  arbre.branches.forEach((b, i) => {
-    const cote = i % 2 ? 1 : -1, pts = [];
-    b.lecons.forEach((l, k) => {
-      const rang = Math.floor(k / G.PAR_RANG), col = k % G.PAR_RANG, decale = rang % 2 ? G.PAS_X / 2 : 0;
-      pts.push({ l, x: AXE + cote * (G.DEBUT + decale + col * G.PAS_X), y: y - 14 - col * 8 - rang * PAS_RANG, rang });
-    });
-    branches.push({ b, cote, y, pts });
-    noeuds.push(...pts);
-    y -= hauteurs[i];
-  });
-  return { H, noeuds, branches, haut: y + 20 };
-}
-
-function arbreSvg(arbre, d, ox, oy) {
-  const g = s('g', { class: 'f-arbre', transform: `translate(${ox} ${oy})` });
-  // Sol et tronc
-  g.append(s('path', { class: 'f-sol', d: `M 30 ${d.H - SOL + 26} Q ${AXE} ${d.H - SOL - 4} ${LARGEUR - 30} ${d.H - SOL + 26} Z` }),
-    s('path', { class: 'f-tronc', d: `M ${AXE - 9} ${d.H - SOL + 18} C ${AXE - 5} ${d.H - SOL - 40}, ${AXE - 3} ${d.haut + 40}, ${AXE} ${d.haut} C ${AXE + 3} ${d.haut + 40}, ${AXE + 5} ${d.H - SOL - 40}, ${AXE + 9} ${d.H - SOL + 18} Z` }));
-  // Feuillage doux derrière chaque branche, puis la branche (un trait par rang de rameaux)
-  for (const br of d.branches) {
-    const xs = br.pts.map((p) => p.x), ys = br.pts.map((p) => p.y);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    g.append(s('ellipse', { class: 'f-cime', cx, cy, rx: (Math.max(...xs) - Math.min(...xs)) / 2 + 46, ry: (Math.max(...ys) - Math.min(...ys)) / 2 + 34 }));
-  }
-  for (const br of d.branches) {
-    const rangs = new Map();
-    for (const p of br.pts) { if (!rangs.has(p.rang)) rangs.set(p.rang, []); rangs.get(p.rang).push(p); }
-    for (const [rang, pts] of rangs) {
-      const fin = pts[pts.length - 1], y0 = br.y - rang * PAS_RANG;
-      g.append(s('path', { class: 'f-branche', d: `M ${AXE} ${y0} Q ${AXE + br.cote * 40} ${y0 - 6} ${fin.x + br.cote * 16} ${fin.y - 4}` }));
-    }
-  }
-  // Étiquette du niveau, sous l'arbre
-  const faites = arbre.branches.reduce((a, b) => a + b.lecons.length, 0);
-  g.append(s('text', { class: 'f-niveau', x: AXE, y: d.H - 22, 'text-anchor': 'middle' }, `${arbre.niveau} · ${faites} / ${arbre.total}`));
-  return g;
-}
-
-function feuilles(p) {
-  const n = Math.max(1, Math.min(4, (p.l.grammaire ?? []).length));
-  return Array.from({ length: n }, (_, i) => {
-    const a = (-150 + i * (120 / Math.max(1, n - 1 || 1))) * Math.PI / 180;
-    const x = p.x + Math.cos(a) * 27, y = p.y + Math.sin(a) * 27;
-    return s('ellipse', { class: i % 2 ? 'f-feuille f-feuille-2' : 'f-feuille', cx: x.toFixed(1), cy: y.toFixed(1), rx: 9, ry: 4.5, transform: `rotate(${((a * 180) / Math.PI + 90).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})` });
-  });
-}
-
-/** La forêt entière : arbres en grille (trois par rang sur grand écran, un sur téléphone), fils, rameaux cliquables. */
-function foretSvg(f, colonnes, choisir) {
-  gabarit(colonnes === 1 && matchMedia('(max-width: 760px)').matches ? GABARITS.etroit : GABARITS.large);
-  const dessins = f.arbres.map(dessinArbre), ECART = 40;
-  const lignes = [];
-  for (let i = 0; i < dessins.length; i += colonnes) lignes.push(dessins.slice(i, i + colonnes));
-  const larg = Math.min(colonnes, dessins.length) * LARGEUR + (Math.min(colonnes, dessins.length) - 1) * ECART;
-  const pos = new Map(), groupes = [];
-  let oy = 0;
-  lignes.forEach((ligne, r) => {
-    const haut = Math.max(...ligne.map((d) => d.H));
-    ligne.forEach((d, c) => {
-      const i = r * colonnes + c, ox = c * (LARGEUR + ECART) + (larg - ligne.length * LARGEUR - (ligne.length - 1) * ECART) / 2, dy = oy + haut - d.H;
-      groupes.push(arbreSvg(f.arbres[i], d, ox, dy));
-      for (const p of d.noeuds) pos.set(p.l.numero, { ...p, x: p.x + ox, y: p.y + dy });
-    });
-    oy += haut + ECART;
-  });
-  const H = oy - ECART;
-  const svg = s('svg', { class: 'f-svg', viewBox: `${-MARGE} ${-MARGE / 2} ${larg + 2 * MARGE} ${H + MARGE}`, role: 'group', 'aria-labelledby': 'foret-svg-t' },
-    s('title', { id: 'foret-svg-t' }, `Forêt des leçons terminées : ${pl(f.terminees.length, 'rameau')} ; ${pl(f.sens.length, 'lien')} de sens ou d’usage ; ${pl(f.liens.length, 'fil')} entre leçons qui partagent des kanji ou des mots.`));
-  svg.append(...groupes);
-  // Fils entre leçons reliées
-  const fils = s('g', { class: 'f-fils', 'aria-hidden': 'true' });
-  for (const x of f.liens) {
-    const a = pos.get(x.a), b = pos.get(x.b);
-    if (!a || !b) continue;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30 - Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
-    fils.append(s('path', { class: 'f-lien', 'data-a': x.a, 'data-b': x.b, d: `M ${a.x} ${a.y} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}` }));
-  }
-  // Liens de sens et d’usage (table relue) : fils pleins, arqués sous les fils de kanji et de mots
-  for (const x of f.sens) {
-    const a = pos.get(x.a), b = pos.get(x.b);
-    if (!a || !b) continue;
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + 24 + Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
-    fils.append(s('path', { class: `f-sens f-sens-${x.type}`, 'data-a': x.a, 'data-b': x.b, d: `M ${a.x} ${a.y} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}` }));
-  }
-  svg.append(fils);
-  // Rameaux : feuilles (une par point de grammaire, quatre au plus) et nœud cliquable
-  const rameaux = s('g', { class: 'f-rameaux' });
-  for (const p of pos.values()) {
-    const et = etiquetteLecon(p.l.numero);
-    const a = s('a', { class: 'f-noeud', href: hashLecon(p.l.numero), 'data-n': p.l.numero, 'aria-label': `${titreLecon(p.l)}, ${p.l.niveau}` },
-      s('g', { 'aria-hidden': 'true' }, ...feuilles(p),
-        s('circle', { class: 'f-zone', cx: p.x, cy: p.y, r: 24 }),
-        s('circle', { class: 'f-fruit', cx: p.x, cy: p.y, r: 19 }),
-        s('text', { class: et.length > 3 ? 'f-num f-num-long' : 'f-num', x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, et)));
-    a.addEventListener('click', (e) => { e.preventDefault(); choisir(p.l.numero, true); });
-    rameaux.append(a);
-  }
-  svg.append(rameaux);
-  return svg;
-}
 
 /** Raison d'un lien, en clair. */
 function raison(x) {
@@ -182,7 +67,7 @@ function vueAvec(ctx, r, table) {
   const bilan = h('ul', { class: 'foret-bilan', 'aria-label': 'Ce que vous avez appris' },
     ...[[b.lecons, 'leçon terminée', 'leçons terminées'], [b.grammaire, 'point de grammaire', 'points de grammaire'], [b.mots, 'mot', 'mots'], [b.kanji, 'kanji', 'kanji']]
       .map(([n, un, plusieurs]) => h('li', {}, h('b', {}, String(n)), ` ${n > 1 ? plusieurs : un}`)));
-  const chapeau = h('p', { class: 'chapeau' }, 'Ce que vous avez déjà appris, et seulement cela : chaque leçon terminée fait pousser un rameau sur l’arbre de son niveau. Les fils pleins relient les leçons proches par le sens ou l’usage ; les pointillés, celles qui partagent des kanji ou des mots. Rien ne fane, même après une pause.');
+  const chapeau = h('p', { class: 'chapeau' }, 'Ce que vous avez déjà appris, et seulement cela : chaque leçon terminée fait pousser un fruit sur l’arbre de son niveau. Les fils pleins relient les leçons proches par le sens ou l’usage ; les pointillés, celles qui partagent des kanji ou des mots. Rien ne fane, même après une pause.');
 
   if (!f.terminees.length) {
     const pousse = s('svg', { class: 'f-pousse', viewBox: '0 0 120 90', 'aria-hidden': 'true' },
@@ -215,12 +100,9 @@ function vueAvec(ctx, r, table) {
   const cadre = h('div', { class: 'foret-dessin' });
   const etroit = matchMedia('(max-width: 760px)');
   let choisi = choisi0 && parNumero.has(choisi0) ? choisi0 : null;
-
-  const dessiner = () => {
-    const svg = foretSvg(f, etroit.matches ? 1 : Math.min(3, f.arbres.length), choisir);
-    cadre.replaceChildren(svg);
-    surligner();
-  };
+  const carte = carteForet(f, { choisir });
+  cadre.append(carte.element);
+  if (choisi) carte.centrer(choisi, false);
   const surligner = () => {
     const svg = cadre.querySelector('svg');
     if (!svg) return;
@@ -228,13 +110,13 @@ function vueAvec(ctx, r, table) {
     for (const a of svg.querySelectorAll('.f-noeud')) { if (Number(a.dataset.n) === choisi) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
     const relies = new Set(choisi ? [...liensDe(choisi, f.liens), ...liensSensDe(choisi, f.sens)].map((x) => x.autre) : []);
     for (const a of svg.querySelectorAll('.f-noeud')) a.classList.toggle('relie', relies.has(Number(a.dataset.n)));
-    for (const p of svg.querySelectorAll('.f-lien, .f-sens')) p.classList.toggle('actif', !!choisi && (Number(p.dataset.a) === choisi || Number(p.dataset.b) === choisi));
+    for (const p of svg.querySelectorAll('.f-lien, .f-sens, .f-etiquette')) p.classList.toggle('actif', !!choisi && (Number(p.dataset.a) === choisi || Number(p.dataset.b) === choisi));
   };
   const remplirFiche = () => {
     const l = choisi ? parNumero.get(choisi) : null;
     if (!l) {
       fiche.replaceChildren(h('h2', { id: 'foret-fiche-t' }, 'Touchez un rameau'),
-        h('p', {}, 'Chaque rond est une leçon terminée ; ses feuilles, ses points de grammaire. Touchez-en un pour revoir ce qu’il contient, voir à quoi il est relié, et vous tester.'),
+        h('p', {}, 'Chaque fruit est une leçon terminée ; ses feuilles, ses points de grammaire. Zoomez pour lire le nom des modules et la nature des liens, puis le résumé de chaque leçon. Touchez-en une pour revoir ce qu’elle contient, voir à quoi elle est reliée, et vous tester.'),
         h('p', { class: 'aide-courte' }, `Fils pleins : liens de sens et d’usage, rédigés et relus. Pointillés : au plus trois leçons par leçon qui partagent des kanji ou des mots. La `, lien('#/foret/synthese', 'synthèse'), ' présente la même forêt en liste.'));
       return;
     }
@@ -264,16 +146,14 @@ function vueAvec(ctx, r, table) {
   function choisir(n, deplacer) {
     choisi = n;
     try { history.replaceState(null, '', hashLecon(n)); } catch { /* adresse inchangée */ }
-    surligner(); remplirFiche();
+    surligner(); remplirFiche(); carte.centrer(n);
     if (deplacer) { const t = fiche.querySelector('#foret-fiche-t'); if (t) { if (etroit.matches) fiche.scrollIntoView({ block: 'start' }); t.focus({ preventScroll: !etroit.matches }); } }
   }
-  const surChangement = () => dessiner();
-  etroit.addEventListener('change', surChangement);
-  dessiner(); remplirFiche();
+  surligner(); remplirFiche();
 
   const element = h('div', { class: 'vue vue-foret' }, enteteVue('森', h('h1', { tabindex: '-1' }, titre)), chapeau, formes, bilan,
     h('div', { class: 'foret-corps' }, cadre, fiche));
-  return { titre, element, maj() {}, fin() { etroit.removeEventListener('change', surChangement); } };
+  return { titre, element, maj() {}, fin() { carte.fin(); } };
 }
 
 // ——— Table des liens de sens et d’usage : chargée une fois ; la forêt s’affiche aussitôt, puis se redessine avec les liens ———

@@ -13,7 +13,24 @@
 const NB = ' ';
 
 /** Points d'effort. */
-export const XP = Object.freeze({ reponse: 10, section: 20, quete: 30, journee: 50 });
+export const XP = Object.freeze({ reponse: 10, section: 20, quete: 30, journee: 50, lecon: 300 });
+
+/* ——— Cursus : la progression (niveaux, destinations, derniers trophées) se termine avec lui ———
+   Cursus de la progression : N5 (leçons 211 à 222 et bilans 235 à 237), N4 (1 à 55), N3 (56 à 129), N2 (130 à 210).
+   Le N1 (223 à 234, bilans 238 à 240) reste une ouverture hors progression (décision de l'utilisateur, décembre 2026). */
+export const LECONS_CURSUS = 225;
+export const estLeconCursus = (n) => (n >= 1 && n <= 222) || (n >= 235 && n <= 237);
+/** Leçons du cursus terminées (préférences `etude.l<n>` à vrai). @param {Record<string, {v: any}>} prefs */
+export function leconsCursusTerminees(prefs = {}) {
+  let n = 0;
+  for (const [k, p] of Object.entries(prefs)) { const m = /^etude\.l(\d{1,3})$/.exec(k); if (m && p?.v === true && estLeconCursus(Number(m[1]))) n++; }
+  return n;
+}
+/**
+ * Part du cursus exigée pour la k-ième de `total` étapes (niveau, destination) : rien pour la première, tout le cursus pour la
+ * dernière, et une courbe douce entre les deux (les premières étapes viennent vite, l'effort compte d'abord).
+ */
+export const leconsPourEtape = (k, total) => (k <= 0 ? 0 : k >= total - 1 ? LECONS_CURSUS : Math.floor(LECONS_CURSUS * (k / (total - 1)) ** 1.5));
 
 /** Les trois quêtes d'un jour : deux fixes, une troisième qui tourne selon le jour. Objectifs fixes : l'XP passée ne change jamais. */
 const QUETES_FIXES = Object.freeze([
@@ -56,8 +73,12 @@ export function xpDuJour(jour, a) {
   return a.reponses * XP.reponse + a.sections * XP.section + finies * XP.quete + (finies === q.length ? XP.journee : 0);
 }
 
-/** Seuil pour passer du niveau n au niveau n + 1 : 100, 150, 200… (un niveau de plus demande un peu plus d'effort). */
+/** Seuil d'XP pour passer du niveau n au niveau n + 1 : 100, 150, 200… (un niveau de plus demande un peu plus d'effort). */
 export const seuilNiveau = (n) => 100 + 50 * (n - 1);
+/** Dernier niveau : atteint en terminant le cursus (le bonus des leçons terminées couvre à lui seul l'XP qu'il demande). */
+export const NIVEAU_MAX = 50;
+/** Leçons du cursus terminées exigées pour être au niveau n. */
+export const leconsPourNiveau = (n) => leconsPourEtape(n - 1, NIVEAU_MAX);
 /** Titres des paliers (kanji décoratif, nom). */
 export const PALIERS = Object.freeze([
   Object.freeze({ des: 1, k: '若葉', titre: 'Jeune pousse' }),
@@ -67,12 +88,23 @@ export const PALIERS = Object.freeze([
   Object.freeze({ des: 35, k: '師範', titre: 'Maître d’étude' }),
   Object.freeze({ des: 50, k: '達人', titre: 'Virtuose' }),
 ]);
-/** Niveau atteint pour une XP totale. */
-export function niveauDe(xp) {
-  let n = 1, reste = Math.max(0, Math.floor(xp));
-  while (reste >= seuilNiveau(n)) { reste -= seuilNiveau(n); n++; }
+/**
+ * Niveau atteint : il faut l'XP du niveau ET sa part du cursus (leçons terminées). L'effort fait monter vite au début ; la fin dépend
+ * du cursus : le niveau 50 n'est atteint qu'avec les 225 leçons, et il l'est toujours alors.
+ * @param {number} xp @param {number} [lecons] leçons du cursus terminées (sans elles, seule l'XP compte : usage des tests)
+ * @returns {{niveau: number, xp: number, dans: number, pour: number, max: boolean, leconsManquantes: number, k: string, titre: string}}
+ *   `dans`/`pour` : XP vers le niveau suivant ; `leconsManquantes` : leçons qu'il faut encore terminer pour le passer.
+ */
+export function niveauDe(xp, lecons = LECONS_CURSUS) {
+  const total = Math.max(0, Math.floor(xp));
+  let n = 1, reste = total;
+  while (n < NIVEAU_MAX && reste >= seuilNiveau(n)) { reste -= seuilNiveau(n); n++; }
+  while (n > 1 && lecons < leconsPourNiveau(n)) { n--; reste += seuilNiveau(n); }
+  const max = n >= NIVEAU_MAX;
+  const pour = max ? seuilNiveau(NIVEAU_MAX - 1) : seuilNiveau(n), dans = max ? pour : Math.min(reste, pour);
+  const leconsManquantes = max ? 0 : Math.max(0, leconsPourNiveau(n + 1) - lecons);
   const palier = PALIERS.filter((p) => p.des <= n).at(-1);
-  return { niveau: n, xp: Math.max(0, Math.floor(xp)), dans: reste, pour: seuilNiveau(n), k: palier.k, titre: palier.titre };
+  return { niveau: n, xp: total, dans, pour, max, leconsManquantes, k: palier.k, titre: palier.titre };
 }
 
 /**
@@ -101,33 +133,42 @@ export function serieDe(actifs, aujourdhui, repos = () => false) {
 /**
  * Bilan de jeu complet.
  * @param {ReturnType<typeof activiteParJour>} parJour @param {number} aujourdhui @param {(j: number) => boolean} [repos]
+ * @param {number} [lecons] leçons du cursus terminées : chacune rapporte XP.lecon et ouvre les niveaux (verrou du cursus)
  */
-export function bilanJeu(parJour, aujourdhui, repos) {
-  let xp = 0;
+export function bilanJeu(parJour, aujourdhui, repos, lecons = 0) {
+  let xp = lecons * XP.lecon;
   for (const [j, a] of parJour) if (j <= aujourdhui) xp += xpDuJour(j, a);
   const vide = { reponses: 0, justes: 0, revisions: 0, minutes: 0, sections: 0 };
   const auj = parJour.get(aujourdhui) ?? vide;
   const actifs = new Set([...parJour].filter(([, a]) => a.reponses > 0 || a.minutes > 0 || a.sections > 0).map(([j]) => j));
-  return { niveau: niveauDe(xp), xpAujourdhui: xpDuJour(aujourdhui, auj), activite: auj, quetes: quetesDuJour(aujourdhui, auj), serie: serieDe(actifs, aujourdhui, repos) };
+  return { niveau: niveauDe(xp, lecons), lecons, xpAujourdhui: xpDuJour(aujourdhui, auj), activite: auj, quetes: quetesDuJour(aujourdhui, auj), serie: serieDe(actifs, aujourdhui, repos) };
 }
 
 // ——— Trophées de maîtrise ———
 /**
- * Mesures de maîtrise attendues : { lecons, leconsVerifiees, niveaux (niveaux entièrement terminés), mots, kanji, fichesMures }.
+ * Mesures de maîtrise attendues : { lecons, leconsCursus (leçons N5 à N2), leconsVerifiees, niveaux (niveaux entièrement terminés), mots, kanji, fichesMures }.
  * `null` pour une mesure non encore calculée : le trophée correspondant n'est ni obtenu ni affiché « verrouillé » à tort.
  */
 export const TROPHEES = Object.freeze([
   ['lecon-1', '一', 'Première leçon', 'Terminer une leçon du parcours.', 'lecons', 1],
   ['lecon-10', '十', 'Dix leçons', 'Terminer dix leçons.', 'lecons', 10],
   ['lecon-50', '五十', 'Cinquante leçons', 'Terminer cinquante leçons.', 'lecons', 50],
+  ['lecon-100', '百', 'Cent leçons', 'Terminer cent leçons du cursus (N5 à N2).', 'leconsCursus', 100],
+  ['lecon-moitie', '半', 'La moitié du chemin', 'Terminer 113 des 225 leçons du cursus.', 'leconsCursus', 113],
+  ['cursus', '皆伝', 'Cursus terminé', 'Terminer les 225 leçons du cursus, du N5 au N2.', 'leconsCursus', LECONS_CURSUS],
   ['verif-1', '証', 'Leçon acquise', 'Réussir au moins 80 % des exercices d’une leçon (cinq questions au moins).', 'leconsVerifiees', 1],
   ['verif-10', '証', 'Dix leçons acquises', 'Dix leçons vérifiées par leurs exercices.', 'leconsVerifiees', 10],
   ['niveau-1', '級', 'Un niveau entier', 'Terminer toutes les leçons d’un niveau.', 'niveaux', 1],
+  ['niveau-2', '級', 'Deux niveaux entiers', 'Terminer toutes les leçons de deux niveaux.', 'niveaux', 2],
+  ['niveau-3', '級', 'Trois niveaux entiers', 'Terminer toutes les leçons de trois niveaux.', 'niveaux', 3],
   ['mots-50', '語', 'Cinquante mots', 'Consolider cinquante mots du vocabulaire.', 'mots', 50],
   ['mots-250', '語', 'Deux cent cinquante mots', 'Consolider 250 mots.', 'mots', 250],
   ['mots-1000', '辞', 'Mille mots', 'Consolider mille mots.', 'mots', 1000],
+  ['mots-2000', '辞', 'Deux mille mots', 'Consolider deux mille mots, l’essentiel du vocabulaire du cursus.', 'mots', 2000],
   ['kanji-25', '字', 'Vingt-cinq kanji', 'Consolider vingt-cinq kanji.', 'kanji', 25],
   ['kanji-100', '字', 'Cent kanji', 'Consolider cent kanji.', 'kanji', 100],
+  ['kanji-300', '字', 'Trois cents kanji', 'Consolider trois cents kanji.', 'kanji', 300],
+  ['kanji-700', '漢', 'Sept cents kanji', 'Consolider sept cents kanji, l’essentiel des kanji du cursus.', 'kanji', 700],
   ['fiches-100', '札', 'Cent fiches mûres', 'Cent fiches revues à plus de 21 jours d’intervalle.', 'fichesMures', 100],
   ['fiches-500', '札', 'Cinq cents fiches mûres', 'Cinq cents fiches mûres.', 'fichesMures', 500],
 ].map(([id, k, titre, desc, mesure, but]) => Object.freeze({ id, k, titre, desc, mesure, but })));

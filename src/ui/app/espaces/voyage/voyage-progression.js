@@ -16,6 +16,7 @@
 import { jourLocal } from '../../../../core/revision.js';
 import { ORDER, FACETS } from '../../../../core/consolidation.js';
 import { MODULES_PARCOURS } from './voyage-parcours.js';
+import { leconsPourEtape } from '../../../../core/jeu.js';
 
 export const BAREME = Object.freeze({ reponses: 1, sections: 5, lecons: 25, facettes: 3, minutes: 1, textes: 10, lectures: 5 });
 /** Libellés des lignes du détail des points. */
@@ -76,15 +77,20 @@ export function pointsVoyage(b) {
 export const ordonner = (lieux) => lieux.map((l, i) => [l, i]).sort((a, b) => a[0].pts - b[0].pts || a[1] - b[1]).map((x) => x[0]);
 
 /**
- * État dérivé de chaque étape : `atteinte` quand les points suffisent (les seuils croissent : le chemin est continu), `suivante` pour la
- * première non atteinte. @param {{id: string, pts: number}[]} lieux dans l'ordre de l'itinéraire
+ * État dérivé de chaque étape : `atteinte` quand les points suffisent ET que sa part du cursus (N5 à N2) est terminée : la première
+ * ne demande aucune leçon, la dernière les 225 (le voyage s'achève avec le cursus). Les deux seuils croissent : le chemin est continu.
+ * `suivante` pour la première non atteinte. `reste` : points manquants ; `leconsManquantes` : leçons du cursus à terminer.
+ * @param {{id: string, pts: number}[]} lieux dans l'ordre de l'itinéraire @param {number} total points
+ * @param {number} [lecons] leçons du cursus terminées (sans elles, seuls les points comptent)
  */
-export function etapes(lieux, total) {
+export function etapes(lieux, total, lecons = Infinity) {
   let suivanteVue = false;
   return lieux.map((lieu, rang) => {
-    const atteinte = total >= lieu.pts;
+    const leconsExigees = leconsPourEtape(rang, lieux.length);
+    const reste = Math.max(0, lieu.pts - total), leconsManquantes = Math.max(0, leconsExigees - lecons);
+    const atteinte = !reste && !leconsManquantes;
     const suivante = !atteinte && !suivanteVue; if (suivante) suivanteVue = true;
-    return { lieu, rang, atteinte, suivante, etat: atteinte ? 'atteinte' : suivante ? 'suivante' : 'lointaine', reste: atteinte ? 0 : lieu.pts - total };
+    return { lieu, rang, atteinte, suivante, etat: atteinte ? 'atteinte' : suivante ? 'suivante' : 'lointaine', reste, leconsExigees, leconsManquantes };
   });
 }
 

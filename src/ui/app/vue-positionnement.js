@@ -84,9 +84,10 @@ export function vuePositionnement(ctx) {
   function lancerAdaptatif() {
     if (!ctx.journal.canStartActivity()) { ctx.echec(Object.assign(new Error('actions en attente'), { code: 'blocked' })); return; }
     const graine = `${graineSession()}|pos-niv`;
-    const t = creerTestAdaptatif(blocs);
+    // Options mélangées par le test lui-même : l'index cliqué est comparé à la bonne réponse de la question affichée.
+    const t = creerTestAdaptatif(blocs, undefined, { graine });
     const question = (annonce = null) => {
-      const q = melangerOptions(t.courant, graine), p = t.position, n = `posn-${p.bloc}-${p.question}`, debut = performance.now();
+      const q = t.courant, p = t.position, n = `posn-${p.bloc}-${p.question}`, debut = performance.now();
       const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { class: 'question' }, melange(q.question)));
       const radios = [...q.options.map((o) => melange(o)), 'Je ne sais pas'].map((o, k) => {
         const input = h('input', { type: 'radio', class: 'chk-input', name: n, value: k === q.options.length ? 'nsp' : String(k), id: `${n}-o${k}` });
