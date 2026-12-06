@@ -411,6 +411,8 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
 .jeu-quete-n { font-weight: 700; font-variant-numeric: tabular-nums; }
 .jeu-quete.finie .jeu-quete-n { color: var(--v1-matcha-text); }
 .jeu-pied { margin: 12px 0 0; }
+.jeu-bourse { margin: 6px 0 0; font-weight: 600; }
+.jeu-mon { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #E9C46A; color: #160C0A; box-shadow: inset 0 0 0 2px #B8862B; font: 800 .8rem / 1 var(--font-title); }
 .jeu-serie.allumee > span:first-child, .jeu-serie.allumee { color: inherit; }
 .jeu-serie > span[lang="ja"], span.jeu-serie[lang="ja"] { color: var(--v1-accent-text); font-family: var(--font-title); }
 .jeu-serie.allumee > span[lang="ja"], span.jeu-serie.allumee[lang="ja"] { color: var(--v1-lamp); text-shadow: 0 0 8px color-mix(in srgb, var(--v1-lamp) 60%, transparent); }

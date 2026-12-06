@@ -13,6 +13,7 @@ import { SOUVENIRS } from './voyage-souvenirs.js';
 import { KAMON } from './kamon-donnees.js';
 import { equivalences, BAREME } from './voyage-progression.js';
 import { bandeauJeu } from '../../jeu.js';
+import { echoppe } from '../maison/echoppe.js';
 import { etatVoyage, iciDe, relireDocuments, poiArrete, sujetPoi, reglerPref, LIEU } from './voyage-journal.js';
 
 const nf = (n) => n.toLocaleString('fr-FR');
@@ -51,7 +52,10 @@ export function vue(ctx, r) {
         h('li', {}, h('span', { class: 'vy-leg vy-leg-lointaine', 'aria-hidden': 'true' }), ' Plus loin (disque vide)')));
     const carnet = h('section', { class: 'vy-carnet', 'aria-label': 'Carnet de route' }, h('div', { class: 'vy-reliure', 'aria-hidden': 'true' }),
       h('div', { class: 'vy-pages' }, selection ? pageDestination(etat, ici) : pageAccueil(etat, ici)));
+    // un achat à l'échoppe réécrit le journal, donc redessine la page : le focus reste sur l'objet
+    const actif = document.activeElement, objet = actif && scene.contains(actif) ? actif.closest('[data-objet]')?.dataset.objet : null;
     scene.replaceChildren(panneauCarte, carnet);
+    if (objet) scene.querySelector(`[data-objet="${objet}"] .ech-etat, [data-objet="${objet}"] button`)?.focus();
   }
 
   /* ——— Carnet : page d'accueil (où j'en suis, itinéraire, points, souvenirs) ——— */
@@ -128,6 +132,7 @@ export function vue(ctx, r) {
             h('strong', {}, nom), h('span', {}, fait ? d : 'S’arrêter ici')),
           fait ? h('a', { class: 'vy-poi-l', href: recherche(nom), target: '_blank', rel: 'noopener noreferrer' }, `En savoir plus sur ${nom}`) : null);
       })),
+      echoppe(ctx, L, true).element,
       km ? h('p', { class: 'vy-kamon' }, 'Emblème lié à cette étape : ', h('a', { href: hashPour('kamon', km.id) }, jaFurigana(km.j, 'span'))) : null,
       h('p', { class: 'vy-sources' }, h('strong', {}, 'Sources : '), L.src.map(([t, u], k) => [k ? ' · ' : '', h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, t)])),
       nav);

@@ -1,6 +1,7 @@
 // KOTONOHA 2 · ludification, partie affichage : pastille de niveau de l'en-tête, carte « Quêtes du jour » de l'accueil, mesures de
 // maîtrise des trophées. Les règles (XP, niveaux, quêtes, série, trophées) sont dans core/jeu.js ; tout vient du journal.
 import { h, NB } from './dom.js';
+import { porteMonnaie } from '../../core/boutique.js';
 import { bilanJeu, activiteParJour, etatTrophees, CLE_TROPHEE, texteXp, TROPHEES, estLeconCursus, leconsCursusTerminees } from '../../core/jeu.js';
 import { jourLocal } from '../../core/revision.js';
 import { estRepos } from '../../core/seance.js';
@@ -97,7 +98,9 @@ export function carteQuetes(ctx) {
           s.actuelle ? ` Série de ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}` : ' Aucune série en cours',
           s.aujourdhui ? '' : s.actuelle ? ' : la journée reste ouverte' : ''),
         ' · ', finies === B.quetes.length ? 'Les trois quêtes sont faites, bravo.' : `${finies}/3 quêtes faites`,
-        ' · ', h('a', { class: 'lnk', href: '#/quetes' }, 'Quêtes et trophées')));
+        ' · ', h('a', { class: 'lnk', href: '#/quetes' }, 'Quêtes et trophées')),
+      h('p', { class: 'jeu-bourse' }, h('span', { class: 'jeu-mon', lang: 'ja', 'aria-hidden': 'true' }, '文'),
+        ` ${porteMonnaie(n.xp, ctx.prefs()).solde.toLocaleString('fr-FR')}${NB}mon à dépenser · `, h('a', { class: 'lnk', href: '#/maison' }, 'La maison')));
   };
   maj();
   return { element, maj };

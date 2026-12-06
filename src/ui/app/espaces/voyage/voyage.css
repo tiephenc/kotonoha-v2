@@ -24,11 +24,12 @@
   --cj-plaque: #3A2817; --cj-chemin-loin: #B9A684;
 }
 .vy-scene { display: grid; gap: var(--space-6); align-items: start; }
-@media (min-width: 1000px) { .vy-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: var(--space-7); } .vy-carte { position: sticky; top: var(--space-4); } }
+/* La carte prend presque tout l'écran : colonne large, hauteur de la fenêtre ; le carnet défile à côté. */
+@media (min-width: 1000px) { .vy-scene { grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: var(--space-6); } .vy-carte { position: sticky; top: var(--space-2); } }
 
 .vy-carte { display: grid; gap: var(--space-3); }
-.vy-toile { padding: 12px; border-radius: var(--radius-sm); background: var(--washi), var(--vy-papier); border: 1px solid var(--vy-filet); box-shadow: var(--shadow-paper); }
-.carte-japon { display: block; width: 100%; height: auto; max-height: calc(100vh - 120px); border-radius: 4px; }
+.vy-toile { padding: 8px; border-radius: var(--radius-sm); background: var(--washi), var(--vy-papier); border: 1px solid var(--vy-filet); box-shadow: var(--shadow-paper); }
+.carte-japon { display: block; width: 100%; height: auto; max-height: calc(100vh - 72px); margin: 0 auto; border-radius: 4px; }
 @media (max-width: 999.98px) { .carte-japon { max-height: none; } }
 .vy-legende { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); list-style: none; padding: 0; margin: 0; font: 600 14px / 1.4 var(--font-body); color: var(--vy-encre-2); }
 .vy-legende li { display: inline-flex; align-items: center; gap: var(--space-2); }
