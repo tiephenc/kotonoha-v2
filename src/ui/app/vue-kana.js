@@ -171,7 +171,7 @@ export function vueKana(ctx, r) {
     zone.append(h('p', {}, `Une série de ${itemsLongueurs(d.mots, 'x').length} questions, sans note, sur des paires de mots proches.`), h('div', { class: 'barre-actions' }, bouton('Commencer la série', 'btn-principal', async () => demarrer())));
     corps.replaceChildren(etiquette(),
       note({ type: 'info', texte: 'ii s’écrit ii ; le macron note ー et les autres voyelles longues (ā, ū, ē, ō).' }),
-      note({ type: 'info', texte: 'Ces paires de mots ont été relues par une relecture linguistique automatisée (AC-2, 19/11/2026), sans relecture humaine ni audio : la prononciation reste à écouter ailleurs.' }),
+      note({ type: 'info', texte: 'Ces paires de mots n’ont pas d’audio : la prononciation reste à écouter ailleurs.' }),
       h('section', { class: 'carte', 'aria-labelledby': 'kana-paires-titre' }, h('h2', { id: 'kana-paires-titre' }, 'Les paires'),
         h('ul', { class: 'kana-paires' }, ...d.mots.paires.map((p) => h('li', { class: 'kana-paire' }, h('p', { class: 'aide-courte' }, p.difference),
           h('ul', {}, ...p.mots.map((m) => h('li', {}, ja(m.kana), ` : ${m.romanisation}, ${m.sens}`))))))),

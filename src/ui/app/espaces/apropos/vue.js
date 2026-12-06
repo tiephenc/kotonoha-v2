@@ -30,7 +30,7 @@ export function vue(ctx, r) {
       h('div', { class: 'ap-texte' },
         h('section', { id: 'ap-kotonoha', 'aria-labelledby': 'ap-h-k' }, h('h2', { id: 'ap-h-k', tabindex: '-1' }, 'Kotonoha'),
           h('p', {}, '« Kotonoha » (', ja('言の葉'), ') signifie « les feuilles des mots » : l’image classique de la langue japonaise. Le site accompagne la préparation du JLPT, du N5 au N1, en français : parcours de leçons, répétition espacée, vocabulaire par fréquence, kanji et leur tracé, lecture, écoute, atelier d’écriture, examens d’entraînement, voyage et salle de détente.'),
-          h('p', {}, 'Les explications, phrases, textes, dialogues et exercices ont été rédigés pour le site ; aucun manuel n’est reproduit. Le niveau JLPT de chaque contenu est une estimation, jamais une certification ; chaque contenu indique s’il a fait l’objet d’un contrôle.'),
+          h('p', {}, 'Les explications, phrases, textes, dialogues et exercices ont été rédigés pour le site ; aucun manuel n’est reproduit. Le niveau JLPT de chaque contenu est une estimation, jamais une certification.'),
           h('p', {}, 'Le développeur : Titi (Tiéphen Chauvin), étudiant en LCSA (Langues, cultures et sociétés d’Asie) à Aix-Marseille Université. Kotonoha est né de ses propres révisions du JLPT.'),
           h('p', {}, `Une remarque, une erreur repérée, une idée${NB}? `, h('a', { class: 'lnk', href: `mailto:${CONTACT}` }, CONTACT))),
         h('section', { id: 'ap-soutenir', 'aria-labelledby': 'ap-h-s', class: 'ap-soutien' }, h('h2', { id: 'ap-h-s', tabindex: '-1' }, 'Soutenir KOTONOHA'),

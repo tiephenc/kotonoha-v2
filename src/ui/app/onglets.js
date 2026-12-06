@@ -16,6 +16,7 @@ export const ONGLETS = Object.freeze([
     { vue: 'vocab', titre: 'Vocabulaire', hash: '#/vocab' },
     { vue: 'kanji', titre: 'Kanji', hash: '#/kanji' },
     { vue: 'lire', titre: 'Lire', hash: '#/lire' },
+    { vue: 'foret', titre: 'La forêt', hash: '#/foret' },
   ] },
   { id: 'pratiquer', k: '練', titre: 'Pratiquer', hash: '#/revision', rubriques: [
     { vue: 'revision', titre: 'Révisions', hash: '#/revision' },

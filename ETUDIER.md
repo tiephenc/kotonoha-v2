@@ -10,5 +10,5 @@
    - Révisions : les éléments réussis reviennent à échéance ; un élément manqué revient le lendemain, avec un lien vers la leçon à relire.
    - Kana : « Écrire les kana » (#/kana/ecrire), tracé au doigt ou à la souris, corrigé trait par trait, y compris les yōon (きゃ, しゅ…) et les petits signes (っ, ゃ) : leur taille et leur position sont vérifiées. Un ordre conseillé et « Reprendre l'écriture » guident la progression ; les signes ratés reviennent dans la séance et en révision.
    - Focus : à la fin d'un bloc, « Lancer la pause » ouvre un écran de pause calme, avec quatre activités facultatives (jardin de sable, lucioles, gouttes d'encre, ensō) ; « Reprendre l'étude » vous ramène où vous étiez.
-   - Corrections : 105 corrections de contenu (leçons 1 à 5, 56 à 70, 130 à 134) sont appliquées ; un élément corrigé porte la mention « corrigé (C-00xx) ». Les leçons 1 à 5 et 56 à 60 affichent leur contrôle (par IA, non humain) ; les autres, le seul contrôle automatique.
+   - Corrections : 105 corrections de contenu (leçons 1 à 5, 56 à 70, 130 à 134) sont appliquées.
 6. Limites : niveau des exercices seulement estimé, non certifié ; pas de N5 ni de N1 ; pas de synchronisation entre appareils ; pas d'examen blanc ; correction des tracés approximative (seuils provisoires).

@@ -21,34 +21,13 @@ import { choixFurigana } from './choix-furigana.js';
 import { sectionTestUnite, sectionProlonger } from './vue-test-unite.js';
 
 const NB = ' ';
-/** Un outil ne conclut pas à la conformité d'un contenu : il signale ce qu'il détecte. */
-const RESULTAT_AC0 = { conforme: 'aucun défaut détecté', incertain: 'signalement à examiner', erreur: 'défaut bloquant' };
-
-/** Étiquette de validation d'un contenu (jamais « validé par un humain »). */
-function etiquetteBrute(v) {
-  if (typeof v === 'string') return h('span', { class: 'validation', dataset: { validation: 'aucune' } }, v);
-  if (v.valeur === 'controle-automatique') return h('span', { class: 'validation', dataset: { validation: 'automatique' } }, `contrôle automatique AC-0${NB}: ${RESULTAT_AC0[v.resultat]}`);
-  return h('span', { class: 'validation', dataset: { validation: 'ia' } }, `contrôle par IA (${v.passes.join(', ')}), sans relecture humaine${NB}: ${v.resultat}`);
-}
-/**
- * Un élément corrigé (surcouche de corrections) est « adapté » : son ancien contrôle ne vaut plus pour le nouveau texte.
- * Il reste « à recontrôler » sauf si une surcouche de contrôle le couvre explicitement après correction
- * (`apresCorrection: ['C-00xx', …]`). La mention « corrigé (C-00xx) » est toujours affichée.
- */
-export const MENTION_REDACTION_V2 = 'rédigé pour KOTONOHA 2.0, contrôles automatiques de forme, sans relecture humaine';
-export function etiquetteValidation(ctx, loc) {
-  // Contenu produit pour la V2 (parcours N5) : ni extrait de la V1, ni couvert par les surcouches de contrôle de la V1.
-  // Une correction éventuelle prime : la mention « corrigé » et « à recontrôler » restent visibles.
+// Les contrôles éditoriaux (rapports AC, corrections) restent des données internes : ils décident de ce qui est proposé en
+// exercice, mais ne sont plus affichés à côté des contenus (demande de l'auteur, 06/12/2026).
+// Seule la mention « corrigé (C-00xx) » reste affichée : elle signale une correction de contenu.
+const meta = (ctx, loc) => {
   const ids = ctx.cat?.corrections?.de(loc);
-  if (String(loc).startsWith('v2:') && !ids) return h('span', { class: 'validation', dataset: { validation: 'redaction-v2' } }, MENTION_REDACTION_V2);
-  const v = ctx.validation.de(loc);
-  if (!ids) return etiquetteBrute(v);
-  const couvert = typeof v !== 'string' && ids.every((i) => v.apresCorrection?.includes(i));
-  return h('span', { class: 'validation-corrige' },
-    couvert ? etiquetteBrute(v) : h('span', { class: 'validation', dataset: { validation: 'a-recontroler' } }, 'à recontrôler après correction'),
-    ' · ', h('span', { class: 'mention-correction', dataset: { correction: ids.join(' ') } }, `corrigé (${ids.join(', ')})`));
-}
-const meta = (ctx, loc) => h('span', { class: 'meta-element' }, etiquetteValidation(ctx, loc));
+  return ids ? h('span', { class: 'meta-element' }, h('span', { class: 'mention-correction', dataset: { correction: ids.join(' ') } }, `corrigé (${ids.join(', ')})`)) : null;
+};
 
 function sectionIntro(ctx, l) {
   return [h('p', { class: 'texte' }, melange(l.champs.intro))];
@@ -193,7 +172,7 @@ export function vueLecon(ctx, { numero }) {
       l.sousTitre ? h('p', { class: 'sous-titre' }, melange(l.sousTitre)) : null,
       h('p', { class: 'meta-lecon' }, h('span', { class: 'etiquette' }, label({ statut: l.statutNiveau, niveau: l.niveau })), ' ', h('span', {}, `Module ${etiquetteModule(l.module, ctx.modules)}`)),
       h('details', { class: 'aide-niveau' }, h('summary', {}, 'Que signifie « estimé » ?'),
-        h('p', {}, 'Ce niveau vient du contenu d’origine de KOTONOHA. Il n’a pas encore été vérifié par deux références indépendantes : c’est une estimation, pas un classement JLPT. Chaque contenu indique aussi s’il a fait l’objet d’un contrôle.'))),
+        h('p', {}, 'Ce niveau vient du contenu d’origine de KOTONOHA. Il n’a pas encore été vérifié par deux références indépendantes : c’est une estimation, pas un classement JLPT.'))),
     h('div', { class: 'lecon-corps' },
       h('div', { class: 'carte barre-lecon' }, bar.element, etat, h('div', { class: 'barre-actions' }, btnLecon, sw.element),
         h('nav', { class: 'lecon-sommaire', 'aria-label': 'Sections de la leçon' }, h('p', { class: 'lecon-sommaire-titre' }, 'Dans cette leçon'), sommaire)),
