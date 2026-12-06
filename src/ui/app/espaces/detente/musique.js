@@ -1,6 +1,7 @@
 // KOTONOHA 2 · salle lofi : logique musicale pure (gammes pentatoniques japonaises, forme et normalisation d'une composition)
 // et moteur Web Audio (séquenceur à anticipation, instruments synthétisés). Aucune ressource externe ; aucun son ne démarre sans
 // que l'appelant l'ait demandé après un geste de l'utilisateur (le contexte audio est créé paresseusement).
+import { creerStudio } from './studio.js';
 
 export const PAS = 16;
 export const TEMPO = Object.freeze({ min: 56, max: 120, defaut: 76 });
@@ -181,9 +182,9 @@ export function creerMoteur({ creerContexte, surPas, lire }) {
     if (detruit) return null;
     if (ac) { if (ac.state === 'suspended') ac.resume?.(); return ac; }
     ac = fabrique(); if (!ac) return null;
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.4;
-    sortie = ac.createGain(); sortie.gain.value = 0.9; sortie.connect(lp); lp.connect(comp); comp.connect(ac.destination);
+    const st = creerStudio(ac); st.vinyle(0.35); // chaîne lofi commune : bande, filtre, réverbération, vinyle
+    sortie = ac.createGain(); sortie.gain.value = 0.9; sortie.connect(st.entree);
+    const env = ac.createGain(); env.gain.value = 0.28; sortie.connect(env); env.connect(st.envoi);
     mix = {}; for (const p of PISTES) { mix[p.id] = ac.createGain(); mix[p.id].connect(sortie); }
     instr = creerInstruments(ac, bruit);
     return ac;

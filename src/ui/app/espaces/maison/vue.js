@@ -22,7 +22,7 @@ import { creerScene } from './moteur.js';
 import { telescope } from './telescope.js';
 import { porteMonnaieEl, montant } from './echoppe.js';
 import { etatVoyage, LIEU } from '../voyage/voyage-journal.js';
-import { creerMoteur, exemple, SCENES } from '../detente/musique.js';
+import { creerRadio, DISQUES, DISQUE_PAR_DEFAUT } from './radio.js';
 
 /** Coins de la maison. `piece` : la pièce où se trouve le meuble (on y va quand on ouvre le coin depuis la liste). */
 const COINS = Object.freeze([
@@ -59,14 +59,14 @@ const VUES = Object.freeze({
 const BOISSONS = [['お茶', 'un thé vert'], ['缶コーヒー', 'un café en canette'], ['ラムネ', 'une limonade à bille'], ['コーンスープ', 'une soupe de maïs bien chaude']];
 
 // ——— Musique : elle continue d'une pièce à l'autre, et s'arrête quand on quitte la maison ———
-const SON = { moteur: null, disque: 'soir', compo: exemple('soir') };
-const musiqueJoue = () => !!SON.moteur?.joue();
+const SON = { radio: null, disque: DISQUE_PAR_DEFAUT };
+const musiqueJoue = () => !!SON.radio?.joue();
 function lancerMusique(disque = SON.disque) {
-  SON.disque = disque; SON.compo = exemple(disque);
-  if (!SON.moteur) SON.moteur = creerMoteur({ lire: () => SON.compo });
-  return SON.moteur.lancer();
+  SON.disque = disque;
+  if (!SON.radio) SON.radio = creerRadio();
+  return SON.radio.lancer(disque);
 }
-const arreterMusique = () => SON.moteur?.arreter();
+const arreterMusique = () => SON.radio?.arreter();
 let LANTERNE = true;
 
 export function vue(ctx, r) {
@@ -111,7 +111,7 @@ export function vue(ctx, r) {
       compagnons: [...s.comp].filter(([, p]) => p === piece).map(([id]) => ({ id, nom: OBJET[id].nom, img: COMPAGNONS[OBJET[id].cle] })),
       objets, souvenirs: s.miens.filter((o) => o.type === 'souvenir').map((o) => SOUVENIRS[o.cle]),
       livres: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length, carnets: s.miens.filter((o) => o.type === 'recos').length,
-      musique: musiqueJoue(), lanterne: LANTERNE, amenager, selection,
+      musique: musiqueJoue(), lanterne: LANTERNE, amenager, selection, ouvertes: s.ouvertes,
     };
   }
   const dire = (texte) => { annonce.textContent = ''; annonce.textContent = fr(texte); };
@@ -122,27 +122,34 @@ export function vue(ctx, r) {
     surPose: (id, x, y) => enregistrer(() => poser(ctx, OBJET[id], piece, x, y), `${OBJET[id].nom} : déplacé.`),
     surSelection: (id) => { selection = id; if (coin !== 'amenager') ouvrir('amenager'); else rendre(); },
     surAnnonce: dire,
+    surPassage: (vers) => changerPiece(vers),
   });
 
-  function agir(action) {
+  function agir(action, cible) {
     switch (action) {
       case 'jouer': ouvrir('jouer', true); break;
       case 'musique':
         if (musiqueJoue()) { arreterMusique(); dire('La musique s’arrête.'); }
-        else dire(lancerMusique() ? `Musique : ${SCENES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
+        else dire(lancerMusique() ? `Musique : ${DISQUES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
         scene.maj(); if (coin === 'musique') rendre();
         break;
       case 'futon': dire('Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
       case 'koi': dire('Des ronds dans l’eau : les carpes approchent.'); break;
       case 'lanterne': LANTERNE = !LANTERNE; dire(LANTERNE ? 'La lanterne de pierre s’allume.' : 'La lanterne de pierre s’éteint.'); scene.maj(); break;
       case 'distributeur': { const [ja, fr2] = BOISSONS[Math.floor(Math.random() * BOISSONS.length)]; dire(`Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
+      case 'ferme': {
+        const p = PIECES.find((x) => x.id === cible?.passage?.vers), cle = p && OBJET[p.cle];
+        const ville = cle ? villeDe(cle) : '';
+        dire(cle ? `C’est fermé à clé : il faut la ${cle.nom.toLowerCase()}${ville ? `, en vente à l’échoppe ${/^[aeiouyéèêôœ]/i.test(ville) ? 'd’' : 'de '}${ville}` : ''}.` : 'C’est fermé à clé.');
+        break;
+      }
       case 'citerne': dire('Le vieux château d’eau du toit ronronne doucement.'); break;
       default: break;
     }
   }
 
   const figure = h('figure', { class: 'mai-piece' }, scene.element,
-    h('figcaption', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les coins ci-dessous.'));
+    h('figcaption', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, un escalier, une échelle ou une porte pour changer de pièce, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les coins ci-dessous.'));
   racine.append(h('h1', { tabindex: '-1' }, 'La maison'),
     h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
     bourseEl, navPieces, figure, annonce, navCoins, panneau);
@@ -361,12 +368,12 @@ export function vue(ctx, r) {
   /* ——— musique, télescope, vue ——— */
   function musique() {
     const joue = musiqueJoue();
-    return [h('p', { class: 'mai-aide' }, 'Quatre disques composés pour la salle lofi, joués par le synthétiseur du site (aucun fichier à télécharger). La musique continue quand vous changez de pièce et s’arrête quand vous quittez la maison. Les instruments posés dans les pièces (radio, shamisen, koto, taiko) la lancent aussi.'),
-      h('fieldset', { class: 'mai-groupe' }, h('legend', {}, 'Disque'), h('div', { class: 'mai-choix-liste' }, Object.entries(SCENES).map(([id, sc]) =>
-        radio('mai-disque', id, SON.disque === id, sc.nom, null, () => { SON.disque = id; SON.compo = exemple(id); if (musiqueJoue()) dire(`Musique : ${sc.nom}.`); rendre(`[data-choix="mai-disque:${id}"]`); })))),
+    return [h('p', { class: 'mai-aide' }, 'Quatre morceaux lofi originaux, joués en direct par le petit studio du site : piano électrique, basse, batterie feutrée, vinyle (aucun fichier à télécharger). La musique continue quand vous changez de pièce et s’arrête quand vous quittez la maison. Les instruments posés dans les pièces (radio, shamisen, koto, taiko) la lancent aussi.'),
+      h('fieldset', { class: 'mai-groupe' }, h('legend', {}, 'Disque'), h('div', { class: 'mai-choix-liste' }, Object.entries(DISQUES).map(([id, sc]) =>
+        radio('mai-disque', id, SON.disque === id, sc.nom, null, () => { SON.disque = id; SON.radio?.changer(id); if (musiqueJoue()) dire(`Musique : ${sc.nom}.`); rendre(`[data-choix="mai-disque:${id}"]`); })))),
       h('p', {}, h('button', { type: 'button', class: joue ? 'btn btn-secondaire' : 'btn btn-principal', 'data-action': 'lecture', 'aria-pressed': joue ? 'true' : 'false',
         on: { click: () => { agir('musique'); rendre('[data-action="lecture"]'); } } }, joue ? 'Arrêter la musique' : 'Écouter le disque')),
-      h('p', { class: 'mai-objet-detail' }, SCENES[SON.disque].desc)];
+      h('p', { class: 'mai-objet-detail' }, DISQUES[SON.disque].desc)];
   }
   function lunette() {
     if (!s.ouvertes.includes('toit')) return [h('p', { class: 'mai-vide' }, 'Le télescope est sur le toit, dont la clé se trouve en voyage.')];

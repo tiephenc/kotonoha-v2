@@ -3,17 +3,22 @@
 // Souris, toucher et clavier : flèches pour marcher (ou déplacer l'objet choisi), Entrée pour ouvrir le meuble le plus proche.
 // Mouvement réduit : rien ne s'anime, l'avatar va directement où l'on clique. Le canvas est doublé par les liens et les
 // formulaires de la vue, qui suffisent pour tout faire sans lui.
-import { peindre, taille } from './pixel.js';
+// Lumière : la pièce (avatar, objets, compagnons compris) est éclairée par lumiere.js selon l'heure, les lampes de la pièce et
+// les objets lumineux posés. Passages : l'avatar monte l'escalier, grimpe à l'échelle ou passe la porte, s'efface, et la pièce
+// suivante arrive en glissant (escalier, échelle, trappe) ou par un iris (porte), puis l'avatar entre par le passage d'en face.
+import { taille, PALETTE } from './pixel.js';
 import { marcher, pattes, miroir } from './avatar.js';
-import { PEINTRES, VOILE, normal } from './pieces.js';
-import { W, H, GEOMETRIE, borner, destination, chemin, meubleEn, dansObstacle } from './geometrie.js';
+import { PEINTRES, normal } from './pieces.js';
+import { W, H, GEOMETRIE, borner, destination, chemin, meubleEn, dansObstacle, passageVers, inverse } from './geometrie.js';
+import { creerEclairage } from './lumiere.js';
+import { relief } from './rendu.js';
 
 /** Position de l'avatar par pièce, gardée tant que la page reste ouverte. */
 const POSITIONS = new Map();
-const VITESSE = 64, VITESSE_COMPAGNON = 30;
+const VITESSE = 64, VITESSE_COMPAGNON = 30, DUREE_GLISSE = 900, DUREE_IRIS = 1000;
 
 const CACHE = new WeakMap();
-/** Image en pixels → canvas à l'échelle e (mis en cache). */
+/** Image en pixels → canvas à l'échelle e, avec relief (lumière par le haut, ombre en bas, contour sélectif), en cache. */
 function sprite(img, e) {
   let m = CACHE.get(img);
   if (!m) { m = new Map(); CACHE.set(img, m); }
@@ -21,11 +26,17 @@ function sprite(img, e) {
   if (!c) {
     const { w, h } = taille(img);
     c = document.createElement('canvas'); c.width = Math.max(1, w * e); c.height = Math.max(1, h * e);
-    const g = c.getContext('2d'); if (g) peindre(g, img, 0, 0, { e });
+    const g = c.getContext('2d');
+    if (g) {
+      const r = relief(img.map((l) => Array.from({ length: w }, (_, x) => { const ch = l[x]; return ch && ch !== '.' && ch !== ' ' ? PALETTE[ch] ?? null : null; })));
+      r.forEach((ligne, y) => ligne.forEach((p, x) => { if (!p) return; g.globalAlpha = p.a; g.fillStyle = p.c; g.fillRect(x * e, y * e, e, e); }));
+      g.globalAlpha = 1;
+    }
     m.set(e, c);
   }
   return c;
 }
+const BOUGIE = [1.0, 0.6, 0.3], ROSE = [1.0, 0.28, 0.6], CHAUD = [1.0, 0.7, 0.4];
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const reduit = () => document.documentElement.dataset.mouvement === 'reduit' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const R = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -54,7 +65,7 @@ const dedans = (b, x, y, marge = 0) => x >= b.x - marge && x < b.x + b.w + marge
  * @param {{lire: () => any, surCoin: (coin: string) => void, surAction: (action: string, cible: any) => void,
  *   surPose: (id: string, x: number, y: number) => void, surSelection: (id: string|null) => void, surAnnonce: (texte: string) => void}} o
  */
-export function creerScene({ lire, surCoin, surAction, surPose, surSelection, surAnnonce }) {
+export function creerScene({ lire, surCoin, surAction, surPose, surSelection, surAnnonce, surPassage = () => {} }) {
   const cv = toile(W, H);
   cv.className = 'mai-toile';
   cv.tabIndex = 0;
@@ -67,10 +78,14 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   const g = cv.getContext('2d');
   const calque = toile(W, H), gc = calque.getContext('2d');
   const fondC = toile(W, H), gf = fondC.getContext('2d');
+  const neuve = toile(W, H), gn = neuve.getContext('2d');
+  const eclairage = g ? creerEclairage(W, H) : null;
   if (g) g.imageSmoothingEnabled = false;
 
   let S = lire(), cleFond = '', debut = performance.now(), raf = 0, vivant = true, fige = reduit();
   let av = null, cheminAv = [], arrivee = null, phase = 0, tPas = 0;
+  /** passage : l'avatar s'efface (sortie) ou apparaît (entree) ; attendue : par où il arrivera ; trans : glissement ou iris. */
+  let passage = null, attendue = null, trans = null;
   let images = null;
   const compagnons = new Map(), secousses = new Map(), coeurs = [], ondes = [], places = new Map();
   let glisse = null, appui = null, survol = null, minuteurPose = 0;
@@ -83,9 +98,61 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     if (images?.cle === cle) return;
     images = { cle, avatar: [a, marcher(a, 1), marcher(a, 2)] };
   }
-  function placerAvatar() {
-    const p = POSITIONS.get(S.piece) ?? { x: Math.round((geo().sol.x0 + geo().sol.x1) / 2), y: geo().sol.y0 + 22 };
-    av = destination(S.piece, p.x, p.y); cheminAv = []; arrivee = null; marquer();
+  /** Place l'avatar dans la pièce : par le passage d'arrivée s'il y en a un (il entre en apparaissant), sinon là où il était. */
+  function placerAvatar(avant) {
+    const e = attendue ? geo().meubles.find((m) => m.id === attendue.id) : avant ? passageVers(S.piece, avant) : null;
+    attendue = null; arrivee = null; passage = null;
+    if (e) {
+      const acces = destination(S.piece, e.acces[0], e.acces[1]);
+      if (fige) { av = acces; cheminAv = []; }
+      else {
+        av = { x: e.passage.sortie[0], y: e.passage.sortie[1] }; cheminAv = [acces];
+        passage = { mode: 'entree', total: Math.max(1, Math.hypot(acces.x - av.x, acces.y - av.y)) };
+        arrivee = () => { passage = null; };
+      }
+      POSITIONS.set(S.piece, acces);
+    } else {
+      const p = POSITIONS.get(S.piece) ?? { x: Math.round((geo().sol.x0 + geo().sol.x1) / 2), y: geo().sol.y0 + 22 };
+      av = destination(S.piece, p.x, p.y); cheminAv = [];
+    }
+    marquer();
+  }
+  /** Opacité de l'avatar pendant un passage. */
+  function opacite() {
+    if (!passage) return 1;
+    const c = cheminAv[cheminAv.length - 1];
+    if (!c) return passage.mode === 'sortie' ? 0 : 1;
+    const k = Math.min(1, Math.hypot(c.x - av.x, c.y - av.y) / passage.total);
+    return passage.mode === 'sortie' ? Math.min(1, k * 1.6) : Math.min(1, (1 - k) * 1.6);
+  }
+  /** Franchit un passage : pièce fermée (on le dit), ou l'avatar s'y engage, s'efface, et la vue change de pièce. */
+  function franchir(m) {
+    const p = m.passage;
+    if (S.ouvertes && !S.ouvertes.includes(p.vers)) { surAction('ferme', m); return; }
+    const partir = () => {
+      const ancienne = S.piece;
+      attendue = { id: p.entree, sens: p.sens, de: { x: p.sortie[0], y: p.sortie[1] } };
+      surPassage(p.vers, m);
+      if (S.piece === ancienne) { attendue = null; placerAvatar(); }
+    };
+    if (fige) { partir(); return; }
+    const d = { x: p.sortie[0], y: p.sortie[1] };
+    cheminAv = [d]; passage = { mode: 'sortie', total: Math.max(1, Math.hypot(d.x - av.x, d.y - av.y)) };
+    arrivee = partir;
+  }
+  /** Commence la transition vers la nouvelle pièce, à partir de la dernière image de l'ancienne. */
+  function transition(avant) {
+    if (fige || !g) return;
+    const snap = toile(W, H), gs = snap.getContext('2d');
+    if (!gs) return;
+    gs.drawImage(cv, 0, 0);
+    const retour = avant ? passageVers(S.piece, avant) : null;
+    const sens = attendue?.sens ?? (retour ? inverse(retour.passage.sens) : 'porte');
+    const arrivePar = attendue ? geo().meubles.find((m) => m.id === attendue.id) : retour;
+    trans = {
+      snap, sens, debut: performance.now(), duree: sens === 'porte' ? DUREE_IRIS : DUREE_GLISSE,
+      de: attendue?.de ?? { x: W / 2, y: H / 2 }, vers: arrivePar ? { x: arrivePar.passage.sortie[0], y: arrivePar.passage.sortie[1] } : { x: W / 2, y: H / 2 },
+    };
   }
   /** Position de l'avatar à l'arrêt, lisible par les tests. */
   function marquer() { cv.dataset.avatar = `${Math.round(av.x)},${Math.round(av.y)}`; }
@@ -109,12 +176,19 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     const avant = S?.piece;
     S = lire(); fige = reduit();
     lireAvatar();
-    if (!av || avant !== S.piece) { if (av && avant) POSITIONS.set(avant, { x: av.x, y: av.y }); placerAvatar(); ondes.length = 0; }
+    if (!av || avant !== S.piece) {
+      const depuis = av && avant ? avant : null;
+      if (depuis) {
+        if (passage?.mode !== 'sortie') POSITIONS.set(depuis, { x: Math.round(av.x), y: Math.round(av.y) });
+        transition(depuis);
+      }
+      placerAvatar(depuis); ondes.length = 0; eclairage?.oublier();
+    }
     lireCompagnons();
     // une pose enregistrée remplace la place provisoire
     for (const o of S.objets) { const p = places.get(o.id); if (p && p.x === o.x && p.y === o.y) places.delete(o.id); }
     const { moment, saison } = normal(S);
-    const k = [S.piece, moment, saison, S.livres, S.carnets, (S.souvenirs ?? []).length].join('|');
+    const k = [S.piece, moment, saison, S.livres, S.carnets, (S.souvenirs ?? []).length, (S.ouvertes ?? []).join(','), S.lanterne].join('|');
     if (k !== cleFond && gf) { gf.clearRect(0, 0, W, H); PEINTRES[S.piece].fond(gf, S); cleFond = k; }
     cv.setAttribute('aria-label', `${S.nomPiece}. Touchez le sol pour marcher, un meuble pour l’ouvrir. Au clavier : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche.`);
     cadre.dataset.piece = S.piece; cadre.dataset.moment = moment;
@@ -139,11 +213,12 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     for (const k of compagnons.values()) liste.push({ ordre: k.y, f: () => dessinerCompagnon(gc, k, temps) });
     if (av) liste.push({ ordre: av.y + 0.5, f: () => dessinerAvatar(gc, temps) });
     liste.sort((a, b) => a.ordre - b.ordre).forEach((x) => x.f());
-    const voile = VOILE[normal(S).moment];
-    if (voile) { gc.globalCompositeOperation = 'source-atop'; gc.fillStyle = voile; gc.fillRect(0, 0, W, H); gc.globalCompositeOperation = 'source-over'; }
-    g.drawImage(calque, 0, 0);
+    // lumière : celle de la pièce, plus celle des objets lumineux posés
+    const ecl = P.eclairage(sc, temps), extra = lampesObjets(temps);
+    const def = extra.lampes.length ? { ...ecl.def, lampes: [...(ecl.def.lampes ?? []), ...extra.lampes] } : ecl.def;
+    if (eclairage) eclairage.appliquer(g, calque, def, `${ecl.cle}|${extra.cle}`); else g.drawImage(calque, 0, 0);
     g.globalCompositeOperation = 'lighter';
-    P.lumieres(g, sc, temps);
+    P.reflets(g, sc, temps);
     for (const o of S.objets) lumiereObjet(g, o, posObjet(o), temps);
     g.globalCompositeOperation = 'source-over';
     // cœurs, sélection, cible
@@ -156,7 +231,39 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       g.strokeStyle = choisi ? '#E9C46A' : 'rgba(254,250,224,0.7)'; g.lineWidth = 1; g.setLineDash(choisi ? [] : [2, 2]);
       g.strokeRect(Math.round(b.x) + 0.5, Math.round(b.y) + 0.5, Math.round(b.w) - 1, Math.round(b.h) - 1); g.setLineDash([]);
     }
-    if (cheminAv.length && !fige) { const c = cheminAv[cheminAv.length - 1]; R(g, c.x - 2, c.y, 5, 1, 'rgba(254,250,224,0.8)'); R(g, c.x, c.y - 2, 1, 5, 'rgba(254,250,224,0.8)'); }
+    if (cheminAv.length && !fige && !passage) { const c = cheminAv[cheminAv.length - 1]; R(g, c.x - 2, c.y, 5, 1, 'rgba(254,250,224,0.8)'); R(g, c.x, c.y - 2, 1, 5, 'rgba(254,250,224,0.8)'); }
+    if (trans) dessinerTransition();
+  }
+  /** Lampes des objets posés (le soir et la nuit) : lanterne de papier, andon, néon. */
+  function lampesObjets(temps) {
+    if (!['soir', 'nuit'].includes(normal(S).moment)) return { lampes: [], cle: '' };
+    const lampes = [], cles = [];
+    for (const o of S.objets) {
+      if (o.effet !== 'lueur' && o.effet !== 'neon' && !(o.effet === 'balance' && o.lumineux)) continue;
+      const b = boite(o, posObjet(o)), x = Math.round(b.x + b.w / 2), y = Math.round(b.y + b.h / 2);
+      const on = o.effet !== 'neon' || fige || Math.sin(temps * 9) > -0.85;
+      lampes.push(o.effet === 'neon' ? { x, y, r: 64, c: ROSE, i: on ? 0.7 : 0.25 } : { x, y, r: o.effet === 'lueur' ? 96 : 80, ry: 0.9, c: o.effet === 'lueur' ? BOUGIE : CHAUD, i: 0.8 });
+      cles.push(`${o.id}.${x}.${y}.${on}`);
+    }
+    return { lampes, cle: cles.join(',') };
+  }
+  /** Glissement (escalier, échelle, trappe) ou iris (porte) entre l'ancienne pièce et la nouvelle. */
+  function dessinerTransition() {
+    const p = Math.min(1, (performance.now() - trans.debut) / trans.duree), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+    if (!gn) { trans = null; return; }
+    gn.clearRect(0, 0, W, H); gn.drawImage(cv, 0, 0);
+    g.clearRect(0, 0, W, H);
+    if (trans.sens === 'haut' || trans.sens === 'bas') {
+      const monte = trans.sens === 'haut', d = Math.round(e * H) * (monte ? 1 : -1);
+      g.drawImage(trans.snap, 0, d); g.drawImage(neuve, 0, monte ? d - H : d + H);
+      const joint = monte ? d - 6 : H + d;
+      R(g, 0, joint, W, 6, '#2A1A12'); R(g, 0, joint, W, 1, '#6E4A30'); R(g, 0, joint + 5, W, 1, '#140C08');
+    } else {
+      const avant = p < 0.5, k = avant ? 1 - p * 2 : (p - 0.5) * 2, c = avant ? trans.de : trans.vers;
+      g.fillStyle = '#0E0B16'; g.fillRect(0, 0, W, H);
+      g.save(); g.beginPath(); g.arc(c.x, c.y, Math.max(0, k * k * 460), 0, Math.PI * 2); g.clip(); g.drawImage(avant ? trans.snap : neuve, 0, 0); g.restore();
+    }
+    if (p >= 1) { trans = null; g.clearRect(0, 0, W, H); g.drawImage(neuve, 0, 0); }
   }
   function coeur(gg, x, y) { R(gg, x - 2, y, 2, 2, '#E8467C'); R(gg, x + 1, y, 2, 2, '#E8467C'); R(gg, x - 2, y + 1, 5, 2, '#E8467C'); R(gg, x - 1, y + 3, 3, 1, '#E8467C'); R(gg, x, y + 4, 1, 1, '#E8467C'); }
   function ombre(gg, x, y, l) { gg.fillStyle = 'rgba(22,12,10,0.22)'; gg.beginPath(); gg.ellipse(x, y, l, 3, 0, 0, Math.PI * 2); gg.fill(); }
@@ -195,9 +302,12 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   }
   function dessinerAvatar(gg, temps) {
     const f = images.avatar[cheminAv.length && !fige ? 1 + (phase % 2) : 0], s = sprite(f, 2);
-    const souffle = !cheminAv.length && !fige && Math.sin(temps * 2) > 0.92 ? 1 : 0;
-    ombre(gg, av.x, av.y - 1, 10);
+    const souffle = !cheminAv.length && !fige && Math.sin(temps * 2) > 0.92 ? 1 : 0, a = opacite();
+    if (a <= 0) return;
+    gg.save(); gg.globalAlpha = a;
+    if (!passage) ombre(gg, av.x, av.y - 1, 10);
     gg.drawImage(s, Math.round(av.x - s.width / 2), Math.round(av.y - s.height + souffle));
+    gg.restore();
   }
   function dessinerCompagnon(gg, k) {
     const f = k.frames[k.dir > 0 ? 1 : 0][k.cible && !fige ? 1 + (k.phase ?? 0) % 2 : 0], s = sprite(f, 2);
@@ -213,7 +323,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       if (d <= pas) { av = { x: c.x, y: c.y }; cheminAv.shift(); }
       else av = { x: av.x + (dx / d) * pas, y: av.y + (dy / d) * pas };
       tPas += dt; if (tPas > 0.14) { tPas = 0; phase++; }
-      if (!cheminAv.length) { POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); marquer(); const a = arrivee; arrivee = null; a?.(); }
+      if (!cheminAv.length) { if (passage?.mode !== 'sortie') { POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); marquer(); } const a = arrivee; arrivee = null; a?.(); }
     }
     const sol = geo().sol, temps = t();
     for (const k of compagnons.values()) {
@@ -245,6 +355,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   /** Marche vers un point (direct en mouvement réduit), puis `ensuite`. */
   function allerA(x, y, ensuite = null) {
     const d = destination(S.piece, x, y);
+    passage = null;
     if (fige) { av = d; POSITIONS.set(S.piece, d); cheminAv = []; marquer(); ensuite?.(); dessiner(); return; }
     cheminAv = chemin(S.piece, av, d); arrivee = ensuite;
     if (!cheminAv.length) { const a = arrivee; arrivee = null; a?.(); }
@@ -261,6 +372,8 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     const m = meubleEn(S.piece, x, y);
     return m ? { type: 'meuble', m, nom: m.nom } : null;
   }
+  /** Pendant une transition ou quand l'avatar s'engage dans un passage, les gestes attendent. */
+  const occupe = () => !!trans || passage?.mode === 'sortie';
   const point = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) * W) / r.width, y: ((e.clientY - r.top) * H) / r.height }; };
 
   function agir(c, x, y) {
@@ -284,7 +397,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     }
     const m = c.m;
     if (m.action === 'koi') onde(x, y);
-    allerA(m.acces[0], m.acces[1], () => (m.coin ? surCoin(m.coin) : surAction(m.action, m)));
+    allerA(m.acces[0], m.acces[1], () => (m.passage ? franchir(m) : m.coin ? surCoin(m.coin) : surAction(m.action, m)));
   }
   function onde(x, y) { if (!fige) ondes.push({ x, y, t: t() }); if (ondes.length > 6) ondes.shift(); }
 
@@ -328,7 +441,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     }
     if (!appui) return;
     const p = point(e), a = appui; appui = null;
-    if (Math.hypot(p.x - a.x, p.y - a.y) > 6) return;
+    if (Math.hypot(p.x - a.x, p.y - a.y) > 6 || occupe()) return;
     if (S.amenager) { surSelection(null); return; }
     agir(cibleEn(p.x, p.y), p.x, p.y);
   });
@@ -337,6 +450,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   const FLECHES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   cv.addEventListener('keydown', (e) => {
     const f = FLECHES[e.key];
+    if (occupe() && (f || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return; }
     if (f) {
       e.preventDefault();
       if (S.amenager && S.selection) {
@@ -372,6 +486,6 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     allerVers(id) { const m = geo().meubles.find((x) => x.id === id); if (m) allerA(m.acces[0], m.acces[1]); },
     arreter() { vivant = false; cancelAnimationFrame(raf); clearTimeout(minuteurPose); obs?.disconnect(); if (av) POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); },
     /** État de test : position de l'avatar, compagnons, objets. */
-    sonde: () => ({ piece: S.piece, avatar: av && { x: Math.round(av.x), y: Math.round(av.y) }, marche: cheminAv.length > 0, compagnons: [...compagnons.keys()], survol: survol?.nom ?? null }),
+    sonde: () => ({ piece: S.piece, avatar: av && { x: Math.round(av.x), y: Math.round(av.y) }, marche: cheminAv.length > 0, passage: passage?.mode ?? null, transition: trans?.sens ?? null, compagnons: [...compagnons.keys()], survol: survol?.nom ?? null }),
   };
 }
