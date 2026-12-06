@@ -72,3 +72,12 @@
 
 @media (prefers-reduced-motion: reduce) { .f-lien, .f-fruit { transition: none; } }
 :root[data-mouvement="reduit"] .f-lien, :root[data-mouvement="reduit"] .f-fruit { transition: none; }
+
+/* Liens de sens et d'usage (table relue) : fils pleins, couleur d'action ; le type se lit aussi en toutes lettres dans la fiche. */
+.f-sens { fill: none; stroke: var(--f-choix); stroke-width: 2; stroke-linecap: round; opacity: .55; transition: opacity .2s, stroke-width .2s; }
+.f-svg[data-sel] .f-sens { opacity: .1; }
+.f-svg[data-sel] .f-sens.actif { opacity: 1; stroke-width: 3.2; }
+.foret-type { display: inline-block; font: var(--type-meta); font-weight: 700; letter-spacing: .04em; padding: 1px 8px; border-radius: var(--radius-sm); border: 1px solid var(--color-border-strong); background: var(--color-surface-2, var(--color-surface)); color: var(--color-text); }
+.foret-raison { color: var(--color-text-2); }
+@media (prefers-reduced-motion: reduce) { .f-sens { transition: none; } }
+:root[data-mouvement="reduit"] .f-sens { transition: none; }

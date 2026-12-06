@@ -4,7 +4,7 @@
 // de la leçon : ce qui a été appris, les leçons reliées et pourquoi, et une série pour se tester. Calcul : core/foret.js.
 import { h, NB, jaFurigana } from '../../dom.js';
 import { lien } from '../../composants-app.js';
-import { foretDe, liensDe, bilanForet } from '../../../../core/foret.js';
+import { foretDe, liensDe, liensSensDe, bilanForet, TYPES_SENS } from '../../../../core/foret.js';
 import { poolComplet } from '../../../../core/exercices.js';
 import { sectionExercices } from '../../vue-exercices.js';
 import { NIVEAUX_OUVERTS, etiquetteLecon } from '../../routeur.js';
@@ -103,7 +103,7 @@ function foretSvg(f, colonnes, choisir) {
   });
   const H = oy - ECART;
   const svg = s('svg', { class: 'f-svg', viewBox: `${-MARGE} ${-MARGE / 2} ${larg + 2 * MARGE} ${H + MARGE}`, role: 'group', 'aria-labelledby': 'foret-svg-t' },
-    s('title', { id: 'foret-svg-t' }, `Forêt des leçons terminées : ${pl(f.terminees.length, 'rameau')}, ${pl(f.liens.length, 'fil')} entre leçons qui partagent des kanji ou des mots.`));
+    s('title', { id: 'foret-svg-t' }, `Forêt des leçons terminées : ${pl(f.terminees.length, 'rameau')} ; ${pl(f.sens.length, 'lien')} de sens ou d’usage ; ${pl(f.liens.length, 'fil')} entre leçons qui partagent des kanji ou des mots.`));
   svg.append(...groupes);
   // Fils entre leçons reliées
   const fils = s('g', { class: 'f-fils', 'aria-hidden': 'true' });
@@ -112,6 +112,13 @@ function foretSvg(f, colonnes, choisir) {
     if (!a || !b) continue;
     const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 30 - Math.hypot(b.x - a.x, b.y - a.y) * 0.18;
     fils.append(s('path', { class: 'f-lien', 'data-a': x.a, 'data-b': x.b, d: `M ${a.x} ${a.y} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}` }));
+  }
+  // Liens de sens et d’usage (table relue) : fils pleins, arqués sous les fils de kanji et de mots
+  for (const x of f.sens) {
+    const a = pos.get(x.a), b = pos.get(x.b);
+    if (!a || !b) continue;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 + 24 + Math.hypot(b.x - a.x, b.y - a.y) * 0.12;
+    fils.append(s('path', { class: `f-sens f-sens-${x.type}`, 'data-a': x.a, 'data-b': x.b, d: `M ${a.x} ${a.y} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}` }));
   }
   svg.append(fils);
   // Rameaux : feuilles (une par point de grammaire, quatre au plus) et nœud cliquable
@@ -138,6 +145,15 @@ function raison(x) {
   return parts.flatMap((p, i) => (i ? [' ; ', ...p] : p));
 }
 
+/** Liens de sens d'une leçon : type, leçon reliée (lien) et raison. `aller` : choisir la leçon sans quitter la forêt. */
+function listeSens(ls, parNumero, aller = null) {
+  return h('ul', { class: 'foret-liens foret-liens-sens' }, ...ls.map((x) => {
+    const a = lien(hashLecon(x.autre), titreLecon(parNumero.get(x.autre)));
+    if (aller) a.addEventListener('click', (e) => { e.preventDefault(); aller(x.autre); });
+    return h('li', {}, h('span', { class: `foret-type foret-type-${x.type}` }, TYPES_SENS[x.type] ?? x.type), ' ', a, h('br'), h('span', { class: 'foret-raison' }, x.raison));
+  }));
+}
+
 /** Contenu appris d'une leçon (grammaire, mots clés, kanji), partagé par la fiche et la synthèse. */
 function appris(l, niveauTitre = 'h3') {
   const voc = (l.vocabulaire ?? []).slice(0, 8);
@@ -150,12 +166,12 @@ function appris(l, niveauTitre = 'h3') {
   ];
 }
 
-export function vue(ctx, r) {
+function vueAvec(ctx, r, table) {
   const arg = r?.args?.[0] ?? '';
   const synthese = arg === 'synthese';
   const choisi0 = /^\d+$/.test(arg) ? Number(arg) : null;
   const lecons = ctx.cat.lecons().filter((l) => NIVEAUX_OUVERTS.includes(l.niveau));
-  const f = foretDe(lecons, ctx.prefs(), NIVEAUX_OUVERTS, ctx.modules ?? []);
+  const f = foretDe(lecons, ctx.prefs(), NIVEAUX_OUVERTS, ctx.modules ?? [], table);
   const parNumero = new Map(f.terminees.map((l) => [l.numero, l]));
   const b = bilanForet(f.terminees);
   const titre = 'La forêt';
@@ -166,7 +182,7 @@ export function vue(ctx, r) {
   const bilan = h('ul', { class: 'foret-bilan', 'aria-label': 'Ce que vous avez appris' },
     ...[[b.lecons, 'leçon terminée', 'leçons terminées'], [b.grammaire, 'point de grammaire', 'points de grammaire'], [b.mots, 'mot', 'mots'], [b.kanji, 'kanji', 'kanji']]
       .map(([n, un, plusieurs]) => h('li', {}, h('b', {}, String(n)), ` ${n > 1 ? plusieurs : un}`)));
-  const chapeau = h('p', { class: 'chapeau' }, 'Ce que vous avez déjà appris, et seulement cela : chaque leçon terminée fait pousser un rameau sur l’arbre de son niveau. Les fils relient les leçons qui partagent des kanji ou des mots. Rien ne fane, même après une pause.');
+  const chapeau = h('p', { class: 'chapeau' }, 'Ce que vous avez déjà appris, et seulement cela : chaque leçon terminée fait pousser un rameau sur l’arbre de son niveau. Les fils pleins relient les leçons proches par le sens ou l’usage ; les pointillés, celles qui partagent des kanji ou des mots. Rien ne fane, même après une pause.');
 
   if (!f.terminees.length) {
     const pousse = s('svg', { class: 'f-pousse', viewBox: '0 0 120 90', 'aria-hidden': 'true' },
@@ -183,10 +199,11 @@ export function vue(ctx, r) {
       h('h2', { id: `fs-${a.niveau}` }, `Niveau ${a.niveau}`, h('span', { class: 'foret-compte' }, ` · ${a.branches.reduce((t, x) => t + x.lecons.length, 0)} sur ${a.total}`)),
       ...a.branches.map((br) => h('div', { class: 'foret-module' }, h('h3', {}, br.nom, h('span', { class: 'foret-compte' }, ` · ${br.lecons.length} sur ${br.total}`)),
         ...br.lecons.map((l) => {
-          const ls = liensDe(l.numero, f.liens);
+          const ls = liensDe(l.numero, f.liens), sens = liensSensDe(l.numero, f.sens);
           return h('details', { class: 'foret-lecon' }, h('summary', {}, h('span', { class: 'foret-lecon-t' }, titreLecon(l)), h('span', { class: 'aide-courte' }, ` · ${pl(l.grammaire.length, 'point')} de grammaire`)),
             h('div', { class: 'foret-lecon-corps' }, ...appris(l, 'h4').flat(),
-              ls.length ? [h('h4', {}, 'Reliée à'), h('ul', {}, ...ls.map((x) => h('li', {}, lien(hashLecon(x.autre), titreLecon(parNumero.get(x.autre))), ' · ', ...raison(x))))] : null,
+              sens.length ? [h('h4', {}, 'Liens de sens et d’usage'), listeSens(sens, parNumero)] : null,
+              ls.length ? [h('h4', {}, 'Kanji et mots en commun'), h('ul', {}, ...ls.map((x) => h('li', {}, lien(hashLecon(x.autre), titreLecon(parNumero.get(x.autre))), ' · ', ...raison(x))))] : null,
               h('p', {}, lien(hashLecon(l.numero), 'Voir dans la forêt et se tester'))));
         }))))));
     const element = h('div', { class: 'vue vue-foret' }, enteteVue('森', h('h1', { tabindex: '-1' }, titre)), chapeau, formes, bilan, corps);
@@ -209,19 +226,19 @@ export function vue(ctx, r) {
     if (!svg) return;
     if (choisi) svg.dataset.sel = String(choisi); else delete svg.dataset.sel;
     for (const a of svg.querySelectorAll('.f-noeud')) { if (Number(a.dataset.n) === choisi) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
-    const relies = new Set(choisi ? liensDe(choisi, f.liens).map((x) => x.autre) : []);
+    const relies = new Set(choisi ? [...liensDe(choisi, f.liens), ...liensSensDe(choisi, f.sens)].map((x) => x.autre) : []);
     for (const a of svg.querySelectorAll('.f-noeud')) a.classList.toggle('relie', relies.has(Number(a.dataset.n)));
-    for (const p of svg.querySelectorAll('.f-lien')) p.classList.toggle('actif', !!choisi && (Number(p.dataset.a) === choisi || Number(p.dataset.b) === choisi));
+    for (const p of svg.querySelectorAll('.f-lien, .f-sens')) p.classList.toggle('actif', !!choisi && (Number(p.dataset.a) === choisi || Number(p.dataset.b) === choisi));
   };
   const remplirFiche = () => {
     const l = choisi ? parNumero.get(choisi) : null;
     if (!l) {
       fiche.replaceChildren(h('h2', { id: 'foret-fiche-t' }, 'Touchez un rameau'),
         h('p', {}, 'Chaque rond est une leçon terminée ; ses feuilles, ses points de grammaire. Touchez-en un pour revoir ce qu’il contient, voir à quoi il est relié, et vous tester.'),
-        h('p', { class: 'aide-courte' }, `Les fils relient au plus trois leçons proches par leçon, choisies sur les kanji et les mots communs. La `, lien('#/foret/synthese', 'synthèse'), ' présente la même forêt en liste.'));
+        h('p', { class: 'aide-courte' }, `Fils pleins : liens de sens et d’usage, rédigés et relus. Pointillés : au plus trois leçons par leçon qui partagent des kanji ou des mots. La `, lien('#/foret/synthese', 'synthèse'), ' présente la même forêt en liste.'));
       return;
     }
-    const ls = liensDe(l.numero, f.liens);
+    const ls = liensDe(l.numero, f.liens), sens = liensSensDe(l.numero, f.sens);
     const tester = h('div', { class: 'foret-test' });
     const bTester = h('button', { type: 'button', class: 'btn btn-principal' }, 'Me tester sur cette leçon');
     bTester.addEventListener('click', () => {
@@ -233,7 +250,8 @@ export function vue(ctx, r) {
       h('p', { class: 'etiquette' }, `${l.niveau} · ${f.arbres.find((a) => a.niveau === l.niveau)?.branches.find((x) => x.module === l.module)?.nom ?? ''}`),
       h('h2', { id: 'foret-fiche-t', tabindex: '-1' }, titreLecon(l)),
       ...appris(l).flat().filter(Boolean),
-      h('h3', {}, 'Reliée à'),
+      ...(sens.length ? [h('h3', {}, 'Liens de sens et d’usage'), listeSens(sens, parNumero, (n) => choisir(n, true))] : []),
+      h('h3', {}, 'Kanji et mots en commun'),
       ls.length ? h('ul', { class: 'foret-liens' }, ...ls.map((x) => {
         const autre = parNumero.get(x.autre);
         const a = lien(hashLecon(x.autre), titreLecon(autre));
@@ -256,4 +274,26 @@ export function vue(ctx, r) {
   const element = h('div', { class: 'vue vue-foret' }, enteteVue('森', h('h1', { tabindex: '-1' }, titre)), chapeau, formes, bilan,
     h('div', { class: 'foret-corps' }, cadre, fiche));
   return { titre, element, maj() {}, fin() { etroit.removeEventListener('change', surChangement); } };
+}
+
+// ——— Table des liens de sens et d’usage : chargée une fois ; la forêt s’affiche aussitôt, puis se redessine avec les liens ———
+const ADRESSE_LIENS = new URL('../../../../../donnees/liens-lecons/liens.json', import.meta.url).href;
+let TABLE = null, chargement = null;
+const chargerTable = () => (chargement ??= fetch(ADRESSE_LIENS).then((r) => (r.ok ? r.json() : { liens: [] }))
+  .then((j) => { TABLE = Array.isArray(j?.liens) ? j.liens : []; }, () => { TABLE = []; }));
+
+export function vue(ctx, r) {
+  if (TABLE) return vueAvec(ctx, r, TABLE);
+  let courant = vueAvec(ctx, r, []);
+  const element = courant.element;
+  chargerTable().then(() => {
+    if (!element.isConnected || !TABLE.length) return;
+    // La leçon choisie entre-temps est dans l’adresse (history.replaceState) : on la garde.
+    const args = location.hash.replace(/^#\/?/, '').split('/').slice(1);
+    const suivant = vueAvec(ctx, { ...r, args }, TABLE);
+    courant.fin?.();
+    courant = suivant;
+    element.replaceChildren(...suivant.element.childNodes);
+  });
+  return { titre: courant.titre, element, maj() {}, fin() { courant.fin?.(); } };
 }

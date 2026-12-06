@@ -1,7 +1,8 @@
 // KOTONOHA 2 · la forêt (domaine pur) : carte mentale des leçons terminées, et d'elles seules. Un arbre par niveau, une branche
 // par module, un rameau par leçon terminée. Les liens entre leçons ne retiennent que des faits vérifiables dans le catalogue :
-// des kanji présentés dans les deux leçons, ou des mots de vocabulaire communs. Aucun lien « de sens » n'est deviné (une table
-// rédigée et relue viendra plus tard). La forêt ne fait que pousser : rien ne s'y retire quand on fait une pause.
+// des kanji présentés dans les deux leçons, ou des mots de vocabulaire communs. Les liens « de sens et d'usage » ne sont jamais
+// devinés : ils viennent d'une table rédigée et relue (donnees/liens-lecons/liens.json), et ne paraissent que lorsque les deux
+// leçons sont terminées. La forêt ne fait que pousser : rien ne s'y retire quand on fait une pause.
 import { etatLecon } from './parcours.js';
 
 /** Liens gardés au plus par leçon (les plus forts), pour que la carte reste lisible. */
@@ -12,10 +13,12 @@ const POIDS_KANJI = 2;
 /**
  * @param {any[]} lecons leçons des niveaux ouverts @param {any} prefs @param {string[]} niveaux ordre des niveaux
  * @param {any[][]} [modules] lignes [de, a, nom, niveau] des tables V1
+ * @param {{a: number, b: number, type: string, raison: string}[]} [table] liens de sens et d'usage (table relue)
  * @returns {{arbres: {niveau: string, total: number, branches: {module: number, nom: string, total: number, lecons: any[]}[]}[],
- *   liens: {a: number, b: number, kanji: string[], mots: string[], poids: number}[], terminees: any[]}}
+ *   liens: {a: number, b: number, kanji: string[], mots: string[], poids: number}[],
+ *   sens: {a: number, b: number, type: string, raison: string}[], terminees: any[]}}
  */
-export function foretDe(lecons, prefs, niveaux, modules = []) {
+export function foretDe(lecons, prefs, niveaux, modules = [], table = []) {
   const terminees = lecons.filter((l) => niveaux.includes(l.niveau) && etatLecon(l, prefs).etat === 'terminee')
     .sort((x, y) => niveaux.indexOf(x.niveau) - niveaux.indexOf(y.niveau) || x.numero - y.numero);
   const arbres = [];
@@ -30,7 +33,9 @@ export function foretDe(lecons, prefs, niveaux, modules = []) {
     }
     arbres.push({ niveau: n, total: lecons.filter((l) => l.niveau === n).length, branches: [...parModule.values()].sort((a, b) => a.module - b.module) });
   }
-  return { arbres, liens: liensEntre(terminees), terminees };
+  const faites = new Set(terminees.map((l) => l.numero));
+  const sens = (Array.isArray(table) ? table : []).filter((x) => x && faites.has(x.a) && faites.has(x.b) && x.a !== x.b);
+  return { arbres, liens: liensEntre(terminees), sens, terminees };
 }
 
 /** Liens entre leçons terminées : kanji et mots communs ; chaque leçon garde ses LIENS_PAR_LECON liens les plus forts. */
@@ -55,6 +60,12 @@ export function liensEntre(lecons) {
 
 /** Liens d'une leçon, l'autre leçon en tête. */
 export const liensDe = (numero, liens) => liens.filter((x) => x.a === numero || x.b === numero).map((x) => ({ ...x, autre: x.a === numero ? x.b : x.a }));
+
+/** Liens de sens d'une leçon, l'autre leçon en tête. */
+export const liensSensDe = (numero, sens) => sens.filter((x) => x.a === numero || x.b === numero).map((x) => ({ ...x, autre: x.a === numero ? x.b : x.a }));
+
+/** Libellés des types de liens de sens. */
+export const TYPES_SENS = Object.freeze({ 'meme-fonction': 'Même fonction', prolongement: 'Prolongement', nuance: 'Nuance à distinguer', registre: 'Registre' });
 
 /** Totaux de ce qui a été appris : leçons, points de grammaire, mots, kanji (sans doublon). */
 export function bilanForet(terminees) {
