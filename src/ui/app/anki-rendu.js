@@ -53,7 +53,7 @@ export function champSur(html, { filtre = null, trou = null, revele = false, doc
       const tag = c.tagName.toUpperCase();
       if (RETIRES.has(tag)) continue;
       if (GARDES.has(tag)) { const e = doc.createElement(tag.toLowerCase()); copier(c, e); dest.append(e); }
-      else if (tag === 'HR') dest.append(doc.createElement('br'));
+      else if (tag === 'HR') dest.append(doc.createElement('hr')); // séparateur du paquet : une sous-partie visible du champ
       else copier(c, dest); // balise inconnue ou de mise en forme (span, font, a…) : contenu gardé, balise retirée
     }
   };

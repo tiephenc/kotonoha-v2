@@ -51,12 +51,18 @@ export function arbrePaquets(D, F, familles) {
   const cheminDe = (c) => {
     if (c.source === 'anki') {
       const parts = String(c.paquetNom || 'Sans paquet').split('::');
-      const k = parts.join('::');
+      const k = parts.join('::') + (c.tranche ? `~${c.tranche.debut}` : '');
       if (chemins.has(k)) return chemins.get(k);
       const out = [];
       for (let i = 0; i < parts.length; i++) {
         const ch = parts.slice(0, i + 1).join('::');
         out.push(noeud(ch, parts[i], 'anki', out[i - 1] ?? null, `deck:"${ch}"`));
+      }
+      // Gros paquet : ses tranches de 500 notes, dans l'ordre du paquet, sont ses étapes.
+      if (c.tranche) {
+        const ch = parts.join('::'), t = c.tranche;
+        const x = noeud(`${ch}~${t.debut}`, t.nom, 'anki', out[out.length - 1], `deck:"${ch}" tranche:${t.debut}`);
+        x.ordre = t.debut; out.push(x);
       }
       chemins.set(k, out);
       return out;
@@ -81,7 +87,7 @@ export function arbrePaquets(D, F, familles) {
       else { x.bilan.aReviser++; x.bilan.revisionsJour.push(e.sujet); }
     }
   }
-  const tri = (l) => { l.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true })); for (const x of l) tri(x.enfants); };
+  const tri = (l) => { l.sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0) || a.nom.localeCompare(b.nom, 'fr', { numeric: true })); for (const x of l) tri(x.enfants); };
   tri(racines);
   // Les fiches KOTONOHA après les paquets Anki, dans l'ordre des familles.
   const ordreFam = Object.keys(familles);

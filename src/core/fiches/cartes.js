@@ -48,7 +48,45 @@ export function cartesAnki(items, { reglages = {} } = {}) {
       position: etat.position ?? 0, texte: [...i.note.champs.map(texteBrut), String(i.note.tags ?? '')].join(' ').toLowerCase(), historique, item: i,
     });
   }
+  ajouterTranches(out);
   return out;
+}
+
+/** Taille d'une tranche : un gros paquet (Core 2k/6k…) se découpe en tranches de 500 notes, dans l'ordre du paquet. */
+export const TAILLE_TRANCHE = 500;
+/** Champs d'ordre reconnus, du plus précis au plus général (Core 2k/6k Optimized : « Optimized-Voc-Index », puis « Core-Index »). */
+const CHAMPS_ORDRE = [/optimi[sz]ed.*index/i, /index|rank|rang|ordre|order|^n[°o]$|num[ée]ro|number/i, /fr[ée]quen/i];
+
+function rangDeNote(i) {
+  const noms = i.modele?.champs || [];
+  for (const re of CHAMPS_ORDRE) {
+    const k = noms.findIndex((n) => re.test(n));
+    if (k < 0) continue;
+    const v = Number.parseFloat(texteBrut(i.note.champs[k] ?? '').replace(/[^\d.]/g, ''));
+    if (Number.isFinite(v)) return v;
+  }
+  return null;
+}
+
+/**
+ * Tranches d'un paquet Anki de plus de TAILLE_TRANCHE notes : chaque carte reçoit la portée `<paquet>~<début>` dans `paquets`
+ * (la file du jour et les séances la filtrent comme un sous-paquet ; les limites du jour restent celles du paquet). Ordre des notes :
+ * champ d'ordre du paquet s'il existe, sinon ordre de création des notes (celui de l'auteur du paquet).
+ */
+function ajouterTranches(cartes) {
+  const parPaquet = new Map();
+  for (const c of cartes) { if (!parPaquet.has(c.paquet)) parPaquet.set(c.paquet, []); parPaquet.get(c.paquet).push(c); }
+  for (const [paquet, cs] of parPaquet) {
+    const notes = new Map();
+    for (const c of cs) { const id = c.item.note.id ?? c.item.note.guid; if (!notes.has(id)) notes.set(id, { id, rang: rangDeNote(c.item), cartes: [] }); notes.get(id).cartes.push(c); }
+    if (notes.size <= TAILLE_TRANCHE) continue;
+    const ordre = [...notes.values()].sort((a, b) => (a.rang ?? Infinity) - (b.rang ?? Infinity) || (Number(a.id) - Number(b.id)) || String(a.id).localeCompare(String(b.id)));
+    ordre.forEach((n, k) => {
+      const debut = Math.floor(k / TAILLE_TRANCHE) * TAILLE_TRANCHE + 1;
+      for (const c of n.cartes) { const fin = Math.min(debut + TAILLE_TRANCHE - 1, notes.size);
+        c.tranche = { id: `${paquet}~${debut}`, debut, fin, nom: `${debut.toLocaleString('fr-FR')} – ${fin.toLocaleString('fr-FR')}` }; c.paquets = [...c.paquets, c.tranche.id]; }
+    });
+  }
 }
 
 /** Textes d'une fiche (invite et lignes du recto et du verso), pour la recherche. */

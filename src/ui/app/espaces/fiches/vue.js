@@ -72,10 +72,10 @@ export function vue(ctx, r) {
     attente();
     const D = await charger(ctx); if (!vivant) return;
     const maintenant = ctx.maintenant(), liste = paquets(D);
-    const ligne = (p, nom, classe = '') => {
+    const ligne = (p, nom, classe = '', nomComplet = nom) => {
       const f = fileDuJour(D.cartes, { maintenant, ...D.generaux, paquet: p });
       const c = f.compteurs, vide = !c.nouvelles && !c.apprentissage && !c.aRevoir;
-      const btn = bouton(['Étudier', sr(` : ${nom}`)], vide ? 'btn-secondaire' : 'btn-principal', () => lancer({ titre: `Étude${NB}: ${nom}`, paquet: p, retour: () => fileJour(p ?? '*') }), { 'data-paquet': p ?? '*' });
+      const btn = bouton(['Étudier', sr(` : ${nomComplet}`)], vide ? 'btn-secondaire' : 'btn-principal', () => lancer({ titre: `Étude${NB}: ${nomComplet}`, paquet: p, retour: () => fileJour(p ?? '*') }), { 'data-paquet': p ?? '*' });
       return h('li', { class: `fi-paquet ${classe}`, 'data-paquet': p ?? '*' },
         h('span', { class: 'fi-paquet-nom' }, brut(nom)),
         h('span', { class: 'fi-paquet-compteurs' },
@@ -95,7 +95,7 @@ export function vue(ctx, r) {
       natifs.length ? [tete.cloneNode(true), h('ul', { class: 'fi-paquets' }, ...natifs.map((p) => ligne(p.id, p.parent ? 'Toutes les fiches KOTONOHA' : p.nom, p.parent ? 'fi-paquet-parent' : 'fi-paquet-enfant')))] : h('p', {}, 'Les fiches KOTONOHA n’ont pas pu être préparées : le contenu des leçons n’est pas chargé.'),
       h('p', { class: 'aide-courte' }, 'Les fiches « en contexte » (une phrase réelle du corpus) exercent le sens d’un mot ou la compréhension d’une construction : elles sont présentées dans Vocabulaire et Grammaire, avec la même échéance que la fiche du mot ou de la construction. Une réponse ici compte aussi dans les espaces Vocabulaire et Kanji, et inversement.')));
     blocs.push(h('section', { class: 'fi-bloc', 'aria-labelledby': 'fi-anki-titre' }, h('h2', { id: 'fi-anki-titre' }, 'Paquets Anki'),
-      anki.length ? [tete.cloneNode(true), h('ul', { class: 'fi-paquets' }, ...anki.map((p) => ligne(p.id, p.nom)))] : h('p', {}, 'Aucun paquet Anki importé sur cet appareil.'),
+      anki.length ? [tete.cloneNode(true), h('ul', { class: 'fi-paquets' }, ...anki.map((p) => (p.tranche ? ligne(p.id, p.nom, 'fi-paquet-enfant fi-paquet-tranche', `${p.parentNom} · ${p.nom}`) : ligne(p.id, p.nom))))] : h('p', {}, 'Aucun paquet Anki importé sur cet appareil.'),
       h('p', {}, h('a', { class: 'lnk', href: hashPour('anki') }, anki.length ? 'Importer ou gérer vos paquets Anki' : 'Importer vos fiches Anki'))));
     blocs.push(h('p', { class: 'aide-courte' }, 'Nouvelles, apprentissage, à revoir : comme dans Anki, dans les limites du jour de chaque paquet (Options). Une fiche notée « À revoir » revient quelques minutes plus tard dans la même journée.'));
     corps.replaceChildren(...blocs);
@@ -189,7 +189,7 @@ export function vue(ctx, r) {
     const MODES = [['dues', 'Fiches dues, sans limite du jour'], ['avance', 'Réviser en avance'], ['oubliees', 'Oubliées récemment (notées « À revoir »)'], ['nouvelles', 'Nouvelles fiches en plus'], ['toutes', 'Toutes les fiches du filtre']];
     const radios = MODES.map(([v, t], i) => { const inp = h('input', { type: 'radio', name: 'fi-mode', id: `fi-mode-${v}`, value: v, class: 'chk-input' }); if (!i) inp.checked = true; return h('label', { class: 'chk chk-radio', for: `fi-mode-${v}` }, inp, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, t)); });
     const jours = nombre('fi-perso-jours', { min: 1, max: 365, valeur: 7 });
-    const paquet = choix('fi-perso-paquet', [['', 'Tous les paquets'], ...liste.map((p) => [p.id, p.parent ? 'Fiches KOTONOHA (toutes)' : p.nom])]);
+    const paquet = choix('fi-perso-paquet', [['', 'Tous les paquets'], ...liste.map((p) => [p.id, p.parent ? 'Fiches KOTONOHA (toutes)' : p.tranche ? `${p.parentNom} · ${p.nom}` : p.nom])]);
     const etiquettes = h('input', { id: 'fi-perso-etiquettes', type: 'text', class: 'fld-input', autocomplete: 'off' });
     const type = choix('fi-perso-type', [['', 'Tous les types'], ...types.map((t) => [t, TYPES_NATIFS[t] ?? `Anki : ${t}`])]);
     const facette = choix('fi-perso-facette', [['', 'Toutes les facettes'], ...Object.entries(FACETTES).map(([k, v]) => [k, `${v} (${k})`])]);
@@ -381,7 +381,7 @@ export function vue(ctx, r) {
     attente('Calcul des statistiques…');
     const D = await charger(ctx); if (!vivant) return;
     const liste = paquets(D);
-    const selPaquet = choix('fi-stats-paquet', [['', 'Toutes les fiches'], ...liste.map((p) => [p.id, p.parent ? 'Fiches KOTONOHA (toutes)' : p.nom])], choixStats.paquet);
+    const selPaquet = choix('fi-stats-paquet', [['', 'Toutes les fiches'], ...liste.map((p) => [p.id, p.parent ? 'Fiches KOTONOHA (toutes)' : p.tranche ? `${p.parentNom} · ${p.nom}` : p.nom])], choixStats.paquet);
     const selPeriode = choix('fi-stats-periode', [['7', '7 derniers jours'], ['30', '30 derniers jours'], ['90', '3 derniers mois'], ['365', 'Dernière année']], choixStats.periode);
     const zone = h('div', { class: 'fi-stats', id: 'fi-stats' });
     const majStats = () => {
@@ -507,7 +507,7 @@ export function vue(ctx, r) {
       blocs.push(formulaire(`fiches.${k}`, nom, ['nouvellesJour', 'revisionsJour', 'retention', 'etapes', 'etapesReapprentissage', 'intervalleMax'], generalEff, 'Comme le réglage général',
         'Une limite propre s’ajoute à la limite générale : la plus restrictive s’applique.'));
     }
-    const ankiPaquets = paquets(D).filter((p) => p.source === 'anki');
+    const ankiPaquets = paquets(D).filter((p) => p.source === 'anki' && !p.tranche); // une tranche suit les options de son paquet
     if (ankiPaquets.length) blocs.push(h('h2', {}, 'Paquets Anki'));
     for (const p of ankiPaquets) {
       const c = D.anki.find((x) => x.paquet === p.id), it = c.item;

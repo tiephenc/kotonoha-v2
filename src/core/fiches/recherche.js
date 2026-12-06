@@ -84,6 +84,8 @@ function terme(t) {
       }[x];
       return { terme: t, f: f || (() => false) };
     }
+    // Tranche d'un gros paquet Anki (core/fiches/cartes.js) : « tranche:501 » = notes 501 à 1 000. Propre à KOTONOHA.
+    case 'tranche': { const n = Number(v); return { terme: t, f: (c) => Number.isInteger(n) && c.tranche?.debut === n }; }
     case 'flag': { const n = Number(v); return { terme: t, f: (c) => Number.isInteger(n) && c.drapeau === n }; }
     case 'prop': {
       const p = /^([a-z]+)(<=|>=|!=|=|<|>)(-?\d+(?:\.\d+)?)$/i.exec(v);

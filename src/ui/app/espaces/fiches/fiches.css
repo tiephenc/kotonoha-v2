@@ -72,6 +72,13 @@
 .vue-fiches .fi-champ-anki[lang="ja"] { font: 400 21px / 1.9 var(--font-body); }
 .vue-fiches .fi-recto .fi-champ-anki:first-child { font: 800 clamp(24px, 4.6vw, 38px) / 1.6 var(--font-title); }
 .vue-fiches .fi-champ-anki rt { font-size: .45em; }
+/* Verso en parties toujours visibles : L’essentiel, Exemples, Nuances et règles, Repères */
+.vue-fiches .fi-parties { display: grid; gap: var(--space-4); }
+.vue-fiches .fi-partie { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--border-hair, 1px) solid var(--color-border-strong); }
+.vue-fiches .fi-partie:first-child { padding-top: 0; border-top: 0; }
+.vue-fiches .fi-partie-titre { margin: 0; font: 700 12px / 1.4 var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--color-action); }
+.vue-fiches .fi-partie[data-partie="reperes"] dd { font-size: 15px; color: var(--color-text-2); }
+.vue-fiches .fi-champ-anki hr { border: 0; border-top: 1px dashed var(--color-border-strong); margin: var(--space-2) 0; }
 .vue-fiches .fi-reponse { display: grid; }
 .vue-fiches .fi-afficher { justify-self: center; min-width: min(100%, 18rem); min-height: 52px; font-size: 16px; }
 .vue-fiches .fi-notes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }

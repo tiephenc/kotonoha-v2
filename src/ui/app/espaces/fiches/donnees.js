@@ -44,12 +44,20 @@ export const jourActuel = (D, maintenant) => contexteJour(maintenant, D.generaux
 
 /**
  * Paquets du tableau : paquets Anki importés (un par paquet d'origine), puis les fiches KOTONOHA et leurs familles.
- * @returns {{id: string, nom: string, source: 'anki'|'natif', parent?: boolean, niveau: number}[]}
+ * @returns {{id: string, nom: string, source: 'anki'|'natif', parent?: boolean, tranche?: boolean, parentNom?: string, niveau: number}[]}
  */
 export function paquets(D) {
-  const anki = new Map();
-  for (const c of D.anki) if (!anki.has(c.paquet)) anki.set(c.paquet, c.paquetNom);
-  const out = [...anki.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr')).map(([id, nom]) => ({ id, nom, source: 'anki', niveau: 0 }));
+  const anki = new Map(), tranches = new Map();
+  for (const c of D.anki) {
+    if (!anki.has(c.paquet)) anki.set(c.paquet, c.paquetNom);
+    if (c.tranche && !tranches.has(c.tranche.id)) tranches.set(c.tranche.id, { ...c.tranche, paquet: c.paquet });
+  }
+  const out = [...anki.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr')).flatMap(([id, nom]) => [
+    { id, nom, source: 'anki', niveau: 0 },
+    // Tranches de 500 notes dans l'ordre du paquet (Core 2k/6k : les mots les plus courants d'abord), étudiables séparément.
+    ...[...tranches.values()].filter((t) => t.paquet === id).sort((a, b) => a.debut - b.debut)
+      .map((t) => ({ id: t.id, nom: t.nom, source: 'anki', tranche: true, parentNom: nom, niveau: 1 })),
+  ]);
   if (D.natives.length) {
     out.push({ id: 'fiches', nom: 'Fiches KOTONOHA', source: 'natif', parent: true, niveau: 0 });
     const familles = new Set(D.natives.map((c) => c.paquet));
