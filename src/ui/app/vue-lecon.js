@@ -23,11 +23,7 @@ import { sectionTestUnite, sectionProlonger } from './vue-test-unite.js';
 const NB = ' ';
 // Les contrôles éditoriaux (rapports AC, corrections) restent des données internes : ils décident de ce qui est proposé en
 // exercice, mais ne sont plus affichés à côté des contenus (demande de l'auteur, 06/12/2026).
-// Seule la mention « corrigé (C-00xx) » reste affichée : elle signale une correction de contenu.
-const meta = (ctx, loc) => {
-  const ids = ctx.cat?.corrections?.de(loc);
-  return ids ? h('span', { class: 'meta-element' }, h('span', { class: 'mention-correction', dataset: { correction: ids.join(' ') } }, `corrigé (${ids.join(', ')})`)) : null;
-};
+const meta = () => null;
 
 function sectionIntro(ctx, l) {
   return [h('p', { class: 'texte' }, melange(l.champs.intro))];
