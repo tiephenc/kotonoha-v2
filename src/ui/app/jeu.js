@@ -171,6 +171,12 @@ export function prochainTrophee(ctx) {
   T.sort((a, b) => b.valeur / b.but - a.valeur / a.but || a.but - b.but);
   return T[0] ?? null;
 }
+/** Trophées obtenus : enregistrés, ou atteints maintenant (rien n'est enregistré ici). Sert aux récompenses de la maison. */
+export function trophesAtteints(ctx) {
+  const obtenus = trophesObtenus(ctx);
+  try { for (const t of etatTrophees(maitriseCourante(ctx), obtenus)) if (t.obtenu) obtenus.add(t.id); } catch { /* mesures indisponibles */ }
+  return obtenus;
+}
 /**
  * Bandeau de quatre cases : niveau et XP, série, avancement propre à l'espace, prochain trophée.
  * @param {any} ctx @param {() => {titre: string, valeur: string, detail: string, part?: number}} avancement

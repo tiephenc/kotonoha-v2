@@ -9,6 +9,8 @@ export const PALETTE = Object.freeze({
   W: '#FFFFFF', w: '#E9E2CF', B: '#2C4A7E', b: '#7FA7C9', Y: '#E9C46A', y: '#B8862B', P: '#E8A0A8', p: '#C46A78',
   N: '#6B4226', n: '#9C6B3F', S: '#8C8C8C', s: '#C9C2B5', L: '#2F2A26', V: '#5B3A6E', E: '#3E6B48', e: '#8DB36B',
   X: '#A3302A', x: '#D9584F', F: '#F2C9A0', f: '#C98E62', d: '#8D5A3B', T: '#4A3B30', t: '#7A6A5A', U: '#3B6E8C', u: '#A8D0DC',
+  // toit de Tokyo : néons, nuit urbaine, béton
+  h: '#E8467C', j: '#4FD8E8', m: '#7B5CD6', v: '#1E1A33', c: '#FFE8A3', o: '#3A3F4A', l: '#5E6470',
 });
 
 /** Largeur et hauteur d'une image. @param {string[]} img */

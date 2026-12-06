@@ -1,18 +1,24 @@
-// KOTONOHA 2 · état de la maison, dérivé du journal : porte-monnaie (XP et achats), avatar et décor choisis (préférences
-// `maison.*`). Une préférence qui désigne un objet non possédé (achat effacé par une restauration, objet retiré) revient au défaut.
+// KOTONOHA 2 · état de la maison, dérivé du journal : porte-monnaie (XP et achats), récompenses débloquées (trophées, carnets),
+// avatar, objets posés dans les pièces et compagnons (préférences `maison.*`). Une préférence qui désigne un objet qui n'est plus
+// à soi (achat effacé par une restauration, objet retiré) ou une pièce fermée revient au défaut.
+// Valeurs du journal : minuscules, chiffres, « . _ - », 32 caractères au plus. Une pose s'écrit donc « piece.x.y » (ou « aucun »).
 import { lirePref, reglerPref } from '../../../../app/etude.js';
-import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat } from '../../../../core/boutique.js';
-import { bilanCourant } from '../../jeu.js';
-import { OBJETS, OBJET, EMPLACEMENTS } from './catalogue.js';
-import { imageAvatar, COMPAGNONS, PEAUX, CHEVEUX } from './avatar.js';
+import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat, AUCUN } from '../../../../core/boutique.js';
+import { bilanCourant, trophesAtteints } from '../../jeu.js';
+import { OBJETS, OBJET, PIECES, PIECE_ID, RECOMPENSES, surfaceDe } from './catalogue.js';
+import { imageAvatar, COMPAGNONS, PEAUX, CHEVEUX, teinteValide } from './avatar.js';
 import { SOUVENIRS, DECOS, GENERIQUES } from './images.js';
+import { PLANTES, MUSIQUE, MEUBLES, SOUVENIRS_MAISON } from './images-maison.js';
+import { borner } from './geometrie.js';
 
-export { reglerPref };
-const PIECES_AVATAR = ['tenue', 'coiffure', 'coiffe', 'accessoire', 'compagnon'];
+export { reglerPref, AUCUN };
+const PIECES_AVATAR = ['tenue', 'coiffure', 'coiffe', 'accessoire'];
 /** Défauts : objets fournis avec la maison (null : rien). */
-const DEFAUT = { tenue: 'tenue-lin', coiffure: 'coiffure-courts', coiffe: null, accessoire: null, compagnon: 'compagnon-chat' };
+const DEFAUT = { tenue: 'tenue-lin', coiffure: 'coiffure-courts', coiffe: null, accessoire: null };
 export const sujetAvatar = (piece) => `maison.avatar.${piece}`;
 export const sujetDeco = (emplacement) => `maison.deco.${emplacement}`;
+export const sujetPose = (id) => `maison.pose.${id}`;
+export const sujetCompagnon = (id) => `maison.compagnon.${id}`;
 
 /** XP totale (0 si le bilan ne peut pas être calculé). */
 export function xpTotale(ctx) {
@@ -22,16 +28,25 @@ export function xpTotale(ctx) {
 /** Porte-monnaie courant : {gagnes, depenses, solde, achats}. */
 export const bourse = (ctx) => porteMonnaie(xpTotale(ctx), ctx.prefs());
 
-/** Objets possédés (gratuits compris). */
-export const possedes = (achats) => OBJETS.filter((o) => possede(o, achats));
+/** Récompenses débloquées : trophée obtenu (`succes`) ou carnet possédé (`film`). */
+export function debloquesDe(ctx, achats) {
+  let tr = new Set();
+  try { tr = trophesAtteints(ctx); } catch { /* trophées indisponibles */ }
+  return new Set(RECOMPENSES.filter((o) => (o.succes && tr.has(o.succes)) || (o.film && achats.has(o.film))).map((o) => o.id));
+}
 
-/** Avatar choisi : ids d'objets (validés) et teintes libres. */
-export function avatarDe(ctx, achats) {
+/** Objets à soi (gratuits, achetés, débloqués). */
+export const possedes = (achats, debloques = new Set()) => OBJETS.filter((o) => possede(o, achats, debloques));
+
+/** Pièces ouvertes : sans clé, ou dont la clé est achetée. */
+export const piecesOuvertes = (achats) => PIECES.filter((p) => !p.cle || achats.has(p.cle)).map((p) => p.id);
+
+/** Avatar choisi : ids d'objets (validés) et teintes. */
+export function avatarDe(ctx, achats, debloques = new Set()) {
   const a = {};
-  for (const p of PIECES_AVATAR) a[p] = choixValide(lirePref(ctx.journal, sujetAvatar(p), DEFAUT[p]), OBJETS.filter((o) => o.type === p), achats, DEFAUT[p]);
-  const peau = lirePref(ctx.journal, sujetAvatar('peau'), 'F'), cheveux = lirePref(ctx.journal, sujetAvatar('cheveux'), 'L');
-  a.peau = PEAUX.some(([c]) => c === peau) ? peau : 'F';
-  a.cheveux = CHEVEUX.some(([c]) => c === cheveux) ? cheveux : 'L';
+  for (const p of PIECES_AVATAR) a[p] = choixValide(lirePref(ctx.journal, sujetAvatar(p), DEFAUT[p]), OBJETS.filter((o) => o.type === p), achats, DEFAUT[p], debloques);
+  a.peau = teinteValide(PEAUX, lirePref(ctx.journal, sujetAvatar('peau'), null));
+  a.cheveux = teinteValide(CHEVEUX, lirePref(ctx.journal, sujetAvatar('cheveux'), null));
   return a;
 }
 
@@ -41,22 +56,75 @@ export function imageDe(a) {
   return imageAvatar({ peau: a.peau, cheveux: a.cheveux, tenue: cle(a.tenue), coiffure: cle(a.coiffure), coiffe: cle(a.coiffe), accessoire: cle(a.accessoire) });
 }
 
-/** Décor choisi : emplacement → id d'objet (ou null). La table basse est fournie. */
-export function decorDe(ctx, achats) {
-  const d = {};
-  for (const e of Object.keys(EMPLACEMENTS)) {
-    const defaut = e === 'table' ? 'deco-table' : null;
-    d[e] = choixValide(lirePref(ctx.journal, sujetDeco(e), defaut), OBJETS.filter((o) => o.type === 'deco' && o.emplacement === e), achats, defaut);
+// ——— Objets posés ———
+/** Place des décorations du premier fonds dans le salon (ancien réglage « un objet par emplacement »). */
+const ANCIENNE_PLACE = { fenetre: [170, 10], mur: [314, 70], plafond: [62, 10], sol: [314, 152], lampe: [260, 156], table: [138, 204] };
+
+/** Lit une pose « piece.x.y ». @returns {{piece: string, x: number, y: number}|null} */
+export function lirePose(v) {
+  const m = typeof v === 'string' ? /^([a-z]+)\.(\d{1,3})\.(\d{1,3})$/.exec(v) : null;
+  return m && PIECE_ID[m[1]] ? { piece: m[1], x: Number(m[2]), y: Number(m[3]) } : null;
+}
+export const textePose = (piece, x, y) => `${piece}.${Math.round(x)}.${Math.round(y)}`;
+
+/**
+ * Objets posés : id → {piece, x, y} (point d'ancrage borné à la surface de l'objet). Sans préférence `maison.pose.<id>`, une
+ * décoration choisie avec l'ancien réglage (`maison.deco.<emplacement>`) reste à sa place dans le salon ; la table basse y est
+ * fournie. Un objet qui n'est plus à soi, ou posé dans une pièce fermée, n'est pas posé.
+ */
+export function posesDe(ctx, miens, ouvertes) {
+  const out = new Map();
+  for (const o of miens) {
+    if (o.type !== 'deco') continue;
+    const v = lirePref(ctx.journal, sujetPose(o.id), null);
+    let p = null;
+    if (v === null && o.emplacement) {
+      const ancien = lirePref(ctx.journal, sujetDeco(o.emplacement), o.id === 'deco-table' ? 'deco-table' : null);
+      if (ancien === o.id) p = { piece: 'salon', x: ANCIENNE_PLACE[o.emplacement][0], y: ANCIENNE_PLACE[o.emplacement][1] };
+    } else p = lirePose(v);
+    if (!p || !ouvertes.includes(p.piece)) continue;
+    const b = borner(p.piece, surfaceDe(o), p.x, p.y);
+    if (b) out.set(o.id, { piece: p.piece, x: b.x, y: b.y });
   }
-  return d;
+  return out;
 }
 
-/** Image d'un objet pour sa carte d'échoppe ou d'inventaire. Les pièces d'avatar se montrent portées. */
+/** Pose un objet dans une pièce (point borné à sa surface). */
+export function poser(ctx, o, piece, x, y) {
+  const b = borner(piece, surfaceDe(o), x, y);
+  if (!b) return Promise.reject(new Error('surface absente de cette pièce'));
+  return reglerPref(ctx.journal, sujetPose(o.id), textePose(piece, b.x, b.y));
+}
+/** Range un objet (il reste à soi, dans le coffre). */
+export const ranger = (ctx, o) => reglerPref(ctx.journal, sujetPose(o.id), AUCUN);
+
+// ——— Compagnons ———
+/**
+ * Compagnons présents : id → pièce. Sans préférence `maison.compagnon.<id>`, le compagnon choisi avec l'ancien réglage
+ * (`maison.avatar.compagnon`, le chat par défaut) vit au salon.
+ */
+export function compagnonsDe(ctx, miens, ouvertes) {
+  const ancien = lirePref(ctx.journal, sujetAvatar('compagnon'), 'compagnon-chat');
+  const out = new Map();
+  for (const o of miens) {
+    if (o.type !== 'compagnon') continue;
+    const v = lirePref(ctx.journal, sujetCompagnon(o.id), null);
+    const piece = v === null ? (ancien === o.id ? 'salon' : null) : v;
+    if (piece && piece !== AUCUN && ouvertes.includes(piece)) out.set(o.id, piece);
+  }
+  return out;
+}
+export const placerCompagnon = (ctx, o, piece) => reglerPref(ctx.journal, sujetCompagnon(o.id), piece ?? AUCUN);
+
+// ——— Images ———
+const IMAGES_MAISON = { ...PLANTES, ...MUSIQUE, ...MEUBLES, ...SOUVENIRS_MAISON };
+/** Image d'un objet pour sa carte d'échoppe, d'inventaire ou la pièce. Les pièces d'avatar se montrent portées. */
 export function imageObjet(o) {
   switch (o.type) {
     case 'souvenir': return SOUVENIRS[o.cle];
-    case 'deco': return DECOS[o.cle];
+    case 'deco': return DECOS[o.cle] ?? IMAGES_MAISON[o.cle];
     case 'compagnon': return COMPAGNONS[o.cle];
+    case 'piece': return SOUVENIRS_MAISON.cle;
     case 'tenue': return imageAvatar({ tenue: o.cle, coiffure: 'courts' });
     case 'coiffure': return imageAvatar({ coiffure: o.cle });
     case 'coiffe': return imageAvatar({ coiffe: o.cle });
@@ -76,4 +144,4 @@ export async function acheter(ctx, item, ouvert) {
 
 const nf = (n) => n.toLocaleString('fr-FR');
 /** « 30 mon » en toutes lettres (le kanji 文 accompagne l'image de la pièce). */
-export const texteMon = (n) => `${nf(n)}${' '}mon`;
+export const texteMon = (n) => `${nf(n)} mon`;

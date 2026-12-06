@@ -17,6 +17,7 @@ export const TYPES = Object.freeze({
   histoire: { nom: 'Histoire', lieu: 'Bibliothèque' },
   fiche: { nom: 'Fiche culture', lieu: 'Bibliothèque' },
   recos: { nom: 'Carnet de recommandations', lieu: 'Coin cinéma' },
+  piece: { nom: 'Clé', lieu: 'Trousseau de la maison' },
 });
 
 /** Emplacements de décoration de la maison. */
@@ -39,8 +40,8 @@ export const GRATUITS = Object.freeze([
   it({ id: 'deco-table', type: 'deco', emplacement: 'table', cle: 'table', nom: 'Table basse', prix: 0, resume: 'La table basse de la pièce.' }),
 ]);
 
-/** Objets des échoppes, par destination. */
-export const ECHOPPES = Object.freeze({
+/** Objets des échoppes, par destination (premier fonds). */
+const FONDS = Object.freeze({
   tokyo: [
     it({ id: 'manekineko', type: 'souvenir', cle: 'manekineko', nom: 'Maneki-neko', ja: '招{まね}き猫{ねこ}', prix: 30, resume: 'Le chat qui invite les clients, patte levée.',
       texte: ['Le maneki-neko, « le chat qui invite », lève la patte pour faire signe d’entrer. On le pose à l’entrée des boutiques et des restaurants pour attirer les clients et la chance.', 'Au Japon, on fait signe de venir la main tournée vers le bas, en ramenant les doigts : c’est ce geste que fait le chat, et non un salut.'],
@@ -224,9 +225,113 @@ export const ECHOPPES = Object.freeze({
   ],
 });
 
+/** Pièces de la maison. Le salon et la chambre sont ouverts ; le jardin et le toit s'ouvrent avec une clé achetée en voyage. */
+export const PIECES = Object.freeze([
+  { id: 'salon', nom: 'Le salon', resume: 'Tatamis, étagère aux souvenirs, bibliothèque et coin cinéma.' },
+  { id: 'chambre', nom: 'La chambre du Fuji', resume: 'Une grande fenêtre sur le mont Fuji, le futon et la platine.' },
+  { id: 'jardin', nom: 'Le jardin', resume: 'Bambous, bassin aux carpes, lanterne de pierre et engawa.', cle: 'cle-jardin' },
+  { id: 'toit', nom: 'Le toit', resume: 'Tokyo au loin, néons, distributeur et télescope.', cle: 'cle-toit' },
+]);
+export const PIECE_ID = Object.freeze(Object.fromEntries(PIECES.map((p) => [p.id, p])));
+
+/** Surfaces où l'on pose un objet : sol (posé), mur (accroché), plafond (suspendu). */
+export const SURFACES = Object.freeze({ sol: 'Au sol', mur: 'Au mur', plafond: 'Au plafond' });
+/** Surface des décorations du premier fonds, d'après leur ancien emplacement. */
+const SURFACE_EMPLACEMENT = { fenetre: 'plafond', mur: 'mur', plafond: 'plafond', sol: 'sol', lampe: 'sol', table: 'sol' };
+/** Surface d'une décoration. */
+export const surfaceDe = (o) => o.surface ?? SURFACE_EMPLACEMENT[o.emplacement] ?? 'sol';
+
+/** Effets animés de quelques objets : lueur (le soir), balance (au vent), vapeur, poissons, notes (joue la musique), néon. */
+export const EFFETS = Object.freeze({
+  furin: 'balance', chochin: 'balance', isaribi: 'balance', senbazuru: 'balance', teru: 'balance',
+  andon: 'lueur', toro: 'lueur', glace: 'lueur', kotatsu: 'lueur',
+  tetsubin: 'vapeur', oke: 'vapeur', tonjiru: 'vapeur', tasse: 'vapeur',
+  kingyo: 'poissons', radio: 'notes', shamisen: 'notes', koto: 'notes', taiko: 'notes', neon: 'neon',
+});
+
+const deco = (o) => it({ type: 'deco', ...o });
+
+/** Objets ajoutés aux échoppes : plantes, instruments, meubles et clés des pièces. */
+const AJOUTS = Object.freeze({
+  tokyo: [
+    deco({ id: 'monstera', cle: 'monstera', surface: 'sol', nom: 'Monstera', ja: 'モンステラ', prix: 35, resume: 'Une grande plante aux feuilles découpées, pour un coin lumineux.' }),
+    it({ id: 'cle-toit', type: 'piece', cle: 'cle', piece: 'toit', nom: 'Clé du toit', ja: '屋上{おくじょう}の鍵{かぎ}', prix: 60, resume: 'Donne accès à l’escalier du toit : Tokyo au loin, les néons et un télescope.' }),
+  ],
+  kamakura: [
+    deco({ id: 'cactus', cle: 'cactus', surface: 'sol', nom: 'Cactus en pot', ja: 'サボテン', prix: 30, resume: 'Il ne demande presque rien, sinon un peu de soleil.' }),
+    deco({ id: 'zabuton', cle: 'zabuton', surface: 'sol', nom: 'Zabuton', ja: '座布団{ざぶとん}', prix: 35, resume: 'Le coussin plat sur lequel on s’assoit à même le tatami.' }),
+  ],
+  nikko: [
+    deco({ id: 'fougere', cle: 'fougere', surface: 'plafond', nom: 'Fougère suspendue', ja: 'シダ', prix: 40, resume: 'Une fougère en panier, comme dans les sous-bois de Nikkō.' }),
+    deco({ id: 'teru', cle: 'teru', surface: 'plafond', nom: 'Teru teru bōzu', ja: 'てるてる坊主{ぼうず}', prix: 40, resume: 'La petite poupée de tissu qu’on suspend pour demander du beau temps.' }),
+  ],
+  hakone: [
+    deco({ id: 'tetsubin', cle: 'tetsubin', surface: 'sol', nom: 'Bouilloire en fonte', ja: '鉄瓶{てつびん}', prix: 55, resume: 'Une bouilloire de fonte noire, toujours un peu fumante.' }),
+    deco({ id: 'sansevieria', cle: 'sansevieria', surface: 'sol', nom: 'Sansevieria', ja: 'サンスベリア', prix: 50, resume: 'De longues feuilles droites, rayées de vert clair.' }),
+  ],
+  kyoto: [
+    deco({ id: 'shamisen', cle: 'shamisen', surface: 'mur', nom: 'Shamisen', ja: '三味線{しゃみせん}', prix: 75, resume: 'Le luth à trois cordes. Touchez-le dans la maison pour lancer la musique.' }),
+    it({ id: 'cle-jardin', type: 'piece', cle: 'cle', piece: 'jardin', nom: 'Clé du jardin', ja: '庭{にわ}の鍵{かぎ}', prix: 90, resume: 'Ouvre la porte du jardin : bambous, bassin aux carpes et lanterne de pierre.' }),
+  ],
+  nara: [
+    deco({ id: 'orchidee', cle: 'orchidee', surface: 'sol', nom: 'Orchidée', ja: '蘭{らん}', prix: 70, resume: 'Une orchidée en pot, qui fleurit longtemps.' }),
+    deco({ id: 'tansu', cle: 'tansu', surface: 'sol', nom: 'Tansu', ja: '箪笥{たんす}', prix: 80, resume: 'La commode japonaise en bois, aux poignées de métal.' }),
+  ],
+  osaka: [
+    deco({ id: 'radio', cle: 'radio', surface: 'sol', nom: 'Radio d’époque', ja: 'ラジオ', prix: 80, resume: 'Une vieille radio : touchez-la pour lancer la musique.' }),
+    deco({ id: 'neon', cle: 'neon', surface: 'mur', nom: 'Néon en forme de chat', ja: 'ネオン', prix: 85, resume: 'Une enseigne au néon, comme celles des ruelles de Dōtonbori.' }),
+  ],
+  kanazawa: [
+    deco({ id: 'byobu', cle: 'byobu', surface: 'sol', nom: 'Paravent doré', ja: '屏風{びょうぶ}', prix: 100, resume: 'Six feuilles dorées, une montagne et le soleil.' }),
+    deco({ id: 'horloge', cle: 'horloge', surface: 'mur', nom: 'Horloge murale', ja: '柱時計{はしらどけい}', prix: 90, resume: 'Une horloge à balancier, accrochée au pilier.' }),
+  ],
+  kumano: [
+    deco({ id: 'bambou', cle: 'bambou', surface: 'sol', nom: 'Bambou en pot', ja: '竹{たけ}', prix: 90, resume: 'Quelques tiges de bambou, droites comme sur les chemins de Kumano.' }),
+    deco({ id: 'toro', cle: 'toro', surface: 'sol', nom: 'Lanterne de pierre', ja: '灯籠{とうろう}', prix: 100, resume: 'La lanterne des jardins et des sanctuaires ; elle s’allume le soir.' }),
+  ],
+  hiroshima: [
+    deco({ id: 'pothos', cle: 'pothos', surface: 'plafond', nom: 'Pothos retombant', ja: 'ポトス', prix: 100, resume: 'Une plante grimpante dont les tiges retombent en cascade.' }),
+  ],
+  miyajima: [
+    deco({ id: 'jardiniere', cle: 'jardiniere', surface: 'sol', nom: 'Jardinière fleurie', ja: 'プランター', prix: 110, resume: 'Une longue jardinière de fleurs, pour un rebord ou une terrasse.' }),
+    deco({ id: 'chaise', cle: 'chaise', surface: 'sol', nom: 'Banquette bleue', ja: 'ソファ', prix: 115, resume: 'Une petite banquette pour lire ou regarder dehors.' }),
+  ],
+  matsushima: [
+    deco({ id: 'kingyo', cle: 'kingyo', surface: 'sol', nom: 'Bocal à poissons rouges', ja: '金魚鉢{きんぎょばち}', prix: 125, resume: 'Deux poissons rouges, souvenir des fêtes d’été.' }),
+  ],
+});
+
+/** Objets des échoppes, par destination. */
+export const ECHOPPES = Object.freeze(Object.fromEntries(Object.entries(FONDS).map(([v, l]) => [v, Object.freeze([...l, ...(AJOUTS[v] ?? [])])])));
+
+/**
+ * Récompenses : elles ne s'achètent pas. `succes` : un trophée obtenu en étudiant (voir core/jeu.js) ; `film` : un carnet de
+ * recommandations possédé, dont l'objet rappelle une œuvre (sans en reprendre l'image).
+ */
+export const RECOMPENSES = Object.freeze([
+  deco({ id: 'daruma', cle: 'daruma', surface: 'sol', succes: 'lecon-1', nom: 'Daruma', ja: '達磨{だるま}', prix: 0, resume: 'On peint un œil en se fixant un but, l’autre quand il est atteint. Le premier est peint.' }),
+  deco({ id: 'kakizome', cle: 'kakizome', surface: 'mur', succes: 'verif-1', nom: 'Kakizome', ja: '書{か}き初{ぞ}め', prix: 0, resume: 'La première calligraphie de l’année, accrochée au mur.' }),
+  deco({ id: 'livres', cle: 'livres', surface: 'sol', succes: 'mots-50', nom: 'Pile de livres', prix: 0, resume: 'Les premiers mots appris, et ceux qui suivront.' }),
+  deco({ id: 'koto', cle: 'koto', surface: 'sol', succes: 'lecon-50', nom: 'Koto', ja: '琴{こと}', prix: 0, resume: 'La longue cithare à treize cordes. Touchez-la pour lancer la musique.' }),
+  deco({ id: 'taiko', cle: 'taiko', surface: 'sol', succes: 'mots-250', nom: 'Taiko', ja: '太鼓{たいこ}', prix: 0, resume: 'Le grand tambour des fêtes. Touchez-le pour lancer la musique.' }),
+  it({ id: 'compagnon-lapin', type: 'compagnon', cle: 'lapin', succes: 'lecon-10', nom: 'Lapin', ja: '兎{うさぎ}', prix: 0, resume: 'Le lapin de la lune, qui pile le mochi dans les contes.' }),
+  it({ id: 'compagnon-hibou', type: 'compagnon', cle: 'hibou', succes: 'niveau-1', nom: 'Hibou', ja: '梟{ふくろう}', prix: 0, resume: 'Son nom, fukurō, rappelle « sans peine » (不苦労) et « le bonheur vient » (福来) : un porte-bonheur.' }),
+  it({ id: 'compagnon-tortue', type: 'compagnon', cle: 'tortue', succes: 'kanji-100', nom: 'Tortue', ja: '亀{かめ}', prix: 0, resume: 'Symbole de longévité : « la grue vit mille ans, la tortue dix mille ».' }),
+  it({ id: 'compagnon-chatnoir', type: 'compagnon', cle: 'chatnoir', succes: 'fiches-100', nom: 'Chat noir', ja: '黒猫{くろねこ}', prix: 0, resume: 'Au Japon, le chat noir passe plutôt pour porter chance.' }),
+  deco({ id: 'parapluie', cle: 'parapluie', surface: 'sol', film: 'recos-films', nom: 'Parapluie à l’arrêt de bus', prix: 0, resume: 'Un parapluie prêté sous la pluie, un soir d’attente : clin d’œil à « Mon voisin Totoro ».' }),
+  deco({ id: 'dorayaki', cle: 'dorayaki', surface: 'sol', film: 'recos-films', nom: 'Dorayaki', ja: 'どら焼{や}き', prix: 0, resume: 'Deux petites galettes moelleuses fourrées de pâte de haricots rouges : clin d’œil aux « Délices de Tokyo ».' }),
+  deco({ id: 'tonjiru', cle: 'tonjiru', surface: 'sol', film: 'recos-series', nom: 'Bol de tonjiru', ja: '豚汁{とんじる}', prix: 0, resume: 'La soupe au porc, seul plat de la carte : clin d’œil à « Midnight Diner ».' }),
+  deco({ id: 'ours', cle: 'ours', surface: 'sol', film: 'recos-manga', nom: 'Ours blanc en peluche', prix: 0, resume: 'Le patron d’un café pas comme les autres : clin d’œil à « Shirokuma Café ».' }),
+  deco({ id: 'pelote', cle: 'pelote', surface: 'sol', film: 'recos-manga', nom: 'Pelote de laine', prix: 0, resume: 'Le jouet préféré d’un chaton : clin d’œil à « Chi, une vie de chat ».' }),
+  deco({ id: 'kumihimo', cle: 'kumihimo', surface: 'mur', film: 'recos-animation', nom: 'Cordon tressé', ja: '組紐{くみひも}', prix: 0, resume: 'Un cordon de soie tressée qui relie les gens et le temps : clin d’œil à « Your Name ».' }),
+  deco({ id: 'comete', cle: 'comete', surface: 'mur', film: 'recos-animation', nom: 'Affiche de la comète', prix: 0, resume: 'Une comète qui traverse le ciel de nuit : autre clin d’œil à « Your Name ».' }),
+  deco({ id: 'tasse', cle: 'tasse', surface: 'sol', film: 'recos-livres', nom: 'Tasse de café fumante', prix: 0, resume: 'À boire avant qu’il refroidisse : clin d’œil à « Tant que le café est encore chaud ».' }),
+]);
+
 /** Tous les objets, avec leur ville. */
 export const OBJETS = Object.freeze([
   ...GRATUITS.map((o) => Object.freeze({ ...o, ville: null })),
   ...Object.entries(ECHOPPES).flatMap(([ville, l]) => l.map((o) => Object.freeze({ ...o, ville }))),
+  ...RECOMPENSES.map((o) => Object.freeze({ ...o, ville: null })),
 ]);
 export const OBJET = Object.freeze(Object.fromEntries(OBJETS.map((o) => [o.id, o])));

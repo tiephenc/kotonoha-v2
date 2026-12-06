@@ -49,8 +49,13 @@ export function verifierAchat(item, { solde, achats, ouvert }) {
   return { ok: true };
 }
 
-/** L'objet est-il à soi : gratuit (fourni avec la maison) ou acheté ? */
-export const possede = (item, achats) => !!item && (!(item.prix > 0) || achats.has(item.id));
+/**
+ * L'objet est-il à soi : gratuit (fourni avec la maison), acheté, ou débloqué. Une récompense (trophée : `succes`, carnet :
+ * `film`) n'est à soi que si `debloques` la contient ; elle ne s'achète jamais.
+ * @param {{id: string, prix: number, succes?: string, film?: string}|null} item @param {Map<string, number>} achats @param {Set<string>} [debloques]
+ */
+export const possede = (item, achats, debloques = new Set()) => !!item
+  && ((item.succes || item.film) ? debloques.has(item.id) : (!(item.prix > 0) || achats.has(item.id)));
 
 /** Choix explicite de « rien » pour un emplacement (une préférence nulle se lirait comme absente). */
 export const AUCUN = 'aucun';
@@ -59,10 +64,10 @@ export const AUCUN = 'aucun';
  * Choix valide dans une liste d'objets possédés : l'id demandé s'il est possédé et du bon emplacement, sinon le défaut.
  * Protège contre une préférence obsolète (objet retiré du catalogue, achat effacé par une restauration).
  * @param {string|null|undefined} id @param {{id: string, prix: number, emplacement?: string}[]} items
- * @param {Map<string, number>} achats @param {string|null} defaut
+ * @param {Map<string, number>} achats @param {string|null} defaut @param {Set<string>} [debloques]
  */
-export function choixValide(id, items, achats, defaut = null) {
+export function choixValide(id, items, achats, defaut = null, debloques = new Set()) {
   if (id === AUCUN) return null;
   const it = items.find((x) => x.id === id);
-  return it && possede(it, achats) ? it.id : defaut;
+  return it && possede(it, achats, debloques) ? it.id : defaut;
 }

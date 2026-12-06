@@ -2,10 +2,16 @@
 // accessoire). Le corps et les mains sont peints en « F » et les cheveux en « H » : la teinte de peau et la couleur des cheveux
 // choisies remplacent ces caractères. Les tenues sont des modèles (forme longue ou courte) teints par objet.
 import { superposer, teinter } from './pixel.js';
+import { COMPAGNONS_PLUS } from './images-maison.js';
 
-/** Teintes de peau et couleurs de cheveux proposées (aucune n'est vendue : elles sont toutes libres). */
-export const PEAUX = Object.freeze([['F', 'Claire'], ['f', 'Mate'], ['d', 'Foncée']]);
-export const CHEVEUX = Object.freeze([['L', 'Noirs'], ['N', 'Châtains'], ['r', 'Roux'], ['S', 'Gris']]);
+/** Teintes de peau et couleurs de cheveux proposées (libres) : [jeton enregistré, caractère de la palette, libellé].
+ *  Le jeton respecte la forme des valeurs du journal (minuscules) ; les anciennes valeurs (un caractère) restent lues. */
+export const PEAUX = Object.freeze([['claire', 'F', 'Claire'], ['mate', 'f', 'Mate'], ['foncee', 'd', 'Foncée']]);
+export const CHEVEUX = Object.freeze([['noirs', 'L', 'Noirs'], ['chatains', 'N', 'Châtains'], ['roux', 'r', 'Roux'], ['gris', 'S', 'Gris']]);
+const ANCIENS = Object.freeze({ F: 'claire', f: 'mate', d: 'foncee', L: 'noirs', N: 'chatains', r: 'roux', S: 'gris' });
+/** Jeton valide d'une teinte (ancienne valeur comprise), ou le défaut. */
+export const teinteValide = (liste, v) => { const j = ANCIENS[v] ?? v; return liste.some(([x]) => x === j) ? j : liste[0][0]; };
+const caractere = (liste, v) => liste.find(([x]) => x === teinteValide(liste, v))[1];
 
 const CORPS = [
   '................', '................', '................',
@@ -70,8 +76,9 @@ export const TENUES = Object.freeze({
   hanten: { forme: 'courte', c: { A: 'R', a: 'r', Z: 'N', z: 'N', D: 'T', M: 'O' } },
 });
 
-/** Compagnons (16 × 10). */
+/** Compagnons (16 × 10), tête à gauche. */
 export const COMPAGNONS = Object.freeze({
+  ...COMPAGNONS_PLUS,
   chat: ['..R...R.........', '..RR.RR.........', '..ROOOR.......R.', '..OkOkO.......R.', '..OOPOO......R..', '...OOOOOOOOOR...', '...OOROOROOO....', '...OOOOOOOOO....', '...O.O...O.O....', '...k.k...k.k....'],
   shiba: ['..O..O..........', '..OOOO..........', '..OkOkO.....OO..', '..OCCCO....O..O.', '..OCkCO.....OO..', '...OOOOOOOOOO...', '...OCCCOOOOOO...', '...OOOOOOOOOO...', '...O.O....O.O...', '...k.k....k.k...'],
   renard: ['..R..R..........', '..RRRR..........', '..RkRkR.........', '..CRRRC.....RR..', '...CkC.....RRRR.', '...RRRRRRRRRRRC.', '...RCCRRRRRR.CC.', '...RRRRRRRRR....', '...R.R....R.R...', '...k.k....k.k...'],
@@ -89,6 +96,28 @@ export function imageAvatar(a = {}) {
   const forme = t.forme === 'courte' ? COURTE : LONGUE;
   const tenue = teinter(t.c.M ? superposer(forme, MOTIF.map((l, y) => [...l].map((ch, x) => (ch === 'M' && forme[y][x] === 'A' ? 'M' : '.')).join(''))) : forme, { A: t.c.A, a: t.c.a, Z: t.c.Z, z: t.c.z, D: t.c.D ?? 'L', M: t.c.M ?? t.c.A });
   const img = superposer(CORPS, tenue, a.accessoire ? ACCESSOIRES[a.accessoire] : null, COIFFURES[a.coiffure] ?? COIFFURES.courts, a.coiffe ? COIFFES[a.coiffe] : null);
-  const peau = PEAUX.some(([c]) => c === a.peau) ? a.peau : 'F', cheveux = CHEVEUX.some(([c]) => c === a.cheveux) ? a.cheveux : 'L';
-  return teinter(img, { F: peau, H: cheveux });
+  return teinter(img, { F: caractere(PEAUX, a.peau), H: caractere(CHEVEUX, a.cheveux) });
+}
+
+/** Image retournée (regard vers l'autre côté). */
+export const miroir = (img) => img.map((l) => [...l].reverse().join(''));
+
+/**
+ * Pas de marche de l'avatar (16 × 24) : phase 0 immobile, 1 jambe gauche levée, 2 jambe droite levée.
+ * Les trois dernières lignes portent les jambes (colonnes 5-6 et 9-10).
+ */
+export function marcher(img, phase) {
+  if (!phase) return img;
+  const cols = phase === 1 ? [4, 5, 6, 7] : [8, 9, 10, 11], n = img.length, out = img.slice();
+  const lever = (y) => [...out[y]].map((ch, x) => (cols.includes(x) ? (img[y + 1]?.[x] ?? '.') : ch)).join('');
+  out[n - 3] = lever(n - 3); out[n - 2] = lever(n - 2); out[n - 1] = [...img[n - 1]].map((ch, x) => (cols.includes(x) ? '.' : ch)).join('');
+  return out;
+}
+
+/** Pas d'un compagnon (16 × 10) : les deux dernières lignes (pattes) glissent d'un pixel selon la phase. */
+export function pattes(img, phase) {
+  if (!phase) return img;
+  const n = img.length, d = phase === 1 ? 1 : -1;
+  const glisser = (l) => (d > 0 ? '.' + l.slice(0, -1) : l.slice(1) + '.');
+  return [...img.slice(0, n - 2), glisser(img[n - 2]), img[n - 1]];
 }
