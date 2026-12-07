@@ -1,10 +1,14 @@
 // KOTONOHA 2 · outils de l'en-tête repris de la V1 (app/shell.js setupHeader, index.html focBtnHtml / focPill) : bouton Focus avec
 // le compte à rebours du bloc en cours, pastille flottante quand un Focus tourne hors de son écran, lanterne du thème.
 // Le Focus n'est que lu (`kotonoha2.focus.v1`, écrit par src/ui/focus.js) ; le thème est une préférence du journal (`affichage.theme`).
+// Bulle Focus : le bouton et la pastille ouvrent le minuteur dans une petite bulle, sans quitter la page. Le module du minuteur y est
+// monté à l'ouverture et démonté à la fermeture (l'état enregistré est repris, le bloc continue) ; jamais deux minuteurs à la fois :
+// sur l'écran Focus ou la pause, le bouton mène à l'écran, et la bulle se ferme si l'on y va.
 import { h } from './dom.js';
 import { svg } from './art/svg.js';
 import { renard } from './art/renard.js';
-import { CLE_STOCKAGE } from '../focus.js';
+import { CLE_STOCKAGE, monterFocus } from '../focus.js';
+import { hashPour } from './routeur.js';
 import { lirePref, reglerPref } from '../../app/etude.js';
 import { THEME_DEFAUT, appliquerTheme } from './theme.js';
 import { pastilleJeu } from './jeu.js';
@@ -26,7 +30,7 @@ export function installerCadre(ctx) {
   const texte = h('span', { class: 'btn-focus-texte' }, 'Focus');
   // Nom accessible = texte visible + précision masquée (WCAG 2.5.3 : le nom commence par ce qui est affiché).
   const precision = h('span', { class: 'kds-masque' }, ' (minuteur de concentration)');
-  const btnFocus = h('a', { href: '#/focus', id: 'btn-focus', class: 'btn-focus' }, icone(ICONE_FOCUS), texte, precision);
+  const btnFocus = h('a', { href: '#/focus', id: 'btn-focus', class: 'btn-focus', 'aria-controls': 'focus-bulle', 'aria-expanded': 'false' }, icone(ICONE_FOCUS), texte, precision);
   const lanterne = h('button', { type: 'button', id: 'btn-lanterne', class: 'btn-lanterne' }, icone(ICONE_LANTERNE));
   const pastilleRenard = h('span', { class: 'focus-pastille-renard', 'aria-hidden': 'true' });
   const pastillePhase = h('small', { class: 'focus-pastille-phase', lang: 'ja', 'aria-hidden': 'true' });
@@ -36,6 +40,47 @@ export function installerCadre(ctx) {
   const zone = h('div', { class: 'cadre-outils' }, jeu.element, btnFocus, lanterne);
   const ancre = document.getElementById('btn-recherche') ?? document.querySelector('.sync-zone');
   if (ancre) ancre.before(zone); else document.querySelector('.entete-rangee')?.append(zone);
+
+  // ——— Bulle Focus ———
+  const zoneBulle = h('div', { class: 'focus-bulle-zone' });
+  const fermer = h('button', { type: 'button', class: 'focus-bulle-fermer', 'aria-label': 'Fermer la bulle du minuteur' }, '×');
+  const bulle = h('section', { id: 'focus-bulle', class: 'focus-bulle', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'bul-titre', hidden: true },
+    fermer, zoneBulle,
+    h('p', { class: 'focus-bulle-pied' }, h('a', { class: 'lnk', href: hashPour('focus') }, 'Durées, sons et musiques : écran Focus')));
+  let instance = null, ouvreur = null;
+  const bulleOuverte = () => !bulle.hidden;
+  function ouvrirBulle(depuis) {
+    if (bulleOuverte()) { bulle.querySelector('#bul-titre')?.focus(); return; }
+    ouvreur = depuis ?? null;
+    if (!bulle.isConnected) document.body.append(bulle);
+    instance = monterFocus(zoneBulle, { prefixe: 'bul', baseSons: new URL('../../../sons/', import.meta.url).href, ouvrirPause: () => { location.hash = hashPour('pause'); } });
+    const t = bulle.querySelector('#bul-titre'); if (t) t.tabIndex = -1;
+    bulle.hidden = false;
+    btnFocus.setAttribute('aria-expanded', 'true');
+    dernier = ''; majFocus();
+    t?.focus();
+  }
+  function fermerBulle({ rendreFocus = true } = {}) {
+    if (!bulleOuverte()) return;
+    instance?.detruire(); instance = null;
+    bulle.hidden = true; bulle.remove();
+    btnFocus.setAttribute('aria-expanded', 'false');
+    dernier = ''; majFocus();
+    if (rendreFocus) (ouvreur?.isConnected ? ouvreur : btnFocus).focus();
+    ouvreur = null;
+  }
+  const basculer = (e, depuis) => {
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // nouvel onglet, etc. : le lien fait son office
+    if (surFocus(location.hash)) return; // déjà sur l'écran Focus : pas de second minuteur
+    e.preventDefault();
+    if (bulleOuverte() && depuis === btnFocus) fermerBulle(); else ouvrirBulle(depuis);
+  };
+  btnFocus.addEventListener('click', (e) => basculer(e, btnFocus));
+  pastille.addEventListener('click', (e) => basculer(e, btnFocus));
+  fermer.addEventListener('click', () => fermerBulle());
+  bulle.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermerBulle(); } });
+  bulle.querySelector('.focus-bulle-pied a').addEventListener('click', () => fermerBulle({ rendreFocus: false }));
+  window.addEventListener('hashchange', () => { if (surFocus(location.hash)) fermerBulle({ rendreFocus: false }); });
 
   // ——— Focus : bouton et pastille, recalculés chaque seconde sur l'heure de fin enregistrée ———
   let dernier = '', pose = '';
@@ -50,7 +95,7 @@ export function installerCadre(ctx) {
     btnFocus.classList.toggle('en-cours', a.actif);
     btnFocus.classList.toggle('suspendu', a.suspendu);
     // La pastille n'est dans la page que lorsqu'elle se voit : pas de lien masqué en double de #btn-focus.
-    const montrer = a.actif && !surFocus(location.hash);
+    const montrer = a.actif && !surFocus(location.hash) && bulle.hidden;
     pastille.hidden = !montrer;
     if (montrer && !pastille.isConnected) document.body.append(pastille);
     else if (!montrer && pastille.isConnected) pastille.remove();

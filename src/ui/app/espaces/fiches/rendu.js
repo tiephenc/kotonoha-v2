@@ -7,7 +7,7 @@ import { h, brut, jaFurigana, melange } from '../../dom.js';
 import { champSur } from '../../anki-rendu.js';
 import { facesCarte, texteBrut } from '../../../../core/anki.js';
 import { sansFurigana } from '../../../../core/catalogue.js';
-import { ficheDe, FACETTES, kanjiDuCorpus } from './donnees.js';
+import { ficheDe, FACETTES, lecturesKanji } from './donnees.js';
 
 const JAPONAIS = /[぀-ヿ㐀-鿿]/u;
 
@@ -71,13 +71,13 @@ function enParties(elements, partie, rendre, debut = []) {
 /* ——— Format commun : On’yomi, Kun’yomi, Traduction, Explication ——— */
 const KANJI = /[㐀-䶿一-鿿]/gu, UN_KANJI = /[㐀-䶿一-鿿]/u;
 const decoupe = (s) => (Array.isArray(s) ? s : String(s ?? '').split(/[・,、;；]/)).map((t) => String(t).trim()).filter(Boolean);
-/** Lectures on et kun des kanji d'un texte, kanji par kanji, d'après le corpus (liste vide : lecture absente du corpus). */
+/** Lectures on et kun des kanji d'un texte, kanji par kanji, d'après le corpus et vos paquets Anki (liste vide : lecture inconnue). */
 function lecturesDesKanji(texte) {
   const on = [], kun = [];
   for (const car of new Set(String(texte ?? '').match(KANJI) || [])) {
-    const k = kanjiDuCorpus(car);
-    on.push({ car, lectures: decoupe(k?.on) });
-    kun.push({ car, lectures: decoupe(k?.kun) });
+    const k = lecturesKanji(car);
+    on.push({ car, lectures: k.on });
+    kun.push({ car, lectures: k.kun });
   }
   return { on, kun };
 }
@@ -100,8 +100,8 @@ function standardNatif(f) {
       retire: f.type === 'contexte' ? ['Traduction de la phrase'] : ['Emploi', 'Explication'] };
   }
   if (f.type === 'kanji') {
-    const k = kanjiDuCorpus(d.kanji);
-    const on = decoupe(d.on ?? k?.on), kun = decoupe(d.kun ?? k?.kun);
+    const k = lecturesKanji(d.kanji);
+    const on = k.on.length ? k.on : decoupe(d.on), kun = k.kun.length ? k.kun : decoupe(d.kun);
     return { debut: [...paire('On’yomi', ddLectures([{ car: d.kanji, lectures: on }])),
       ...paire('Kun’yomi', ddLectures([{ car: d.kanji, lectures: kun }])), ...paire('Traduction', ddTexte(d.sens))],
     retire: ['Lectures on', 'Lectures kun', 'Sens', 'Sens du kanji'] };
@@ -181,3 +181,38 @@ export function apercu(carte) {
 
 /** Nature d'une carte en quelques mots : modèle Anki, ou facette de la fiche native. */
 export const nature = (carte) => (carte.source === 'anki' ? `Anki · ${carte.type}` : FACETTES[carte.facette] ?? carte.facette);
+
+/* ——— Vocalisation ———
+   Ce qu'une fiche fait entendre, en kana autant que possible (la synthèse vocale lit mal un kanji isolé ou une lecture rare) :
+   mot de vocabulaire → sa lecture ; kanji → ses lectures on puis kun ; phrase (contexte, exemple de grammaire) → la phrase ;
+   carte Anki → un champ tout en kana, sinon la lecture entre parenthèses ou les furigana du mot, sinon son premier champ japonais. */
+const KANA_SEUL = /^[ぁ-ゖァ-ヺー・、。！？\s]+$/u;
+const sansCrochets = (t) => String(t).replace(/\s*([㐀-䶿一-鿿々]+)\[([^\]]+)\]/gu, '$2').replace(/\s+/g, '');
+/** Textes japonais à dire pour une carte (au plus deux : le mot ou la lecture, puis une phrase). @returns {string[]} */
+export function paroles(carte) {
+  if (carte.source === 'anki') {
+    const it = carte.item, noms = it.modele?.champs || [];
+    const champs = (it.note.champs || []).map((v, i) => ({ nom: noms[i] ?? '', brut: texteBrut(v) })).filter((x) => x.brut && !/audio|sound|son\b|image/i.test(x.nom));
+    const kana = champs.find((x) => KANA_SEUL.test(x.brut) && !/sentence|phrase|exemple|example/i.test(x.nom));
+    if (kana) return [kana.brut];
+    for (const x of champs) {
+      const p = x.brut.match(/[(（]([^)）]+)[)）]/u);
+      const lecture = p && p[1].split(/[/／]/u).map((t) => t.replace(/[・\s]/g, '')).find((t) => /^[ぁ-ゖー]+$/u.test(t));
+      if (lecture && UN_KANJI.test(x.brut)) return [lecture];
+      if (/\[[ぁ-ゖァ-ヺー\s]+\]/u.test(x.brut)) return [sansCrochets(x.brut)];
+    }
+    const ja = champs.find((x) => JAPONAIS.test(x.brut));
+    return ja ? [ja.brut.replace(/[(（][^)）]*[)）]/gu, '').trim()] : [];
+  }
+  const f = ficheDe(carte), d = f?.donnees || {};
+  if (f?.type === 'kanji') {
+    const l = lecturesKanji(d.kanji);
+    const mot = d.mot?.lecture ? [d.mot.lecture] : [];
+    const lectures = [...l.on, ...l.kun.map((r) => r.replace(/[-.]/g, ''))];
+    return mot.length ? mot : lectures.length ? [lectures.join('、')] : [];
+  }
+  if (f?.type === 'grammaire') { const e = d.exemples?.[0]; return e ? [sansFurigana(e.ja)] : []; }
+  const phrase = d.phrase?.ja ? sansFurigana(d.phrase.ja) : null;
+  const mot = d.lecture || d.expression || null;
+  return [mot, phrase].filter(Boolean);
+}

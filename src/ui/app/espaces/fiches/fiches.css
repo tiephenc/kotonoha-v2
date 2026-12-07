@@ -228,3 +228,9 @@
 .vue-fiches .fi-lignes dd.fi-vide { color: var(--color-text-2); }
 .vue-fiches .fi-kanji-lecture { white-space: nowrap; }
 .vue-fiches .fi-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Vocalisation d'une fiche : Écouter, plus lentement, lecture automatique (verso). */
+.vue-fiches .fi-voix { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.vue-fiches .fi-voix-option { display: flex; align-items: center; gap: var(--space-2); margin: 0; font: 400 14px / 1.5 var(--font-body); }
+.vue-fiches .fi-voix-option input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-action); }
+.vue-fiches .fi-voix-statut:empty { display: none; }

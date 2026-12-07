@@ -8,3 +8,4 @@ export { cartesAnki, cartesNatives, TAILLE_TRANCHE } from './cartes.js';
 export { fileDuJour, seancePersonnalisee, intercaler, empreinte } from './file.js';
 export { statistiquesFiches, MURE_JOURS } from './statistiques.js';
 export { chercher, analyser, jetons } from './recherche.js';
+export { lecturesDepuisAnki, fusionnerLectures } from './lectures-anki.js';

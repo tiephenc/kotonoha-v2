@@ -4,7 +4,9 @@
 // garder le résultat en mémoire tant que le journal ne change pas.
 import {
   construireFiches, cartesNatives, cartesAnki, reglagesDepuisJournal, reglagesGeneraux, fuseauLocal, FAMILLES,
+  lecturesDepuisAnki, fusionnerLectures,
 } from '../../../../core/fiches/index.js';
+import { texteBrut } from '../../../../core/anki.js';
 import { contexteJour } from '../../../../core/planif/index.js';
 import { ankiDe } from '../../anki-etat.js';
 
@@ -29,6 +31,7 @@ export async function charger(ctx) {
   if (ctx._fichesNatives) indexerKanji(ctx._fichesNatives.kanjis);
   let corpus = null, erreurAnki = null;
   try { corpus = (await A.vide()) ? null : await A.corpus(); } catch (e) { erreurAnki = e; }
+  indexerAnki(corpus);
   const n = j.ops.length, c = ctx._fichesCartes;
   if (c && c.n === n && c.corpus === corpus && c.natifs === ctx._fichesNatives) return c;
   const derived = j.derived, reglages = reglagesDepuisJournal(derived);
@@ -77,6 +80,18 @@ function indexerKanji(kanjis) {
 }
 /** Kanji du corpus pour un caractère, ou null. */
 export const kanjiDuCorpus = (car) => kanjiParCaractere.get(car) ?? null;
+
+/* Lectures tirées du CONTENU des paquets Anki importés (core/fiches/lectures-anki.js) : recalculées quand le corpus Anki change. */
+let lecturesAnki = new Map(), corpusIndexe = null;
+function indexerAnki(corpus) {
+  if (corpus === corpusIndexe) return;
+  corpusIndexe = corpus;
+  const notes = new Set();
+  for (const i of corpus?.items || []) if (i.note) notes.add(i.note);
+  lecturesAnki = lecturesDepuisAnki([...notes].map((n) => (n.champs || []).map(texteBrut)), (car) => kanjiDuCorpus(car));
+}
+/** Lectures on et kun d'un kanji : corpus de KOTONOHA, complété de ce que vos paquets Anki en disent. */
+export const lecturesKanji = (car) => fusionnerLectures(kanjiDuCorpus(car), lecturesAnki.get(car));
 
 /** Fiche native à présenter pour une carte (plusieurs fiches peuvent exercer la même facette) : rotation stable selon les révisions. */
 export const ficheDe = (carte) => (carte.fiches ? carte.fiches[(carte.etat.repetitions || 0) % carte.fiches.length] : null);

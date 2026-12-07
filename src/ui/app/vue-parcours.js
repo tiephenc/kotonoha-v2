@@ -10,7 +10,6 @@ import { seanceDuJour, estRepos, JOURS } from '../../core/seance.js';
 import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
-import { ankiDe } from './anki-etat.js';
 import { momentDe } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
@@ -115,7 +114,8 @@ export function vueAccueil(ctx) {
     const commence = Object.values(sv.parNiveau).some((q) => q.travaillees > 0) || NIVEAUX_OUVERTS.some((n) => leconsDu(ctx, n).some((l) => etatLecon(l, prefs).etat !== 'non-commencee'));
     // ——— Aujourd'hui : révisions dues d'abord (consolider), puis la leçon suivante (apprendre) ———
     const ligneRevision = h('li', { id: 'acc-jour-revision', class: 'jour-etape' }, h('h3', {}, 'Révisions'), h('p', { role: 'status', class: 'aide-courte' }, 'Calcul des révisions du jour…'));
-    const ligneAnki = h('li', { id: 'acc-jour-anki', class: 'jour-etape', hidden: true });
+    // Fiches de révision (natives et Anki) : une étape du jour à part entière, au même titre que la leçon.
+    const ligneAnki = h('li', { id: 'acc-jour-anki', class: 'jour-etape' }, h('h3', {}, 'Fiches de révision'), h('p', { role: 'status', class: 'aide-courte' }, 'Calcul des fiches du jour…'));
     const ligneLecon = h('li', { id: 'acc-jour-lecon', class: 'jour-etape' });
     if (!suite) ligneLecon.append(h('h3', {}, 'Parcours'), h('p', {}, `Vous avez terminé les ${total} leçons des niveaux N5 à N1.`), lien(hashPour('parcours'), 'Revoir le parcours', 'btn btn-secondaire'));
     else ligneLecon.append(h('h3', {}, commence ? 'Leçon suivante' : 'Première leçon'),
@@ -175,16 +175,20 @@ export function vueAccueil(ctx) {
     }, () => { if (actif && num === tour) ligneRevision.replaceChildren(h('h3', {}, 'Révisions'), h('p', {}, 'Les révisions du jour n’ont pas pu être calculées : ouvrez l’écran Révisions.')); });
     (async () => {
       try {
-        const s = await ankiDe(ctx).compteursDuJour(); if (!s) return;
+        // Même file que l'espace Fiches (core/fiches) : fiches KOTONOHA et cartes Anki, limites du jour comprises.
+        const [{ charger }, { fileDuJour }] = await Promise.all([import('./espaces/fiches/donnees.js'), import('../../core/fiches/index.js')]);
+        const D = await charger(ctx);
         if (!actif || num !== tour) return;
-        const aFaire = s.dues || s.nouvelles;
-        ligneAnki.replaceChildren(h('h3', {}, 'Fiches Anki'),
-          h('p', {}, aFaire ? `${s.dues} à revoir${s.nouvelles ? `, ${pluriel(s.nouvelles, 'nouvelle')}` : ''}.` : 'Rien à revoir aujourd’hui.'),
-          aFaire ? lien(hashPour('fiches'), 'Revoir les fiches', 'btn btn-secondaire') : '');
-        if (!aFaire) ligneAnki.dataset.etat = 'a-jour';
-        ligneAnki.hidden = false;
+        const { nouvelles, apprentissage, aRevoir } = fileDuJour(D.cartes, { maintenant: ctx.maintenant(), ...D.generaux }).compteurs;
+        const dues = aRevoir + apprentissage;
+        ligneAnki.replaceChildren(h('h3', {}, 'Fiches de révision'),
+          h('p', {}, dues || nouvelles ? `${dues ? `${pluriel(dues, 'fiche')} à revoir` : 'Aucune fiche à revoir'}${nouvelles ? `, ${pluriel(nouvelles, 'nouvelle')} à découvrir` : ''}.` : 'Rien à revoir aujourd’hui.'),
+          h('p', { class: 'aide-courte' }, 'Vocabulaire, kanji et grammaire des leçons, et vos paquets Anki : revoir chaque jour un peu, c’est ce qui fait tenir la mémoire.'),
+          dues || nouvelles ? lien(hashPour('fiches'), dues ? 'Réviser les fiches' : 'Découvrir de nouvelles fiches', `btn ${dues ? 'btn-principal' : 'btn-secondaire'}`) : '');
+        if (dues) ligneLecon.querySelector('.btn-principal')?.classList.replace('btn-principal', 'btn-secondaire');
+        if (!dues && !nouvelles) ligneAnki.dataset.etat = 'a-jour';
         marquer();
-      } catch { /* encart facultatif */ }
+      } catch { ligneAnki.replaceChildren(h('h3', {}, 'Fiches de révision'), h('p', {}, 'Les fiches du jour n’ont pas pu être calculées : ', lien(hashPour('fiches'), 'ouvrez l’espace Fiches'), '.')); }
     })();
     // Reprise : la dernière activité reconnue du journal (jamais un compteur ni une série).
     const der = derniereActivite(ctx);

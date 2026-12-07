@@ -6,7 +6,9 @@
 // Annuler : une réponse (ou une action sur la fiche) est annulée par une coupure « retour à une date » (`journal.backToDate`) qui ne
 // neutralise QUE cette opération : elle n'est proposée que si l'opération est la plus récente des opérations d'étude (catégorie DC-2)
 // de ce journal ; sinon le bouton est retiré (rien n'est fait semblant). La coupure se synchronise comme le reste et ne supprime rien.
-// Raccourcis (actifs quand le focus est dans la séance, WCAG 2.1.4) : Espace ou Entrée, 1 à 4, Ctrl+Z (⌘+Z).
+// Raccourcis (actifs quand le focus est dans la séance, WCAG 2.1.4) : Espace ou Entrée, 1 à 4, V (écouter), Ctrl+Z (⌘+Z).
+// Vocalisation : « Écouter » au verso (synthèse vocale de l'appareil, seulement sur action), et en option la lecture à voix haute
+// à chaque réponse affichée (réglage mémorisé sur cet appareil, comme le choix de la voix).
 import { h, brut, NB, ajouter } from '../../dom.js';
 const remplacer = (el, ...enfants) => { el.replaceChildren(); ajouter(el, enfants); };
 import { note } from '../../composants-app.js';
@@ -16,7 +18,13 @@ import { categoryOf } from '../../../../core/ops.js';
 import { hashPour, etiquetteLecon } from '../../routeur.js';
 import { ankiDe } from '../../anki-etat.js';
 import { charger, jourActuel, DRAPEAUX } from './donnees.js';
-import { faces } from './rendu.js';
+import { faces, paroles } from './rendu.js';
+import { lire as dire, voixJaponaise, VITESSE_LENTE } from '../../voix.js';
+
+/** Lecture à voix haute automatique des fiches (verso) : réglage de cet appareil. */
+export const CLE_VOIX_AUTO = 'kotonoha2.fiches.voixAuto';
+const voixAuto = () => { try { return globalThis.localStorage?.getItem(CLE_VOIX_AUTO) === '1'; } catch { return false; } };
+const choisirVoixAuto = (on) => { try { if (on) globalThis.localStorage?.setItem(CLE_VOIX_AUTO, '1'); else globalThis.localStorage?.removeItem(CLE_VOIX_AUTO); } catch { /* stockage indisponible */ } };
 
 export const LIBELLES_NOTES = Object.freeze({ [NOTES.OUBLI]: 'À revoir', [NOTES.DIFFICILE]: 'Difficile', [NOTES.CORRECT]: 'Correct', [NOTES.FACILE]: 'Facile' });
 const GENRE = { nouvelle: 'Nouvelle fiche', apprentissage: 'En apprentissage', revision: 'À revoir' };
@@ -42,6 +50,27 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
   let vivant = true, courante = null, revele = false, debut = 0, occupe = false, faites = 0;
   const parNote = { 1: 0, 2: 0, 3: 0, 4: 0 };
   const pile = []; // opérations annulables de cette séance, la plus récente en dernier
+  let arretVoix = null, ecouter = () => {};
+  /** Barre de vocalisation d'une fiche : Écouter, plus lentement, lecture automatique. */
+  function barreVoix(c) {
+    const textes = paroles(c);
+    if (!textes.length) { ecouter = () => {}; return null; }
+    const statut = h('p', { class: 'aide-courte fi-voix-statut', role: 'status' });
+    const parler = (vitesse = 1) => {
+      if (!voixJaponaise()) { statut.textContent = 'Écoute indisponible : aucune voix japonaise n’est installée sur cet appareil.'; return; }
+      arretVoix?.(); statut.textContent = '';
+      arretVoix = dire(textes, { vitesse, erreur: () => { statut.textContent = 'La lecture a échoué.'; } });
+    };
+    ecouter = parler;
+    const auto = h('input', { type: 'checkbox', id: 'fi-voix-auto', on: { change: (e) => { choisirVoixAuto(e.target.checked); if (e.target.checked) parler(); } } });
+    auto.checked = voixAuto();
+    return h('div', { class: 'fi-voix' },
+      h('div', { class: 'barre-actions' },
+        bouton('Écouter', 'btn-secondaire fi-ecouter', () => parler(1), { 'aria-keyshortcuts': 'V', 'aria-label': 'Écouter en japonais' }),
+        bouton('Plus lentement', 'btn-secondaire', () => parler(VITESSE_LENTE))),
+      h('p', { class: 'fi-voix-option' }, auto, h('label', { for: 'fi-voix-auto' }, 'Lire à voix haute en affichant la réponse')),
+      statut);
+  }
   const file = perso ? [...perso.sujets] : null, reprises = []; // séance personnalisée : liste fixe, plus les fiches remises en apprentissage
 
   // ——— Annulation ———
@@ -141,6 +170,7 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
   // ——— Affichage d'une carte ———
   let majDrapeau = () => {};
   function montrer(c) {
+    arretVoix?.(); arretVoix = null; ecouter = () => {};
     const f = faces(c);
     const marque = h('span', { class: 'fi-drapeau' });
     const meta = h('p', { class: 'fi-meta' }, brut(c.paquetNom), ` · ${GENRE[c.genre] ?? ''}`, marque);
@@ -160,9 +190,10 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
       const v = f.verso();
       const liens = c.source === 'anki' ? ankiDe(ctx).liens(c.item).liens : [];
       const lecons = [...new Set(liens.map((x) => x.unite))].sort((a, b) => a - b);
-      remplacer(verso, h('hr', { class: 'fi-separation' }), v,
+      remplacer(verso, h('hr', { class: 'fi-separation' }), barreVoix(c), v,
         lecons.length ? h('p', { class: 'aide-courte' }, 'Dans les leçons : ', ...lecons.flatMap((n, k) => [k ? ', ' : '', h('a', { class: 'lnk', href: hashPour('lecon', n) }, `leçon ${etiquetteLecon(n)}`)]), '.') : null);
       verso.hidden = false;
+      if (voixAuto()) ecouter(1);
       const p = prevoir(c.etat, ctx.maintenant(), c.options);
       const groupe = h('div', { class: 'fi-notes', role: 'group', 'aria-label': 'Votre réponse' }, ...[1, 2, 3, 4].map((g) =>
         h('button', { type: 'button', class: `btn fi-note ${g === 3 ? 'btn-principal' : 'btn-secondaire'}`, 'data-note': String(g), 'aria-keyshortcuts': String(g), on: { click: () => noter(g) } },
@@ -204,7 +235,7 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
     return { drapeaux, outils: h('div', { class: 'fi-outils' }, details,
       h('div', { class: 'barre-actions' }, btnAnnuler, bouton('Arrêter', 'btn-secondaire', () => quitter(), { id: 'fi-arreter' })),
       h('details', { class: 'fi-raccourcis' }, h('summary', {}, 'Raccourcis clavier'),
-        h('p', { class: 'aide-courte' }, 'Espace ou Entrée : afficher la réponse. 1, 2, 3, 4 : À revoir, Difficile, Correct, Facile. Ctrl+Z (⌘+Z sur Mac) : annuler la dernière réponse. Les raccourcis agissent quand le focus est dans la séance.'))) };
+        h('p', { class: 'aide-courte' }, 'Espace ou Entrée : afficher la réponse. 1, 2, 3, 4 : À revoir, Difficile, Correct, Facile. V : écouter la fiche (après la réponse). Ctrl+Z (⌘+Z sur Mac) : annuler la dernière réponse. Les raccourcis agissent quand le focus est dans la séance.'))) };
   }
 
   // ——— Fin ———
@@ -229,7 +260,7 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
     majAnnuler();
     t.focus();
   }
-  function quitter() { vivant = false; surQuitter(); }
+  function quitter() { vivant = false; arretVoix?.(); surQuitter(); }
 
   // ——— Clavier ———
   racine.addEventListener('keydown', (e) => {
@@ -239,7 +270,8 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
     if (e.ctrlKey || e.metaKey) return;
     const surControle = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY';
     if ((e.key === ' ' || e.key === 'Enter') && courante && !revele && !surControle) { e.preventDefault(); zone.querySelector('.fi-afficher')?.click(); return; }
-    if (/^[1-4]$/.test(e.key) && courante && revele) { e.preventDefault(); noter(Number(e.key)); }
+    if (/^[1-4]$/.test(e.key) && courante && revele) { e.preventDefault(); noter(Number(e.key)); return; }
+    if ((e.key === 'v' || e.key === 'V') && courante && revele) { e.preventDefault(); ecouter(1); }
   });
 
   (async () => {
@@ -249,5 +281,5 @@ export function seance(ctx, { titre, paquet = null, perso = null, surQuitter }) 
     }
     try { await suivante(); } catch (e) { zone.replaceChildren(note({ type: 'erreur', texte: `La séance n’a pas pu commencer${NB}: ${e.message}.` })); }
   })();
-  return { element: racine, fin: () => { vivant = false; }, focus: () => titreEl.focus() };
+  return { element: racine, fin: () => { vivant = false; arretVoix?.(); }, focus: () => titreEl.focus() };
 }

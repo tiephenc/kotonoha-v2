@@ -183,3 +183,22 @@
 }
 /* Très petits écrans (moins de 380 px) : la place manque dans l'en-tête ; le niveau reste sur l'accueil (carte « Quêtes du jour »). */
 @media (max-width: 379px) { .btn-jeu { display: none; } }
+
+/* ——— Bulle Focus : le minuteur sans quitter la page (petite fenêtre flottante, non modale) ———
+   Seul le cadran y figure (phase, temps, barre, commandes) ; durées, sons et musiques restent sur l'écran Focus. */
+.focus-bulle { position: fixed; z-index: var(--z-popover, 300); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 120px); overflow: auto; border-radius: 18px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 14px 40px rgba(0, 0, 0, .28); border: var(--border-hair, 1px) solid var(--color-border-strong); }
+.focus-bulle[hidden] { display: none; }
+.focus-bulle .foc { max-width: none; margin: 0; padding: var(--space-4) var(--space-4) var(--space-2); border: 0; box-shadow: none; background: transparent; }
+.focus-bulle .foc > h2 { margin: 0 44px var(--space-3) 0; font-size: 18px; }
+.focus-bulle .foc > h2:focus { outline: none; }
+.focus-bulle .foc > h2:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.focus-bulle .foc-grille { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.focus-bulle .foc-temps { font-size: 52px; }
+.focus-bulle .foc-reglages > :not(.foc-message) { display: none; }
+.focus-bulle .foc-reglages { gap: 0; }
+.focus-bulle-fermer { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-2); font: 400 26px / 1 var(--font-body); cursor: pointer; }
+.focus-bulle-fermer:hover { background: var(--color-surface-2); color: var(--color-text); }
+.focus-bulle-fermer:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
+.focus-bulle-pied { margin: 0; padding: 0 var(--space-4) var(--space-4); font: var(--type-meta, 400 14px / 1.5 var(--font-body)); }
+@media (max-width: 720px) { .focus-bulle { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 170px); } }
+@media print { .focus-bulle { display: none; } }

@@ -12,6 +12,8 @@ export const ONGLETS = Object.freeze([
   ] },
   { id: 'apprendre', k: '学', titre: 'Apprendre', hash: '#/parcours', rubriques: [
     { vue: 'parcours', titre: 'Parcours', hash: '#/parcours' },
+    // Les fiches de révision sont au cœur de l'apprentissage : à côté du parcours de grammaire, pas parmi les exercices.
+    { vue: 'fiches', titre: 'Fiches', hash: '#/fiches' },
     { vue: 'kana', titre: 'Kana', hash: '#/kana' },
     { vue: 'vocab', titre: 'Vocabulaire', hash: '#/vocab' },
     { vue: 'kanji', titre: 'Kanji', hash: '#/kanji' },
@@ -24,7 +26,6 @@ export const ONGLETS = Object.freeze([
     { vue: 'atelier', titre: 'Atelier', hash: '#/atelier' },
     { vue: 'examens', titre: 'Examens', hash: '#/examens' },
     { vue: 'erreurs', titre: 'Carnet d’erreurs', hash: '#/erreurs' },
-    { vue: 'fiches', titre: 'Fiches', hash: '#/fiches' },
   ] },
   { id: 'voyager', k: '旅', titre: 'Voyager', hash: '#/voyage', rubriques: [
     { vue: 'voyage', titre: 'Voyage', hash: '#/voyage' },
