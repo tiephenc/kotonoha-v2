@@ -10,6 +10,7 @@ import { seanceDuJour, estRepos, JOURS } from '../../core/seance.js';
 import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
+import { etatsRevision, phase, leconsAReviser, LIBELLES_PHASE, HORIZON_VALIDATION } from '../../core/revision-lecons.js';
 import { momentDe } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
@@ -48,6 +49,8 @@ function derniereActivite(ctx) {
       const l = m && o.payload?.v === true ? ctx.cat?.lecon(Number(m[1])) : null;
       if (l && NIVEAUX_OUVERTS.includes(l.niveau)) return { titre: `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`, hash: hashPour('lecon', l.numero), t: o.t };
     } else if (o.type === 'answer') {
+      const rl = /^kc:revlecon\.(\d+)$/.exec(o.subject), lr = rl ? ctx.cat?.lecon(Number(rl[1])) : null;
+      if (lr) return { titre: `Révision de la leçon ${etiquetteLecon(lr.numero)} · ${lr.titre}`, hash: hashPour('lecon', lr.numero), t: o.t };
       const cle = `${o.payload?.item ?? ''} ${o.subject}`;
       const p = PREFIXES.find(([x]) => cle.includes(`kc:${x}`) || (x === 'niv0' && cle.includes('niv0')));
       if (p) return { titre: p[1], hash: p[2], t: o.t };
@@ -117,6 +120,23 @@ export function vueAccueil(ctx) {
     // Fiches de révision (natives et Anki) : une étape du jour à part entière, au même titre que la leçon.
     const ligneAnki = h('li', { id: 'acc-jour-anki', class: 'jour-etape' }, h('h3', {}, 'Fiches de révision'), h('p', { role: 'status', class: 'aide-courte' }, 'Calcul des fiches du jour…'));
     const ligneLecon = h('li', { id: 'acc-jour-lecon', class: 'jour-etape' });
+    // Révision espacée des leçons étudiées : une leçon n'est validée qu'après une réussite espacée (core/revision-lecons.js).
+    const ligneLecons = h('li', { id: 'acc-jour-lecons', class: 'jour-etape' }, h('h3', {}, 'Leçons à réviser'));
+    try {
+      const ls = NIVEAUX_OUVERTS.flatMap((n) => leconsDu(ctx, n)).filter((l) => !l.champs?.kind && !l.champs?.bilan);
+      const revs = etatsRevision(ctx.journal.derived, ls, { dayOf: jourLocal }), jj = jourLocal(ctx.maintenant()), dues = leconsAReviser(revs, jj);
+      const validees = [...revs.values()].filter((e) => e.validee).length;
+      if (dues.length) {
+        const l1 = ctx.cat.lecon(dues[0]);
+        ligneLecons.append(h('p', {}, `${pluriel(dues.length, 'leçon')} à réviser${validees ? `, ${pluriel(validees, 'leçon')} déjà validée${validees > 1 ? 's' : ''}` : ''}.`),
+          h('p', { class: 'aide-courte' }, `Rappel libre, questions inédites et une phrase à écrire. Une leçon est validée quand vous la retrouvez au moins ${HORIZON_VALIDATION}${NB}jours après la révision précédente.`),
+          lien(hashPour('lecon', l1.numero), `Réviser la leçon ${etiquetteLecon(l1.numero)}`, 'btn btn-principal'));
+      } else if (revs.size) {
+        const proch = Math.min(...[...revs.values()].map((e) => e.due));
+        ligneLecons.append(h('p', {}, `Aucune leçon à réviser aujourd’hui. Prochaine${NB}: ${dateDuJour(proch)}.${validees ? ` ${pluriel(validees, 'leçon')} validée${validees > 1 ? 's' : ''} sur ${revs.size} étudiée${revs.size > 1 ? 's' : ''}.` : ''}`));
+        ligneLecons.dataset.etat = 'a-jour';
+      } else ligneLecons.append(h('p', { class: 'aide-courte' }, 'Chaque leçon étudiée reviendra ici, à intervalles de plus en plus longs, jusqu’à être validée.'));
+    } catch { ligneLecons.append(h('p', {}, 'Les leçons à réviser n’ont pas pu être calculées.')); }
     if (!suite) ligneLecon.append(h('h3', {}, 'Parcours'), h('p', {}, `Vous avez terminé les ${total} leçons des niveaux N5 à N1.`), lien(hashPour('parcours'), 'Revoir le parcours', 'btn btn-secondaire'));
     else ligneLecon.append(h('h3', {}, commence ? 'Leçon suivante' : 'Première leçon'),
       h('p', { class: 'reprise-titre' }, `Leçon ${etiquetteLecon(suite.numero)} · ${suite.titre}`),
@@ -124,6 +144,8 @@ export function vueAccueil(ctx) {
         ? h('p', { class: 'aide-courte' }, `Niveau estimé ${cour.n}. Lisez les explications, puis faites la série d’exercices : elle vérifie ce que vous avez compris.`)
         : h('p', { class: 'aide-courte' }, 'Vous n’avez pas encore commencé. Si vous ne lisez pas encore les kana, commencez par ', lien('#/kana', 'les kana'), '.'),
       lien(hashPour('lecon', suite.numero), commence ? `Reprendre la leçon ${etiquetteLecon(suite.numero)}` : `Commencer la leçon ${etiquetteLecon(suite.numero)}`, 'btn btn-principal'));
+    // Une leçon à réviser passe avant une leçon nouvelle.
+    if (ligneLecons.querySelector('.btn-principal')) ligneLecon.querySelector('.btn-principal')?.classList.replace('btn-principal', 'btn-secondaire');
     // ——— Séance quotidienne : durée visée, charge, jours de repos (Réglages) ———
     const reg = reglagesDe(ctx), jour = jourLocal(ctx.maintenant());
     try { cadrage.maj({ prefs, reg, jour, sv }); } catch { cadrage.element.hidden = true; }
@@ -139,7 +161,7 @@ export function vueAccueil(ctx) {
         : h('p', { class: 'aide-courte' }, faitesMin ? `Encore ${reg.duree - faitesMin}${NB}min pour la séance visée.` : 'Le temps se compte pendant les exercices, les lectures et les révisions.'));
     // État de chaque étape : celle qui porte le bouton principal est « à faire maintenant » ; une étape sans rien à faire est « à jour ».
     const etiqueter = (li, texte, classe) => { li.querySelector(':scope > .jour-etape-etat')?.remove(); if (texte) li.prepend(h('span', { class: `jour-etape-etat ${classe}` }, texte)); };
-    const marquer = () => { for (const li of [ligneRevision, ligneAnki, ligneLecon]) if (li.querySelector('.btn-principal')) etiqueter(li, 'À faire maintenant', 'maintenant'); else if (li.dataset.etat === 'a-jour') etiqueter(li, 'À jour', 'a-jour'); else etiqueter(li, ''); };
+    const marquer = () => { for (const li of [ligneRevision, ligneLecons, ligneAnki, ligneLecon]) if (li.querySelector('.btn-principal')) etiqueter(li, 'À faire maintenant', 'maintenant'); else if (li.dataset.etat === 'a-jour') etiqueter(li, 'À jour', 'a-jour'); else etiqueter(li, ''); };
     if (estRepos(jour, reg.repos)) {
       let suivant = jour + 1; while (estRepos(suivant, reg.repos) && suivant < jour + 7) suivant++;
       zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'),
@@ -149,7 +171,7 @@ export function vueAccueil(ctx) {
         duree);
       return;
     }
-    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), jaugeSeance, duree, h('ol', { class: 'jour-etapes' }, ligneRevision, ligneAnki, ligneLecon));
+    zoneJour.replaceChildren(h('h2', { id: 'acc-jour' }, 'Aujourd’hui'), jaugeSeance, duree, h('ol', { class: 'jour-etapes' }, ligneRevision, ligneLecons, ligneAnki, ligneLecon));
     marquer();
     etatRevision(ctx).then((r) => {
       if (!actif || num !== tour) return;
@@ -293,6 +315,9 @@ export function vueParcours(ctx, r = {}) {
   const rendre = () => {
     const prefs = ctx.prefs(), toutes = groupes.flatMap((g) => g.lecons);
     const sv = suivi(ctx);
+    // Révision espacée des leçons (core/revision-lecons.js) : « validée » seulement après une réussite espacée.
+    const jourJ = jourLocal(ctx.maintenant()), revs = etatsRevision(ctx.journal.derived, toutes, { dayOf: jourLocal });
+    const phaseDe = (l) => phase(revs.get(l.numero), jourJ);
     // Vérification de fin de leçon (F-C04) : résultat réel des exercices de la leçon, distinct de la case « étudiée ».
     const texteExercices = (l) => { const q = sv.parLecon.get(l.numero); if (!q?.travaillees) return ''; return leconVerifiee(q) ? ' · acquise d’après les exercices' : ` · exercices${NB}: ${q.reussies} réussie${q.reussies > 1 ? 's' : ''} sur ${q.travaillees}`; };
     jeu.maj();
@@ -320,6 +345,11 @@ export function vueParcours(ctx, r = {}) {
         lien(hashPour('examen', niv), `Examen d’entraînement ${niv}`, 'btn btn-principal')));
     }
     resume.append(barre('par-prog', 'Leçons terminées', faites, toutes.length, 'Leçons terminées').element);
+    if (faites) {
+      const validees = toutes.filter((l) => phaseDe(l) === 'validee').length, dues = toutes.filter((l) => phaseDe(l) === 'a-reviser').length;
+      resume.append(barre('par-valid', 'Leçons validées par la révision espacée', validees, toutes.length, 'Leçons validées').element,
+        h('p', { id: 'par-revisions', class: 'aide-courte' }, `${dues ? `${dues} leçon${dues > 1 ? 's' : ''} à réviser aujourd’hui. ` : ''}Une leçon est validée quand vous la retrouvez de mémoire au moins ${HORIZON_VALIDATION}${NB}jours après la révision précédente.`));
+    }
     if (faites === 0 && !toutes.some((l) => etatLecon(l, prefs).etat === 'en-cours')) resume.append(h('p', {}, `Vous n’avez pas encore commencé ce niveau. Commencez par la leçon ${etiquetteLecon(toutes[0].numero)}${NB}: les états ci-dessous se mettront à jour au fur et à mesure.`));
     for (const g of groupes) {
       const id = `mod-${g.module}`;
@@ -328,10 +358,10 @@ export function vueParcours(ctx, r = {}) {
         h('h2', { id }, `Module ${etiquetteModule(g.module, ctx.modules)} · ${g.nom}`, h('span', { class: 'module-bilan' }, ` ${fait} sur ${g.lecons.length}`)),
         h('span', { class: 'module-jauge', 'aria-hidden': 'true' }, jaugeI(g.lecons.length ? fait / g.lecons.length : 0)),
         h('ol', { class: 'prog-segments lecons' }, ...g.lecons.map((l) => {
-          const e = etatLecon(l, prefs);
-          return h('li', { dataset: { etat: e.etat }, class: 'lecon-ligne' }, pastille(e.etat),
-            h('a', { class: 'lnk', href: hashPour('lecon', l.numero) }, h('span', { class: 'nom-lecon' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`), h('span', { class: 'kds-masque' }, ` : ${texteEtat(l, e)}${texteExercices(l)}`)),
-            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, texteEtat(l, e)),
+          const e = etatLecon(l, prefs), ph = phaseDe(l), rv = ph === 'non-etudiee' ? '' : ` · ${LIBELLES_PHASE[ph]}`;
+          return h('li', { dataset: { etat: e.etat, revision: ph }, class: 'lecon-ligne' }, pastille(e.etat),
+            h('a', { class: 'lnk', href: hashPour('lecon', l.numero) }, h('span', { class: 'nom-lecon' }, `Leçon ${etiquetteLecon(l.numero)} · ${l.titre}`), h('span', { class: 'kds-masque' }, ` : ${texteEtat(l, e)}${rv}${texteExercices(l)}`)),
+            h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, `${texteEtat(l, e)}${rv}`),
             texteExercices(l) ? h('span', { class: 'prog-exos', 'aria-hidden': 'true' }, texteExercices(l).replace(/^ · /, '')) : null);
         }))));
     }

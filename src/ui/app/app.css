@@ -180,6 +180,17 @@ dialog.dlg h2 { margin: 0; }
 .prod-saisie { width: 100%; box-sizing: border-box; font: var(--type-body-ja); color: var(--color-text); background: var(--color-surface); border: var(--border-hair) solid var(--color-field-border); border-radius: 4px; padding: var(--space-2); resize: vertical; }
 .prod-saisie:focus-visible { outline: var(--border-focus) solid var(--focus-color, var(--color-focus)); outline-offset: 2px; }
 .prod-modele { border-left: 3px solid var(--color-action); padding-left: var(--space-3); }
+/* Révision espacée d'une leçon (revision-lecon.js) */
+.rl-saisie { width: 100%; box-sizing: border-box; font: var(--type-body-ja); color: var(--color-text); background: var(--color-surface); border: var(--border-hair) solid var(--color-field-border); border-radius: 4px; padding: var(--space-2); resize: vertical; }
+.rl-saisie:focus-visible { outline: var(--border-focus) solid var(--focus-color, var(--color-focus)); outline-offset: 2px; }
+.rl-comparaison { border-left: 3px solid var(--color-action); padding-left: var(--space-3); margin-block: var(--space-3); }
+.rl-choix { border: 0; padding: 0; margin: var(--space-3) 0 0; }
+.rl-choix legend { font-weight: 600; margin-bottom: var(--space-2); }
+.rl-option { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; }
+.rl-option input { width: 1.25rem; height: 1.25rem; margin: 0; }
+.revision-lecon[data-phase="a-reviser"] { border-left: 4px solid var(--color-action); padding-left: var(--space-4); }
+.rl-etat { font-weight: 600; }
+.etat-revision { display: block; }
 
 /* ---- Écriture interactive des kana (zone-trace.js) ---- */
 .zone-trace { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; }

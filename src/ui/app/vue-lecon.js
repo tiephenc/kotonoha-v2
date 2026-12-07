@@ -19,6 +19,9 @@ import { blocAnkiLecon } from './anki-lecon.js';
 import { enteteVue } from './art/ornements.js';
 import { choixFurigana } from './choix-furigana.js';
 import { sectionTestUnite, sectionProlonger } from './vue-test-unite.js';
+import { sectionRevisionLecon, etatRevisionLecon } from './revision-lecon.js';
+import { phase, LIBELLES_PHASE } from '../../core/revision-lecons.js';
+import { jourLocal } from '../../core/revision.js';
 
 const NB = ' ';
 // Les contrôles éditoriaux (rapports AC, corrections) restent des données internes : ils décident de ce qui est proposé en
@@ -194,8 +197,13 @@ export function vueLecon(ctx, { numero }) {
     texte.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
   }
   if (l.champs.kind || l.champs.bilan) { const m = sectionsMethode(ctx, l); texte.append(...m.sections); majs.push(...m.majs); }
-  let testUnite = null;
-  if (!l.champs.kind && !l.champs.bilan) { testUnite = sectionTestUnite(ctx, l); texte.append(testUnite.element); }
+  let testUnite = null, revision = null;
+  if (!l.champs.kind && !l.champs.bilan) {
+    // Révision espacée : en tête de la leçon le jour où elle est due, sinon avant le test de fin d'unité.
+    revision = sectionRevisionLecon(ctx, l); majs.push(revision.maj);
+    if (phase(etatRevisionLecon(ctx, l), jourLocal(ctx.maintenant())) === 'a-reviser') texte.prepend(revision.element); else texte.append(revision.element);
+    testUnite = sectionTestUnite(ctx, l); texte.append(testUnite.element);
+  }
   texte.append(blocAnkiLecon(ctx, l));
   if (!l.champs.bilan) texte.append(sectionProlonger(l));
   // Sommaire : un bouton par section (l'adresse `#/…` est celle du routeur : pas d'ancre), qui fait défiler et place le focus sur le titre.
@@ -210,6 +218,7 @@ export function vueLecon(ctx, { numero }) {
     const e = etatLecon(l, prefs());
     bar.maj(e.faites, Math.max(e.total, 1));
     etat.textContent = e.etat === 'terminee' ? (leconMarquee(prefs(), l.numero) && e.faites < e.total ? 'Leçon terminée (marquée comme étudiée dans son ensemble).' : 'Leçon terminée.') : e.etat === 'en-cours' ? 'Leçon en cours.' : 'Leçon non commencée.';
+    if (revision && e.etat === 'terminee') etat.append(' ', h('span', { class: 'etat-revision' }, `Révision espacée${NB}: ${LIBELLES_PHASE[phase(etatRevisionLecon(ctx, l), jourLocal(ctx.maintenant()))]}.`));
     btnLecon.textContent = leconMarquee(prefs(), l.numero) ? 'Retirer la marque « leçon étudiée »' : 'Marquer toute la leçon comme étudiée';
     sw.regler();
     for (const f of majs) f();
