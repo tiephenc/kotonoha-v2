@@ -1,5 +1,5 @@
 // KOTONOHA 2 · la radio de la maison : vingt morceaux originaux (dont trois pour les jeux de la maison) joués par un petit studio Web Audio (aucun fichier) —
-// quatre lofi, la boîte de nuit (quatre temps), trois ballades mélancoliques (piano égrené, cordes, boîte à musique, violon),
+// quatre lofi, la boîte de nuit (techno), trois ballades mélancoliques (piano égrené, cordes, boîte à musique, violon),
 // la musique du sanctuaire (shakuhachi, koto, chœur, cloche du temple, grande réverbération), une fête d'été (taiko, shime,
 // kane, shamisen, flûte), du rock, du blues, du reggae, un instrumental de rap, de la pop, un prélude et un nocturne.
 // Les rythmes de chaque style sont dans rythmes.js ; musiquePour() choisit la musique d'un lieu et d'un moment.
@@ -47,7 +47,7 @@ export const DISQUES = Object.freeze({
     accords: [[36, [52, 55, 60, 64]], [38, [53, 57, 62, 65]], [35, [50, 55, 62, 65]], [36, [52, 55, 60, 64]]], gamme: [0, 2, 4, 5, 7, 9, 11], melodie: 'violon', pluie: false, nappe: true }),
   nocturne: Object.freeze({ nom: 'Nocturne pour une chambre', desc: 'Mi bémol majeur : piano seul, la main gauche qui ondule, la main droite qui hésite. La lampe de chevet, tard.', tempo: 62, swing: 0, graine: 163, gain: 5.2, style: 'nocturne', reverbe: 0.4,
     accords: [[39, [55, 58, 63, 67]], [36, [55, 60, 63, 67]], [44, [56, 60, 63, 68]], [46, [58, 62, 65, 70]]], gamme: [3, 5, 7, 10, 0], melodie: 'piano', pluie: false, nappe: false }),
-  club: Object.freeze({ nom: 'Nuit au club', desc: 'La mineur, quatre temps à 120, nappe et vibraphone : la piste s’allume, la boule à facettes tourne.', tempo: 120, swing: 0.03, graine: 71, style: 'house',
+  club: Object.freeze({ nom: 'Nuit au club (techno)', desc: 'La mineur, 130 : grosse caisse à chaque temps, basse qui roule, ligne acide qui s’ouvre peu à peu, accords stab. La piste s’allume, la boule à facettes tourne.', tempo: 130, swing: 0, graine: 71, style: 'techno',
     accords: [[45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [48, [55, 60, 64, 67]], [43, [55, 59, 62, 67]]], gamme: [0, 2, 4, 7, 9], melodie: 'vibra', pluie: false, nappe: true }),
   // les musiques des jeux de la maison (elles jouent pendant la partie, puis la radio reprend)
   enquete: Object.freeze({ nom: 'Les lanternes disparues (enquête)', desc: 'Ré mineur, lofi feutré à 72 : vibraphone, nappe, contrebasse. Un carnet ouvert, des indices, la nuit du quartier.', tempo: 72, swing: 0.16, graine: 167,
@@ -119,14 +119,7 @@ export function melodie(id, n = 0) {
  * Batterie d'une mesure : grosse caisse, caisse claire (2 et 4), notes fantômes, charleston en croches accentuées ; la
  * quatrième mesure de chaque groupe a sa petite relance. @returns {{inst: 'kick'|'caisse'|'hat'|'ouvert', pas: number, vel: number}[]}
  */
-export function batterie(m, style = null) {
-  if (style === 'house') { // quatre temps : grosse caisse à chaque temps, claps sur 2 et 4, charleston ouvert à contretemps
-    const out = [0, 4, 8, 12].map((pas) => ({ inst: 'kick', pas, vel: 1 }));
-    out.push({ inst: 'caisse', pas: 4, vel: 0.8 }, { inst: 'caisse', pas: 12, vel: 0.8 });
-    for (let p = 0; p < 16; p++) if (p % 4 === 2) out.push({ inst: 'ouvert', pas: p, vel: 0.42 }); else if (p % 4) out.push({ inst: 'hat', pas: p, vel: 0.3 });
-    if (m % 4 === 3) out.push({ inst: 'caisse', pas: 14, vel: 0.5 }, { inst: 'caisse', pas: 15, vel: 0.6 });
-    return out;
-  }
+export function batterie(m) {
   const relance = m % 4 === 3, out = [];
   for (const [pas, vel] of relance ? [[0, 1], [7, 0.6], [10, 0.8], [14, 0.55]] : [[0, 1], [7, 0.55], [10, 0.85]]) out.push({ inst: 'kick', pas, vel });
   out.push({ inst: 'caisse', pas: 4, vel: 1 }, { inst: 'caisse', pas: 12, vel: 1 });
@@ -244,6 +237,14 @@ export function creerRadio({ creerContexte } = {}) {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.15, dur));
     o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(pan(((m % 5) - 2) / 4, bus.accords));
     for (const x of [o, o2]) { x.start(t); x.stop(t + dur + 0.2); }
+  }
+  /** Ligne acide : une scie dans un filtre résonant dont l'enveloppe claque ; `ouverture` (0 à 1) ouvre le filtre. */
+  function acide(m, t, dur, vel, ouverture, accent = false) {
+    const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain(), haut = 380 + ouverture * 2600 * (accent ? 1.4 : 1);
+    o.type = 'sawtooth'; o.frequency.value = hz(m);
+    lp.type = 'lowpass'; lp.Q.value = 11; lp.frequency.setValueAtTime(haut, t); lp.frequency.exponentialRampToValueAtTime(260, t + Math.max(0.08, dur * 0.9));
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.034 * vel * (accent ? 1.3 : 1), t + 0.004); g.gain.setTargetAtTime(0.0001, t + dur * 0.7, 0.04);
+    o.connect(lp); lp.connect(g); g.connect(pan(0.12, bus.melodie)); o.start(t); o.stop(t + dur + 0.25);
   }
   /** Basse 808 : sinus qui tombe sur sa note, saturé, longue tenue. */
   function sub(m, t, dur, vel) {
@@ -433,9 +434,9 @@ export function creerRadio({ creerContexte } = {}) {
   /** Le niveau de sortie : volume choisi, et gain propre du disque (les pièces sans batterie sont plus douces). */
   const niveauDisque = () => 0.85 * FOND * niveau * (DISQUES[id].gain ?? 1);
   function majDisque() {
-    const d = DISQUES[id], lofi = !d.style || d.style === 'house';
+    const d = DISQUES[id], lofi = !d.style;
     if (joue) st.sortie.gain.setTargetAtTime(niveauDisque(), ac.currentTime, 0.4);
-    st.vinyle(lofi ? 0.55 : d.style === 'ballade' ? 0.25 : d.style === 'sanctuaire' ? 0 : 0.06);
+    st.vinyle(lofi ? 0.55 : d.style === 'ballade' ? 0.25 : d.style === 'sanctuaire' || d.style === 'techno' ? 0 : 0.06);
     majPluie(d.pluie);
     grande.gain.setTargetAtTime((d.reverbe ?? 0) * 0.55, ac.currentTime, 0.5);
   }
@@ -509,6 +510,23 @@ export function creerRadio({ creerContexte } = {}) {
         if (R.melodie) jouerMelodie(t, d.melodie, h);
         break;
       }
+      case 'techno': {
+        // intro : la grosse caisse seule, puis le charleston ; pause : la cassure (plus de grosse caisse, l'accord tenu monte)
+        for (const c of rythme(mesure, 'techno')) if (c.pas === pas) {
+          if (sec === 'pause' && (c.inst === 'kick' || c.inst === 'clap')) continue;
+          if (sec === 'intro' && c.inst !== 'kick' && !(mesure >= 2 && c.inst === 'ouvert')) continue;
+          frappe(c.inst, t, c.vel * (0.94 + Math.random() * 0.08), c.pas);
+        }
+        if (sec !== 'intro' && sec !== 'pause' && pas % 4 !== 0) basse(b - 12 + (pas % 4 === 3 ? 12 : 0), t, P * 0.7, pas % 4 === 2 ? 0.95 : 0.7); // la basse qui roule entre les temps
+        const SEQ = [0, null, 12, 0, 3, null, 7, 12, 0, 0, 10, null, 3, 7, null, 15], n = SEQ[pas];
+        if (sec !== 'intro' && n !== null && (sec !== 'pause' || pas % 2 === 0)) {
+          const avance = (mesure - 4) % 20, ouverture = sec === 'pause' ? 0.15 : Math.min(1, 0.12 + avance * 0.06);
+          acide(b + 12 + n, t, P * (pas === 6 || pas === 14 ? 1.6 : 0.9), 0.9, ouverture, pas % 8 === 6);
+        }
+        if (sec === 'b' && (pas === 6 || pas === 14)) voix.forEach((m, k) => pince(m + 12, t + k * 0.003, P * 0.6, 0.55)); // stab
+        if (sec === 'pause' && pas === 0) nappe(voix, t, P * 16);
+        break;
+      }
       case 'matsuri':
         if (sec !== 'intro' && [0, 3, 6, 8, 11, 14].includes(pas)) lead('koto', voix[(pas + mesure) % 4] + 12, t + h(), P * 1.5, pas % 8 === 0 ? 0.8 : 0.55);
         if (sec === 'intro' && pas % 4 === 2) frappe('kane', t, 0.5, pas);
@@ -566,7 +584,7 @@ export function creerRadio({ creerContexte } = {}) {
     if (pas === 10 && R.batterie) voix.slice(1).forEach((m, k) => rhodes(m, t + k * 0.011, dPas() * 5.5, 0.48 + Math.random() * 0.1, bus.accords));
     if (R.basse && pas === 7) basse(b + (mesure % 2 ? 7 : 12), t, dPas() * 2.5, 0.7);
     if (R.basse && pas === 10) basse(b, t, dPas() * 5, 0.85);
-    if (R.batterie) for (const c of batterie(mesure, d.style)) if (c.pas === pas) {
+    if (R.batterie) for (const c of batterie(mesure)) if (c.pas === pas) {
       const v = c.vel * (0.88 + Math.random() * 0.2), tt = t + h();
       if (c.inst === 'kick') kick(tt, v); else if (c.inst === 'caisse') caisse(tt + 0.006, v); else hat(tt, v, c.inst === 'ouvert');
     } else if (sec === 'intro' && mesure >= 2 && pas % 4 === 2) hat(t + h(), 0.3, false);

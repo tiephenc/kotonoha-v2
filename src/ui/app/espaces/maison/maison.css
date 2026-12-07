@@ -435,3 +435,38 @@ html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 .arch-pistes .arch-puce { margin-left: 4px; }
 :root[data-theme="nuit"] .arch-tableau { filter: brightness(.86); }
 @media (max-width: 599.98px) { .arch-nuits { grid-template-columns: 1fr; } }
+
+/* ——— le futon : la nuit tombe sur l'écran, la maison est sauvegardée, puis l'aube se lève sur l'accueil ——— */
+.mai-evt-futon { background: rgba(22, 24, 44, .94); border-color: #4A4E78; }
+.mai-sommeil { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: linear-gradient(180deg, #0E1226 0%, #1C2042 55%, #2E2A4E 100%); color: #F2EAD8; opacity: 0; transition: opacity 1.6s ease; pointer-events: auto; overflow: hidden; }
+.mai-sommeil::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #F6D7B0 0%, #F2C7A0 40%, #F7F0E0 100%); opacity: 0; transition: opacity 2.2s ease; }
+.mai-sommeil-nuit { opacity: 1; }
+.mai-sommeil-aube::after { opacity: 1; }
+.mai-sommeil-aube .mai-sommeil-titre, .mai-sommeil-aube .mai-sommeil-msg { color: #5A2A24; }
+.mai-sommeil-fin { opacity: 0; pointer-events: none; transition-duration: 1.4s; }
+.mai-sommeil-ciel { position: absolute; inset: 0; }
+.mai-sommeil-titre, .mai-sommeil-msg { position: relative; z-index: 1; margin: 0; text-align: center; transition: color 1.6s ease; opacity: 0; animation: mai-sommeil-texte 1.8s ease .9s forwards; }
+.mai-sommeil-titre { font: 600 clamp(1.6rem, 5vw, 2.6rem) / 1.2 var(--font-title); letter-spacing: .12em; }
+.mai-sommeil-msg { font: 500 1rem / 1.5 var(--font-body); color: #CFC7E0; animation-delay: 1.6s; }
+.mai-sommeil-lune { position: absolute; top: 16%; right: 22%; width: 64px; height: 64px; border-radius: 50%; box-shadow: 16px -8px 0 0 #F3E6C0; filter: drop-shadow(0 0 14px rgba(243, 230, 192, .35));
+  animation: mai-sommeil-lune 7s ease-out forwards; }
+.mai-sommeil-etoile { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #F7F0E0; opacity: .2; animation: mai-sommeil-scintille 3.6s ease-in-out infinite alternate; }
+.mai-sommeil-etoile:nth-child(1) { top: 12%; left: 14%; } .mai-sommeil-etoile:nth-child(2) { top: 22%; left: 32%; animation-delay: .8s; }
+.mai-sommeil-etoile:nth-child(3) { top: 9%; left: 52%; animation-delay: 1.6s; } .mai-sommeil-etoile:nth-child(4) { top: 30%; left: 66%; animation-delay: .4s; }
+.mai-sommeil-etoile:nth-child(5) { top: 18%; left: 84%; animation-delay: 2.2s; } .mai-sommeil-etoile:nth-child(6) { top: 68%; left: 10%; animation-delay: 1.2s; }
+.mai-sommeil-etoile:nth-child(7) { top: 76%; left: 40%; animation-delay: 2.8s; } .mai-sommeil-etoile:nth-child(8) { top: 64%; left: 72%; animation-delay: .6s; }
+.mai-sommeil-etoile:nth-child(9) { top: 84%; left: 88%; animation-delay: 2s; }
+.mai-sommeil-z { position: absolute; left: 50%; top: 58%; font: 600 1.1rem / 1 var(--font-title); color: #CFC7E0; opacity: 0; animation: mai-sommeil-z 4.2s ease-in-out infinite; }
+.mai-sommeil-z:nth-child(12) { animation-delay: 1.4s; font-size: 1.4rem; } .mai-sommeil-z:nth-child(13) { animation-delay: 2.8s; font-size: 1.7rem; }
+.mai-sommeil-aube .mai-sommeil-z, .mai-sommeil-aube .mai-sommeil-etoile { animation: none; opacity: 0; transition: opacity 1.2s ease; }
+@keyframes mai-sommeil-texte { to { opacity: 1; } }
+@keyframes mai-sommeil-lune { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes mai-sommeil-scintille { to { opacity: .9; } }
+@keyframes mai-sommeil-z { 0% { opacity: 0; transform: translate(0, 0); } 30% { opacity: .8; } 100% { opacity: 0; transform: translate(36px, -90px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mai-sommeil-lune, .mai-sommeil-etoile, .mai-sommeil-z { animation: none; }
+  .mai-sommeil-lune { opacity: 1; } .mai-sommeil-etoile { opacity: .6; } .mai-sommeil-z { display: none; }
+  .mai-sommeil-titre, .mai-sommeil-msg { animation: none; opacity: 1; }
+}
+.mai-sommeil-calme .mai-sommeil-z { display: none; }

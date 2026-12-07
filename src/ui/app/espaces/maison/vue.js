@@ -35,6 +35,7 @@ import {
   sujetAvatar, reglerPref, AUCUN, reinitialiserMaison,
 } from './etat.js';
 import { creerScene } from './moteur.js';
+import { sauvegardeAutoSiBesoin } from '../../../../app/sauvegarde-auto.js';
 import { telescope } from './telescope.js';
 import { porteMonnaieEl, montant } from './echoppe.js';
 import { etatVoyage, LIEU } from '../voyage/voyage-journal.js';
@@ -244,7 +245,7 @@ export function vue(ctx, r) {
         else dire(lancerMusique(SON.auto ? disqueIci() : SON.disque) ? `Musique : ${DISQUES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
         scene.maj(); if (coin === 'musique') rendre();
         break;
-      case 'futon': AMBIANCE.effet('futon'); dire(etrange('futon') ?? 'Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
+      case 'futon': AMBIANCE.effet('futon'); proposerSommeil(etrange('futon')); break;
       case 'koi': AMBIANCE.effet('koi'); dire(etrange('koi') ?? 'Des ronds dans l’eau : les carpes approchent.'); break;
       case 'lanterne': AMBIANCE.effet('lanterne'); LANTERNE = !LANTERNE; dire(LANTERNE ? 'La lanterne de pierre s’allume.' : 'La lanterne de pierre s’éteint.'); scene.maj(); break;
       case 'distributeur': AMBIANCE.effet('distributeur'); { const [ja, fr2] = hasard(BOISSONS); dire(etrange('distributeur') ?? `Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
@@ -301,6 +302,7 @@ export function vue(ctx, r) {
     const qui = id === 'obaasan' || id === 'moine' || id === 'pecheur' || id === 'vieux' ? id : null;
     if (!qui) return;
     const autre = parole(s.arch, qui, nuitIci());
+    if (autre) clochette();
     dire(melangeTexte(autre ?? `${SALUTS[momentPiece()] ?? ''} ${hasard(REPLIQUES[qui])}`));
   }
   /** L'ambiance sonore du lieu (ville, maison, gare, forêt…), si on ne l'a pas coupée ; plus basse quand la musique joue. */
@@ -317,7 +319,9 @@ export function vue(ctx, r) {
     volumeSons.value = String(Math.round(volume * 100)); volumeSons.disabled = !actif;
     volumeMusique.value = String(Math.round(VOLUME_MUSIQUE * 100));
   }
-  const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
+  /** Un indice, un évènement, une chose étrange : une clochette de cérémonie, à peine. */
+  const clochette = () => AMBIANCE.effet('rituel');
+  const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); if (!t) return null; clochette(); return melangeTexte(t); };
   const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
   /* ——— l'enquête du carnet : chaque geste peut faire trouver un papier, à son heure, par son temps ——— */
   const ici = () => ({ piece, moment: momentPiece(), meteo: meteoPiece(), lanterne: LANTERNE, escale: ESCALE?.lieu ?? null });
@@ -325,7 +329,7 @@ export function vue(ctx, r) {
   /** Le rappel d'un rendez-vous qui s'ouvre : dit une fois (il reste écrit dans le carnet). */
   function pressentir(i, delai = 0) {
     if (PRESSENTIS.has(i)) return; PRESSENTIS.add(i);
-    setTimeout(() => { if (vivant && !nuitVive()) dire(melangeTexte(texteArchives().evenements[i].rappel)); }, delai);
+    setTimeout(() => { if (vivant && !nuitVive()) { clochette(); dire(melangeTexte(texteArchives().evenements[i].rappel)); } }, delai);
   }
   /** Après une note : un chapitre qui s'ouvre, un rendez-vous qui se dessine. */
   function suivre(avant, chAvant, delai = 5200) {
@@ -337,7 +341,7 @@ export function vue(ctx, r) {
   }
   /** Un papier trouvé : dit, noté dans le carnet. */
   function trouver(r) {
-    dire(melangeTexte(r.texte));
+    clochette(); dire(melangeTexte(r.texte));
     const avant = new Set(rendezVous(s.arch)), chAvant = s.arch.ch;
     noter(ctx, s.arch, r.n).then((ok) => {
       if (!ok || !vivant) return;
@@ -504,7 +508,7 @@ export function vue(ctx, r) {
   }
   function demarrerNuit(i) {
     const ev = texteArchives().evenements[i], forme = LIEUX_NUITS[i].forme;
-    commencerNuit(i); scene.maj();
+    commencerNuit(i); scene.maj(); clochette();
     if (forme === 'scene') SONS_ARCHIVES.cigales(9);
     if (forme === 'telephone') SONS_ARCHIVES.vibreur();
     if (forme === 'vitre') SONS_ARCHIVES.choc();
@@ -514,6 +518,36 @@ export function vue(ctx, r) {
       : [h('h3', { class: 'mai-evt-titre' }, ev.titre), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix];
     const classe = forme === 'telephone' || forme === 'lettre' || forme === 'scene' ? forme : 'scene';
     setTimeout(() => { if (nuitVive()?.i === i && nuitVive().phase === 'appel') { montrerEvt(`mai-evt-${classe}`, ...corps); dire(`${ev.titre}. ${melangeTexte(ev.texte)}`); annoncePlein.hidden = true; } }, forme === 'scene' ? 3500 : forme === 'telephone' ? 600 : 1800);
+  }
+  /* ——— le futon : dormir sauvegarde la maison, puis la nuit passe et l'on se réveille à l'accueil de KOTONOHA ——— */
+  function proposerSommeil(etrangete) {
+    if (nuitVive()) { dire(etrangete ?? 'Pas maintenant : quelque chose se passe dans la maison.'); return; }
+    dire(etrangete ?? 'Le futon est encore tiède.');
+    montrerEvt('mai-evt-futon', h('h3', { class: 'mai-evt-titre' }, 'Dormir ?'),
+      h('p', { class: 'mai-evt-texte' }, 'La maison sera sauvegardée, puis vous vous réveillerez à l’accueil de KOTONOHA.'),
+      h('p', { class: 'mai-evt-choix' },
+        h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': 'futon-dormir', on: { click: dormir } }, 'Dormir'),
+        h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': 'futon-rester', on: { click: () => { cacherEvt(); dire('Pas tout de suite : il reste à faire.'); } } }, 'Pas encore')));
+  }
+  async function dormir() {
+    cacherEvt(); arreterMusique(); AMBIANCE.arreter();
+    const reduit = mouvementReduit();
+    const etoiles = Array.from({ length: 9 }, () => h('span', { class: 'mai-sommeil-etoile', 'aria-hidden': 'true' }));
+    const message = h('p', { class: 'mai-sommeil-msg' }, 'Bonne nuit.');
+    const voile = h('div', { class: reduit ? 'mai-sommeil mai-sommeil-calme' : 'mai-sommeil', role: 'status' },
+      h('div', { class: 'mai-sommeil-ciel', 'aria-hidden': 'true' }, ...etoiles, h('span', { class: 'mai-sommeil-lune' }), h('span', { class: 'mai-sommeil-z' }, 'z'), h('span', { class: 'mai-sommeil-z' }, 'z'), h('span', { class: 'mai-sommeil-z' }, 'z')),
+      h('p', { class: 'mai-sommeil-titre', lang: 'ja' }, 'おやすみなさい'), message);
+    document.body.append(voile);
+    requestAnimationFrame(() => voile.classList.add('mai-sommeil-nuit'));
+    // la sauvegarde : le point de restauration du jour sur l'appareil (tout le reste est déjà écrit dans le journal)
+    const r = await sauvegardeAutoSiBesoin(ctx.journal, maintenant());
+    message.textContent = fr(r.etat === 'faite' || r.etat === 'a-jour' || r.etat === 'vide' ? 'Bonne nuit. La maison est sauvegardée.' : 'Bonne nuit. La sauvegarde n’a pas pu se faire : vos progrès restent sur l’appareil.');
+    const nuit = reduit ? 1800 : 5200, aube = reduit ? 900 : 2400, fin = reduit ? 700 : 1400;
+    setTimeout(() => {
+      location.hash = hashPour('accueil');
+      voile.classList.add('mai-sommeil-aube'); message.textContent = fr('Bonjour !');
+      setTimeout(() => { voile.classList.add('mai-sommeil-fin'); setTimeout(() => voile.remove(), fin); }, aube);
+    }, nuit);
   }
   /** Le rendez-vous passe sans vous : rien n'est noté, il reviendra plus tard. */
   function manquerNuit() {

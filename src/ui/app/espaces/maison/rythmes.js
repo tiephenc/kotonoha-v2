@@ -5,6 +5,7 @@
 //   reggae : « one drop » (grosse caisse et rim sur le troisième temps seulement), charleston en croches ;
 //   rap : boom-bap appuyé, caisse claire doublée d'un clap, charleston en doubles croches avec ses roulements ;
 //   pop : quatre temps, claps sur 2 et 4, charleston ouvert à contretemps ;
+//   techno : grosse caisse à chaque temps, charleston fermé en doubles croches et ouvert à contretemps, clap sec, rim qui syncope ;
 //   matsuri : le grand taiko, le petit shime-daiko qui court, et le kane (petit gong) à contretemps ;
 //   sanctuaire : un battement de cœur de taiko, très loin, une mesure sur deux.
 
@@ -45,6 +46,13 @@ export function rythme(m, style) {
       if (m % 8 === 0) coup('crash', 0, 0.6);
       if (fin) for (const p of [13, 14, 15]) coup('clap', p, 0.45);
       return out;
+    case 'techno':
+      for (const p of [0, 4, 8, 12]) coup('kick', p, 1);
+      for (let p = 0; p < 16; p++) if (p % 4 === 2) coup('ouvert', p, 0.4); else if (p % 4) coup('hat', p, p % 2 ? 0.24 : 0.32);
+      coup('clap', 4, 0.55); coup('clap', 12, 0.55);
+      for (const p of m % 2 ? [3, 7, 14] : [6, 11]) coup('rim', p, 0.32);
+      if (m % 16 === 0) coup('crash', 0, 0.5);
+      return out;
     case 'matsuri':
       for (const p of fin ? [0, 3, 6, 8, 10, 12, 14] : [0, 6, 8]) coup('taiko', p, p === 0 ? 1 : 0.8);
       for (let p = 0; p < 16; p++) if (p % 2 === 0 || p % 4 === 3) coup('shime', p, p % 4 === 0 ? 0.8 : 0.45);
@@ -59,7 +67,7 @@ export function rythme(m, style) {
 }
 
 /** Styles dont le séquenceur suit un motif d'accompagnement propre (radio.js). */
-export const STYLES = Object.freeze(['rock', 'blues', 'reggae', 'rap', 'pop', 'matsuri', 'sanctuaire', 'prelude', 'nocturne']);
+export const STYLES = Object.freeze(['rock', 'blues', 'reggae', 'rap', 'pop', 'techno', 'matsuri', 'sanctuaire', 'prelude', 'nocturne']);
 
 /**
  * La musique qui va avec un lieu et un moment, quand la radio choisit d'elle-même.
