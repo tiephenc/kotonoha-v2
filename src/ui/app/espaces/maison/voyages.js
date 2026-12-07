@@ -3,12 +3,13 @@
 // relient (la fenêtre du train, le pare-brise du taxi, le hublot de l'avion). Mêmes cinq faces que les pièces (pieces.js).
 // Dessins originaux, d'après les lieux réels : aucune photographie, aucune marque.
 import { W, H } from './geometrie.js';
-import { mix, ombre, clair, bruit, hash, trame, motif, degrade, bois, beton } from './rendu.js';
+import { mix, ombre, clair, bruit, hash, trame, motif, bois, beton } from './rendu.js';
 import {
   R, halo, normal, nuitOuSoir, enCache, CHAUD, BOUGIE, BLANC, LUNE, AMBIANT_DEHORS, AMBIANT_DEDANS,
   fondCiel, astres, nuages, relief, oiseaux, chute, FEUILLAGE, houppier, horizon,
 } from './decor.js';
 import { texte } from './quartier.js';
+import { atmosphere, decorSol, dessinerPromeneurs, lueursEscale, guirlande } from './escales.js';
 
 /** Destinations : nom affiché sur les tableaux, moyen d'y aller, aéroport d'arrivée pour les vols. */
 export const DESTINATIONS = Object.freeze({
@@ -263,13 +264,20 @@ const PAYSAGES = {
     // tunnel de torii qui monte dans la colline, en perspective
     const nuit = m === 'nuit', fx = 192, fy = 70;
     relief(gg, 0, 0, W, 160, 100, { hauteur: 60, freq: 1.2, graine: 21, couleur: '#2F4A22', arbres: ['#24381A', '#4B6E2E'] });
-    for (let k = 18; k >= 0; k--) {
+    for (let k = 18; k >= 7; k--) {
       const d = k / 18, l = 300 * (1 - d) + 24 * d, h = 150 * (1 - d) + 18 * d, base = 156 * (1 - d) + (fy + 14) * d;
       const c = mix(VERMILLON, '#1C1430', d * 0.55 + (nuit ? 0.25 : 0));
       const ep = Math.max(1, Math.round(l / 22));
       R(gg, fx - l / 2 + l * 0.08, base - h, ep, h, c); R(gg, fx + l / 2 - l * 0.08 - ep, base - h, ep, h, c);
       R(gg, fx - l / 2, base - h - ep, l, ep, mix('#2F2A26', '#1C1430', d * 0.4)); R(gg, fx - l / 2 + l * 0.04, base - h + ep, l * 0.92, Math.max(1, ep - 1), c);
+      if (k % 3 === 0) R(gg, fx - l / 2 + l * 0.08 + ep, base - h * 0.55, Math.max(1, ep / 2), Math.max(2, h * 0.12), mix('#2F2A26', '#1C1430', d * 0.3)); // les inscriptions des donateurs
     }
+    for (const [x, d] of [[96, 1], [288, -1]]) { // les renards messagers, sur leurs socles, bavoir rouge et clé dans la gueule
+      R(gg, x - 10, 128, 20, 22, '#8C8478'); R(gg, x - 12, 126, 24, 3, '#A8A49A');
+      R(gg, x - 6, 108, 12, 18, '#C9C2B5'); R(gg, x - 5 + d * 2, 98, 9, 10, '#C9C2B5'); R(gg, x - 4 + d * 2, 94, 2, 4, '#C9C2B5'); R(gg, x + 2 + d * 2, 94, 2, 4, '#C9C2B5');
+      R(gg, x - 6, 108, 12, 4, '#D9482E'); R(gg, x + d * 7, 104, 3, 1, '#E9C46A'); R(gg, x - d * 8, 112, 4, 12, '#C9C2B5'); R(gg, x - d * 9, 108, 3, 5, '#E8E4DC');
+    }
+    for (const x of [56, 328]) { R(gg, x, 136, 8, 14, '#8C8478'); R(gg, x - 3, 124, 14, 12, '#A8A49A'); R(gg, x - 5, 120, 18, 4, '#6E6A64'); R(gg, x + 1, 127, 6, 5, nuit ? '#FFD98A' : '#4A4640'); R(gg, x - 2, 150, 12, 2, '#6E6A64'); }
   },
   nara(gg, m) {
     const hz = horizon(m);
@@ -363,7 +371,14 @@ const PAYSAGES = {
   },
   hakodate(gg, m, sa) {
     const hz = horizon(m), nuit = nuitOuSoir(m);
-    eau(gg, 0, 60, W, 92, m);
+    eau(gg, 0, 44, W, 16, m);
+    relief(gg, 0, 0, W, 60, 50, { hauteur: 30, freq: 1.1, graine: 31, couleur: mix(nuit ? '#1A1C30' : '#4E6E5A', hz, 0.5) });
+    motif(gg, 0, 58, W, 94, (px, py) => { // la ville : des îlots de maisons, les rues, des toits de couleur
+      const ly = py - 58, rx = Math.floor(px / (10 + ly * 0.06)), ry = Math.floor(ly / (3 + ly * 0.05)), lx = px % (10 + Math.floor(ly * 0.06)), rue = lx < 1 || (ly + 1) % (3 + Math.floor(ly * 0.05)) === 0;
+      if (rue) return nuit ? (hash(rx, ry) > 0.6 ? '#FFD98A' : '#2A2838') : '#A8A49A';
+      const n = hash(rx, ry); if (nuit) return n > 0.75 ? '#5E5470' : n > 0.4 ? '#2A2840' : '#1E1C30';
+      return mix(n > 0.7 ? '#6E7EA0' : n > 0.45 ? '#A85A4A' : n > 0.2 ? '#8C8478' : '#5E6E5A', hz, 0.2);
+    });
     // la forteresse en étoile vue d'en haut : douves, remparts, arbres
     const cx = 192, cy = 108;
     motif(gg, cx - 110, cy - 40, 220, 80, (px, py) => {
@@ -388,8 +403,10 @@ const PAYSAGES = {
       const tours = y > 30 && (Math.abs(x - 40) < 8 || Math.abs(x + 40) < 8), pt = ((Math.abs(x) - 40) / 9) ** 2 + ((y - 30) / 8) ** 2 < 1;
       if (!(socle || corps || tour || dome || tours || pt)) return null;
       if (corps && y > 60 && y < 76 && (x + 60) % 14 < 5) return '#8EA8C8';
-      return trame(['#FFFFFF', '#E8EEF4', '#C9D4E0', '#9CB0C8'], 0.2 + x / 140 + (hash(px, py) - 0.5) * 0.2, px, py);
+      return trame(nuit ? ['#E8F0FF', '#C8D4F4', '#A8B4E0', '#7C88C0'] : ['#FFFFFF', '#E8EEF4', '#C9D4E0', '#9CB0C8'], 0.2 + x / 140 + (hash(px, py) - 0.5) * 0.2, px, py);
     });
+    for (let i = 0; i < 34; i++) { const x = 100 + i * 7 + bruit(i + 40) * 4, y = 146 + (i % 3) * 2; R(gg, x, y - 6, 5, 8, ['#2A2E3A', '#6E2A22', '#4E5E7A', '#3A3F4A'][i % 4]); R(gg, x + 1, y - 9, 3, 3, i % 5 ? '#2A2420' : '#D9482E'); }
+    for (const x of [92, 350]) { R(gg, x, 132, 14, 18, '#F4F8FC'); R(gg, x + 2, 130, 10, 3, '#FFFFFF'); R(gg, x + 4, 137, 6, 6, nuit ? '#FFD98A' : '#9CB0C8'); R(gg, x, 150, 14, 2, '#C9D4E0'); }
   },
 };
 /** Ce qui bouge dans chaque escale. */
@@ -411,7 +428,7 @@ const ANIME = {
 };
 const SOL_DE = { kamakura: 'gravier', hakone: 'bois', nikko: 'pave', kyoto: 'pave', nara: 'herbe', osaka: 'pave', kanazawa: 'gravier', kumano: 'mousse', hiroshima: 'herbe', miyajima: 'sable', matsushima: 'bois', hakodate: 'herbe', sapporo: 'neige' };
 /** Lanternes qui s'allument le soir, par escale : [x, y]. */
-const LANTERNES = { kamakura: [[135, 128], [327, 128]], kanazawa: [[120, 91]], kyoto: [[60, 120], [324, 120]], hakone: [[110, 92]], miyajima: [[192, 70]], hakodate: [[192, 100]], sapporo: [[220, 100], [140, 140], [300, 140]], osaka: [[196, 60]], nara: [[220, 95]], nikko: [[192, 100]], kumano: [[302, 80]], hiroshima: [[120, 80]], matsushima: [[192, 120]] };
+const LANTERNES = { kamakura: [[135, 128], [327, 128]], kanazawa: [[120, 91]], kyoto: [[60, 129], [332, 129]], hakone: [[110, 92]], miyajima: [[192, 70]], hakodate: [[192, 100]], sapporo: [[220, 100], [99, 140], [357, 140]], osaka: [[196, 60]], nara: [[220, 95]], nikko: [[192, 100]], kumano: [[302, 80]], hiroshima: [[120, 80]], matsushima: [[192, 120]] };
 const lieuDe = (s) => (s.escale?.lieu && PAYSAGES[s.escale.lieu] ? s.escale.lieu : 'kamakura');
 const escale = {
   ciel(g, s, t) {
@@ -419,15 +436,18 @@ const escale = {
     fondCiel(g, moment, 0, 0, W, 160); astres(g, moment, 0, 0, W, 80, t); nuages(g, moment, 0, 0, W, 60, t, 4, 2, 44);
     const c = enCache(`escale|${lieu}|${moment}|${saison}`, W, 160, (gg) => PAYSAGES[lieu](gg, moment, saison));
     if (c) g.drawImage(c, 0, 0);
+    const a = enCache(`escale-atmo|${lieu}|${moment}|${saison}`, W, 160, (gg) => atmosphere(gg, lieu, moment, saison));
+    if (a) g.drawImage(a, 0, 0);
     if (moment !== 'nuit' && lieu !== 'sapporo') oiseaux(g, 20, 20, W - 40, t);
     ANIME[lieu]?.(g, t);
     if (lieu !== 'sapporo') chute(g, saison, 0, 0, W, 160, t, 14);
   },
   fond(g, s) {
-    const { saison } = normal(s), lieu = lieuDe(s), sol = saison === 'hiver' && lieu !== 'miyajima' ? 'neige' : SOL_DE[lieu];
+    const { saison, moment } = normal(s), lieu = lieuDe(s), sol = saison === 'hiver' && lieu !== 'miyajima' ? 'neige' : SOL_DE[lieu];
     g.clearRect(0, 0, W, H);
     motif(g, 0, 152, W, H - 152, SOLS[sol]);
     motif(g, 0, 150, W, 4, (px, py) => trame(['#2F2A26', ombre(SOLS[sol](px, 160), 0.2)], (py - 150) / 4, px, py));
+    decorSol(g, lieu, moment, saison);
     // le chemin du retour : panneau de gare ou arrêt de la navette de l'aéroport
     const train = (s.escale?.par ?? 'train') === 'train';
     R(g, 14, 104, 3, 50, '#6E737E'); R(g, 44, 104, 3, 50, '#6E737E');
@@ -436,70 +456,21 @@ const escale = {
     else { texte(g, 'BUS', 10, 101, '#FFFFFF'); motif(g, 30, 98, 18, 10, (px, py) => { const lx = px - 30, ly = py - 98; return (ly < 7 && lx < 17 && lx > 0) ? (ly > 1 && ly < 4 && lx % 4 > 0 ? '#A8C0D0' : '#FFFFFF') : (ly === 8 && (lx === 3 || lx === 13)) ? '#FFFFFF' : null; }); }
     R(g, 8, 150, 44, 4, '#8C8478');
   },
-  sol() {},
+  sol(g, s, t) { const { moment, saison } = normal(s); dessinerPromeneurs(g, lieuDe(s), moment, saison, t); },
   eclairage(s, t) {
     const { moment } = normal(s), lieu = lieuDe(s), nuit = nuitOuSoir(moment), lampes = [];
     if (nuit) for (const [x, y] of LANTERNES[lieu] ?? []) lampes.push({ x, y, r: 64, c: BOUGIE, i: 0.8 });
     if (nuit) lampes.push({ x: 30, y: 100, r: 40, c: BLANC, i: 0.5 });
+    if (nuit && guirlande(lieu).length) lampes.push({ x: 192, y: 20, r: 130, c: BOUGIE, i: 0.45 });
     if (lieu === 'sapporo' && nuit) lampes.push({ x: 220, y: 80, r: 120, c: [0.6, 0.75, 1], i: 0.5 });
     return { cle: `escale|${lieu}|${moment}`, def: { ambiant: AMBIANT_DEHORS[moment], lampes } };
   },
-  reflets(g, s) {
+  reflets(g, s, t) {
     if (!nuitOuSoir(normal(s).moment)) return;
     for (const [x, y] of LANTERNES[lieuDe(s)] ?? []) halo(g, x, y, 12, '255,190,110', 0.4);
+    lueursEscale(g, lieuDe(s), normal(s).moment, t);
   },
 };
-
-// ═════════════════════════════════════════════ Les trajets ═════════════════════════════════════════════
-/** Vue animée pendant un trajet (train, taxi, avion), sur tout le canvas ; `u` : avancement de 0 à 1. */
-export function trajet(g, sens, moment, t) {
-  const nuit = nuitOuSoir(moment);
-  if (sens === 'train') {
-    const F = { x: 52, y: 34, w: 280, h: 104 };
-    fondCiel(g, moment, F.x, F.y, F.w, F.h);
-    const loin = enCache(`trajet-loin|${moment}`, W * 2, 80, (gg) => relief(gg, 0, 0, W * 2, 80, 70, { hauteur: 34, freq: 0.9, graine: 2, couleur: mix(nuit ? '#24264A' : '#6E86A8', horizon(moment), 0.45) }));
-    g.save(); g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.clip();
-    if (loin) { const d = (t * 12) % (W * 2 - F.w); g.drawImage(loin, -d + F.x - 40, F.y + 10); }
-    // champs et maisons, plus vite ; poteaux, très vite
-    for (let i = 0; i < 12; i++) { const x = F.x + F.w - ((t * 90 + i * 70) % (F.w + 80)) + 40, y = F.y + 74; R(g, x, y - 12, 22, 12, i % 3 ? '#E8DCC0' : '#C9C2B5'); R(g, x - 2, y - 16, 26, 4, i % 2 ? '#3A3F4A' : '#8E4A16'); if (nuit) R(g, x + 8, y - 8, 4, 4, '#FFE0A0'); }
-    motif(g, F.x, F.y + 74, F.w, 30, (px, py) => trame(nuit ? ['#24381A', '#14200E'] : ['#9DBB5E', '#6E9440', '#4B6E2E'], (py - F.y - 74) / 30, px, py));
-    for (let i = 0; i < 4; i++) { const x = F.x + F.w - ((t * 400 + i * 110) % (F.w + 40)); R(g, x, F.y, 4, F.h, '#2F2A36'); }
-    g.restore();
-    // l'intérieur de la voiture : parois, fenêtre, sièges, poignées
-    motif(g, 0, 0, W, H, (px, py) => (px >= F.x && px < F.x + F.w && py >= F.y && py < F.y + F.h ? null : py > 150 ? trame(['#4E72A8', '#2C4A7E', '#1E3458'], (py - 150) / 66, px, py) : trame(['#E8E4DC', '#D8D2C6'], py / 150, px, py)));
-    R(g, F.x - 4, F.y - 4, F.w + 8, 4, '#A8ACB4'); R(g, F.x - 4, F.y + F.h, F.w + 8, 4, '#A8ACB4'); R(g, F.x - 4, F.y, 4, F.h, '#A8ACB4'); R(g, F.x + F.w, F.y, 4, F.h, '#A8ACB4');
-    R(g, F.x + F.w / 2 - 1, F.y, 3, F.h, '#A8ACB4');
-    R(g, 0, 10, W, 3, '#C9CDD4');
-    for (let x = 30; x < W; x += 50) { const b = Math.round(Math.sin(t * 3 + x) * 2); R(g, x + b, 13, 1, 12, '#8C9098'); motif(g, x + b - 4, 24, 9, 9, (px, py) => { const d = Math.hypot(px - x - b, py - 28.5); return d < 4.5 && d > 2.8 ? '#F4F6F8' : null; }); }
-    return;
-  }
-  if (sens === 'taxi') {
-    // la nuit en ville, par le pare-brise : lignes de la route, réverbères, enseignes qui défilent
-    degrade(g, 0, 0, W, 120, ['#0A0818', '#1E1446', '#3A1E5E']);
-    for (let i = 0; i < 18; i++) { const x = bruit(i + 3) * W, h = 20 + bruit(i + 4) * 60; R(g, x, 120 - h, 16, h, '#141028'); for (let k = 0; k < 6; k++) if (hash(i, k) > 0.4) R(g, x + 2 + (k % 3) * 5, 120 - h + 4 + Math.floor(k / 3) * 8, 2, 3, ['#FFE0A0', '#4FD8E8', '#E8467C'][(i + k) % 3]); }
-    motif(g, 0, 120, W, 96, (px, py) => { const ly = py - 120, l = ly * 4; return Math.abs(px - 192) < l / 2 + 8 ? trame(['#2A2A32', '#1A1A20'], ly / 96, px, py) : trame(['#3A3448', '#22202C'], ly / 96, px, py); });
-    for (let k = 0; k < 6; k++) { const u = ((t * 1.6 + k / 6) % 1), y = 120 + u * u * 96, l = 2 + u * 10; R(g, 192 - l / 4, y, l / 2, 2 + u * 6, '#E8E4DC'); }
-    for (let k = 0; k < 4; k++) for (const c of [-1, 1]) { const u = ((t * 1.2 + k / 4) % 1), x = 192 + c * (10 + u * u * 260), y = 120 - u * u * 90; R(g, x, y, 1 + u * 3, 90 * u * u + 2, '#5E5A70'); halo(g, x, y, 4 + u * 20, '255,220,150', 0.5); }
-    // tableau de bord, compteur, rétroviseur
-    motif(g, 0, 170, W, 46, (px, py) => (py < 174 ? '#3A3440' : trame(['#2A2430', '#1A1620'], (py - 170) / 46, px, py)));
-    R(g, 280, 182, 60, 18, '#0E0C12'); texte(g, '730', 300, 188, '#60E080'); R(g, 284, 186, 10, 2, '#E8463C');
-    R(g, 160, 0, 64, 14, '#2A2430'); R(g, 164, 2, 56, 9, '#5E6E8E');
-    motif(g, 0, 0, W, H, (px, py) => (py < 8 || px < 10 || px > W - 11 ? '#14121A' : null));
-    return;
-  }
-  // avion : le hublot, les nuages qui passent, le bout de l'aile
-  degrade(g, 0, 0, W, H, ['#E8E4DC', '#D8D2C6', '#C9C2B5']);
-  const cx = 192, cy = 104, rx = 64, ry = 78;
-  g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.clip();
-  degrade(g, cx - rx, cy - ry, rx * 2, ry * 2, nuit ? ['#06051A', '#141236', '#2A2858'] : ['#3E7EC4', '#6FA7DC', '#A8CCEC', '#E3EEEC']);
-  if (nuit) for (let i = 0; i < 20; i++) R(g, cx - rx + bruit(i) * rx * 2, cy - ry + bruit(i + 1) * ry, 1, 1, '#FFFFFF');
-  for (let i = 0; i < 7; i++) { const x = cx + rx - ((t * (30 + i * 12) + i * 60) % (rx * 2 + 120)) + 60, y = cy + 10 + (i % 3) * 22; g.fillStyle = nuit ? 'rgba(80,80,130,0.7)' : 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(x, y, 30 + i * 3, 8 + (i % 2) * 4, 0, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = nuit ? '#4A4E66' : '#C9CDD4'; g.beginPath(); g.moveTo(cx - rx, cy + 30); g.lineTo(cx + 20, cy + 50); g.lineTo(cx + 30, cy + 58); g.lineTo(cx - rx, cy + 58); g.fill();
-  if (nuit && Math.sin(t * 8) > 0.5) R(g, cx + 22, cy + 50, 3, 3, '#E8463C');
-  g.restore();
-  g.strokeStyle = '#A8A49A'; g.lineWidth = 6; g.beginPath(); g.ellipse(cx, cy, rx + 3, ry + 3, 0, 0, Math.PI * 2); g.stroke();
-  g.strokeStyle = '#F4F0E8'; g.lineWidth = 2; g.beginPath(); g.ellipse(cx, cy, rx + 7, ry + 7, 0, 0, Math.PI * 2); g.stroke();
-}
 
 export const VOYAGES = Object.freeze({ gare, aeroport, escale });
 export const LIEUX_ESCALE = Object.freeze(Object.keys(PAYSAGES));

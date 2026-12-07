@@ -168,6 +168,28 @@ html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 .mai-dialogue { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(92%, 640px); max-height: 46%; overflow: auto; margin: 0; padding: 8px 14px;
   border: 2px solid #F7F0E0; outline: 2px solid #161018; border-radius: 6px; background: rgba(22, 16, 24, .88); color: #F7F0E0; font: .9rem / 1.45 var(--font-body); pointer-events: none; }
 .mai-dialogue[hidden] { display: none; }
+/* une nuit du carnet, sur l'image */
+.mai-evt { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(92%, 560px); max-height: 70%; overflow: auto; padding: 10px 14px 12px;
+  border: 2px solid #8E1A16; outline: 2px solid #0A0608; border-radius: 6px; background: rgba(14, 8, 12, .93); color: #F2E8D8; font: .9rem / 1.5 var(--font-body); pointer-events: auto;
+  box-shadow: 0 0 24px rgba(142, 26, 22, .45); animation: mai-evt-entree 1.2s ease-out both; }
+.mai-evt[hidden] { display: none; }
+.mai-evt-titre { margin: 0 0 4px; font: 700 1rem / 1.3 var(--font-title); color: #E8A0A0; letter-spacing: .04em; }
+.mai-evt-texte, .mai-evt p { margin: 0 0 8px; }
+.mai-evt-choix { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0 !important; }
+.mai-evt-btn { min-height: 36px; padding: 6px 12px; border: 1px solid #C9A8A0; border-radius: 4px; background: #2A1418; color: #F7F0E0; font: 600 .85rem / 1.3 var(--font-body); cursor: pointer; }
+.mai-evt-btn:hover { background: #4A1E22; }
+.mai-evt-btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+/* le téléphone : une notification en haut de l'écran */
+.mai-evt-telephone { top: 56px; bottom: auto; width: min(86%, 360px); border: 1px solid #3A3A44; outline: none; border-radius: 14px; background: rgba(20, 20, 26, .95); box-shadow: 0 8px 28px rgba(0, 0, 0, .6); }
+.mai-evt-tete { display: flex; justify-content: space-between; font-size: .75rem; color: #9A9AA8; text-transform: uppercase; letter-spacing: .08em; }
+/* la lettre : du papier, une écriture tremblée */
+.mai-evt-papier { border: none; outline: none; background: #EFE6D2; color: #2A2220; font-family: var(--font-title); box-shadow: 0 6px 30px rgba(0, 0, 0, .7); }
+.mai-evt-papier .mai-evt-titre { color: #6E2A22; }
+.mai-evt-papier .mai-evt-btn { background: #6E2A22; border-color: #6E2A22; }
+.mai-arch-manquee { opacity: .8; font-style: italic; }
+@keyframes mai-evt-entree { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce) { .mai-evt { animation: none; } }
+:root[data-mouvement="reduit"] .mai-evt { animation: none; }
 @media (max-width: 599.98px) {
   .mai-jeu-txt { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
   .mai-jeu-lieu, .mai-jeu-btn, .mai-jeu-outils .mai-bourse { min-height: 32px; min-width: 32px; padding: 3px 7px; font-size: .78rem; }
@@ -361,3 +383,51 @@ html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .lv-livre, .lv-feuille { transition: none; } }
 .lv-nav .btn:disabled { opacity: .45; cursor: default; }
 .lv-livre.simple .lv-p { text-align: left; }
+
+/* ——— le tableau de l'enquête (carnet des archives) ——— */
+.arch-tableau { margin: 0 0 var(--space-5); padding: var(--space-4); border-radius: 6px; color: #2A2220;
+  background: radial-gradient(circle at 20% 30%, #C9A878 0 1px, transparent 2px) 0 0 / 7px 7px, radial-gradient(circle at 70% 60%, #B8945E 0 1px, transparent 2px) 0 0 / 11px 11px, #D2B282;
+  box-shadow: inset 0 0 0 6px #6E4A2A, inset 0 0 0 7px #3A2418, inset 0 0 24px rgba(58, 36, 24, .45); }
+.arch-tableau h3, .arch-tableau h4 { margin: 0 0 var(--space-2); font-family: var(--font-title); color: #3A2418; }
+.arch-tableau h4 { margin-top: var(--space-4); font-size: .95rem; }
+.arch-epingles { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: var(--space-3); }
+.arch-epingle { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #6E4A2A; background: transparent; }
+.arch-epingle-on { background: #A3302A; border-color: #6E1E1A; box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.arch-nuits { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; counter-reset: n; }
+.arch-nuit { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; padding: 8px; border-radius: 4px; background: #F2EBDC; box-shadow: 0 2px 0 rgba(58, 36, 24, .35); transform: rotate(-.6deg); }
+.arch-nuit:nth-child(2) { transform: rotate(.8deg); }
+.arch-nuit-signe { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #2A1E24; color: #F2E8D8; font: 700 1.1rem / 1 var(--font-title); }
+.arch-nuit-titre { font: 700 .85rem / 1.25 var(--font-title); }
+.arch-nuit-detail { font-size: .78rem; line-height: 1.3; }
+.arch-nuit-vecue .arch-nuit-signe { background: #A3302A; }
+.arch-nuit-manquee { opacity: .7; }
+.arch-nuit-manquee .arch-nuit-signe { background: #6E655A; text-decoration: line-through; }
+.arch-nuit-avenir .arch-nuit-signe { background: transparent; color: #3A2418; border: 2px dashed #6E4A2A; }
+.arch-plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.arch-lieu { padding: 8px 10px; border-radius: 3px; background: #F7F0E0; box-shadow: 0 2px 0 rgba(58, 36, 24, .3); position: relative; }
+.arch-lieu::before { content: ''; position: absolute; top: -4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #2C4A7E; box-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+.arch-lieu-fait::before { background: #606C38; }
+.arch-lieu-tete { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font: 700 .85rem / 1.2 var(--font-title); }
+.arch-lieu-signe { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 3px; background: #3A2418; color: #F7F0E0; font-size: .8rem; }
+.arch-lieu-compte { margin-left: auto; font: 600 .75rem / 1 var(--font-body); color: #6E4A2A; }
+.arch-lieu-notes { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.arch-puce { padding: 3px 7px; border: 1px solid #A3302A; border-radius: 3px; background: #FBF6EA; color: #6E1E1A; font: 600 .72rem / 1.25 var(--font-body); text-align: left; cursor: pointer; }
+.arch-puce:hover { background: #F2DCD0; }
+.arch-puce:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.arch-puce-frag { border-color: #2C4A7E; color: #1E3458; }
+.arch-punaise { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 4px; border: 1px dashed #8C7A5E; border-radius: 3px; color: #8C7A5E; font: 700 .72rem / 1 var(--font-title); }
+.arch-cache { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.arch-visages { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.arch-visage { display: grid; grid-template-columns: 56px 1fr; column-gap: 8px; align-items: start; padding: 6px; background: #F2EBDC; box-shadow: 0 2px 0 rgba(58, 36, 24, .3); }
+.arch-portrait { grid-row: span 2; width: 56px; height: 56px; image-rendering: pixelated; border: 3px solid #FBF6EA; outline: 1px solid #8C7A5E; }
+.arch-visage-nom { font: 700 .8rem / 1.25 var(--font-title); }
+.arch-visage-liens { display: flex; flex-wrap: wrap; gap: 3px; font-size: .72rem; }
+.arch-visage-inconnu { opacity: .75; }
+.arch-frise { display: flex; gap: 0; margin: 0; padding: 14px 0 0; list-style: none; overflow-x: auto; }
+.arch-annee { flex: 1 0 150px; position: relative; padding: 14px 8px 0; border-top: 3px solid #3A2418; }
+.arch-annee::before { content: ''; position: absolute; top: -9px; left: 8px; width: 12px; height: 12px; border-radius: 50%; background: #A3302A; border: 2px solid #3A2418; }
+.arch-annee-ici::before { background: #F7F0E0; }
+.arch-annee-n { display: block; margin-bottom: 4px; font: 700 1rem / 1 var(--font-title); }
+.arch-annee-liens { display: flex; flex-wrap: wrap; gap: 3px; font-size: .75rem; }
+:root[data-theme="nuit"] .arch-tableau { filter: brightness(.86); }
+@media (max-width: 599.98px) { .arch-nuits { grid-template-columns: 1fr; } }

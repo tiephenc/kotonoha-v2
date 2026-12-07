@@ -595,46 +595,5 @@ const port = {
   },
 };
 
-// ═════════════════════════════════════ Trajets : bus de montagne, vélo du bord de mer ═════════════════════════════════════
-export function trajetNature(g, sens, moment, t) {
-  const nuit = nuitOuSoir(moment);
-  if (sens === 'bus') {
-    // par le pare-brise : la route qui serpente entre les cèdres ; dans le bus, la barre, les poignées, le bouton d'arrêt
-    const vir = Math.sin(t * 0.9) * 40;
-    degrade(g, 0, 0, W, 110, nuit ? ['#0A0A1E', '#1A1C3A', '#2A2E50'] : ['#9CC0D8', '#C6D8D0', '#D8DEC8']);
-    for (let p = 0; p < 3; p++) relief(g, 0, 0, W, 120, 70 + p * 16, { hauteur: 30 - p * 6, freq: 1 + p * 0.6, graine: p * 5, couleur: mix(nuit ? '#141E1A' : '#3E5E3A', BRUME[moment], 0.6 - p * 0.2) });
-    motif(g, 0, 110, W, 106, (px, py) => { const ly = py - 110, cx = 192 + vir * (1 - ly / 106) ** 2, l = 10 + ly * 1.6; if (Math.abs(px - cx) < l) { if (Math.abs(px - cx) < 1.5 && ((ly + Math.floor(t * 40)) % 14) < 7) return '#E9C46A'; return trame(['#5E5E66', '#3A3A42'], ly / 106, px, py); } return trame(nuit ? ['#1A2A1E', '#0E1810'] : ['#6E9440', '#4B6E2E', '#2F4A22'], ly / 106, px, py); });
-    for (let k = 0; k < 8; k++) for (const c of [-1, 1]) {
-      const u = ((t * 0.8 + k / 8) % 1), ly = u * u * 106, cx = 192 + vir * (1 - ly / 106) ** 2, x = cx + c * (18 + ly * 2.2), h = 16 + u * u * 150;
-      R(g, x - u * 6, 110 + ly - h, 1 + u * 10, h, nuit ? '#0E1A12' : mix('#2F4A22', '#1C1430', 0.3)); R(g, x - u * 14, 110 + ly - h - u * 20, u * 26 + 2, u * 30 + 4, nuit ? '#0A140E' : '#2E5230');
-    }
-    if (nuit) for (let k = 0; k < 2; k++) halo(g, 192 + vir * 0.3 + (k ? 20 : -20), 170, 50, '255,240,200', 0.18);
-    motif(g, 0, 0, W, H, (px, py) => (py < 10 || px < 14 || px > W - 15 || py > 176 ? (py > 176 ? trame(['#4A4E58', '#2A2E38'], (py - 176) / 40, px, py) : '#22262E') : null));
-    R(g, 0, 176, W, 2, '#8C9098'); R(g, 40, 190, 70, 18, '#1A1C22'); texte3(g, 'BUS', 58, 196, '#60E080');
-    R(g, 300, 184, 12, 12, '#2A2E38'); R(g, 302, 186, 8, 8, Math.sin(t * 4) > 0 ? '#E8463C' : '#8E2A24');
-    R(g, 0, 18, W, 2, '#C9CDD4'); for (let x = 40; x < W; x += 60) { const b = Math.round(Math.sin(t * 3 + x) * 2 + vir * 0.04); R(g, x + b, 20, 1, 10, '#8C9098'); motif(g, x + b - 4, 29, 9, 9, (px, py) => { const d = Math.hypot(px - x - b, py - 33.5); return d < 4.5 && d > 2.8 ? '#F4F6F8' : null; }); }
-    return;
-  }
-  // vélo : la route du bord de mer, la mer à gauche, le guidon, le panier et la sonnette
-  degrade(g, 0, 0, W, 96, nuit ? ['#0A0A1E', '#1A1C3A', '#33356B'] : ['#5E9AD4', '#93C0E6', '#E3EEEC']);
-  if (!nuit) halo(g, 300, 30, 30, '255,250,220', 0.5);
-  motif(g, 0, 96, 180, 60, (px, py) => { const ly = py - 96; if (px > 120 + ly * 1.1) return null; if ((px * 3 + ly * 7 + Math.floor(t * 20)) % 29 === 0) return '#F4F8FC'; return trame(nuit ? ['#2A3A6A', '#141E40'] : ['#7EB4D8', '#3B6E8C', '#2C4A7E'], ly / 60, px, py); });
-  motif(g, 120, 70, W - 120, 86, (px, py) => { const ly = py - 70, bord = 26 - (px - 120) * 0.05 + Math.sin(px * 0.08) * 4; if (ly < bord) return null; return trame(nuit ? ['#1A2A1E', '#0E1810'] : ['#9DBB5E', '#6E9440', '#4B6E2E'], (ly - bord) / 60, px, py); });
-  motif(g, 0, 96, W, 120, (px, py) => { const ly = py - 96, cx = 220, l = 8 + ly * 1.5; if (Math.abs(px - cx) > l) return null; if (Math.abs(px - (cx - l + 6)) < 1.2 && ly > 8) return '#F2F2EE'; if (Math.abs(px - cx) < 1 && ((ly + Math.floor(t * 60)) % 16) < 8) return '#F2F2EE'; return trame(['#6E6E76', '#4A4A52'], ly / 120, px, py); });
-  for (let k = 0; k < 6; k++) { const u = ((t * 1.1 + k / 6) % 1), ly = u * u * 120, x = 220 - (8 + ly * 1.5) - 6 - u * 10; R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 4 + u * 18, '#C9CDD4'); R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 1, '#F4F6F8'); }
-  for (let k = 0; k < 3; k++) { const u = ((t * 0.7 + k / 3) % 1), ly = u * u * 120, x = 220 + 8 + ly * 1.5 + 10 + u * 20; R(g, x, 96 + ly - 20 - u * 80, 2 + u * 4, 20 + u * 80, '#6E5A48'); R(g, x - 6 - u * 10, 96 + ly - 24 - u * 84, 14 + u * 20, 2, '#4A4E58'); }
-  // le guidon, le panier, la sonnette
-  const tr = Math.sin(t * 5) * 1.2;
-  for (let x = 60; x < 324; x++) { const y = 178 + Math.round(((x - 192) / 132) ** 2 * -10 + tr * ((x - 192) / 132)); R(g, x, y, 1, 4, '#A8ACB4'); R(g, x, y, 1, 1, '#E8ECF0'); }
-  R(g, 52, 168, 20, 10, '#2A2A30'); R(g, 312, 168, 20, 10, '#2A2A30');
-  motif(g, 150, 184, 84, 32, (px, py) => { const lx = px - 150, ly = py - 184; if (lx < ly * 0.2 || lx > 84 - ly * 0.2) return null; if (ly < 2) return '#8A8E96'; return (lx + ly) % 5 === 0 || (lx - ly + 100) % 5 === 0 ? '#B8BCC4' : null; });
-  R(g, 256, 170, 10, 6, '#D8DCE4'); R(g, 256, 170, 10, 2, '#F4F6F8'); R(g, 259, 176, 4, 3, '#8A8E96');
-}
-/** Trois lettres en fonte 3 × 5 (tableau de bord), sans dépendre du quartier. */
-const GL3 = { B: '##.#.###.#.###.', U: '#.##.##.##.####', S: '.###...#...###.' };
-function texte3(g, s, x, y, c) {
-  [...s].forEach((ch, k) => { const m = GL3[ch]; if (!m) return; for (let i = 0; i < 15; i++) if (m[i] === '#') R(g, x + k * 4 + (i % 3), y + Math.floor(i / 3), 1, 1, c); });
-}
-
 export const NATURE = Object.freeze({ foret, onsen, port });
 export const TRAJETS_NATURE = Object.freeze(['bus', 'velo']);

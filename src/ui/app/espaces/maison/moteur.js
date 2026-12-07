@@ -11,9 +11,10 @@
 import { taille, PALETTE } from './pixel.js';
 import { marcher, pattes, miroir } from './avatar.js';
 import { PEINTRES, normal } from './lieux.js';
-import { trajet } from './voyages.js';
-import { trajetNature, TRAJETS_NATURE } from './nature.js';
+import { trajetMisEnScene } from './trajets.js';
+import { TRAJETS_NATURE } from './nature.js';
 import { traces, voile } from './archives.js';
+import { apparitionTrajet } from './horreur.js';
 import { W, H, GEOMETRIE, borner, destination, chemin, meubleEn, dansObstacle, passageVers, inverse } from './geometrie.js';
 import { creerEclairage } from './lumiere.js';
 import { relief } from './rendu.js';
@@ -279,7 +280,9 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       if (p < a) iris(trans.snap, trans.de, 1 - p / a);
       else if (p > 1 - a) iris(neuve, trans.vers, (p - 1 + a) / a);
       else {
-        (TRAJETS_NATURE.includes(trans.sens) ? trajetNature : trajet)(g, trans.sens, normal(S).moment, (performance.now() - trans.debut) / 1000);
+        const tt = (performance.now() - trans.debut) / 1000;
+        trajetMisEnScene(g, trans.sens, normal(S).moment, tt);
+        apparitionTrajet(g, trans.sens, tt, S.archive, normal(S).moment);
         const f = Math.min(1, (p - a) / 0.08, (1 - a - p) / 0.08);
         if (f < 1) { g.fillStyle = `rgba(14,11,22,${(1 - f).toFixed(3)})`; g.fillRect(0, 0, W, H); }
       }

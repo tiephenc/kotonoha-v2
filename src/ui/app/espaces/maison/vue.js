@@ -15,7 +15,10 @@ import { saisonDuMois } from '../../theme.js';
 import { svgPixel } from './pixel.js';
 import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
 import { DESTINATIONS } from './voyages.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, oublierArchive, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { tableauEnquete } from './tableau.js';
+import { compagnonDisparu } from './horreur.js';
+import { LIEUX_NUITS, MANQUEE, nuitIciMaintenant, nuitVive, commencerNuit, suiteNuit, finirNuit, nuitEchue } from './nuits.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, choisirNuit, oublierArchive, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { AMBIANCE } from './ambiance.js';
 import { musiquePour } from './rythmes.js';
 import { creerSalle } from './jeux-maison.js';
@@ -167,6 +170,8 @@ export function vue(ctx, r) {
   const annonce = h('p', { class: 'mai-annonce', role: 'status' });
   // la bulle de dialogue, sur l'image : on la touche pour la fermer ; le lecteur d'écran lit `annonce`
   const annoncePlein = h('p', { class: 'mai-dialogue', 'aria-hidden': 'true', hidden: true, on: { click: () => { annoncePlein.hidden = true; } } });
+  // une nuit du carnet, sur l'image : son texte et ses choix (nuits.js)
+  const evtEl = h('section', { class: 'mai-evt', hidden: true, 'aria-label': 'Évènement' });
   let minuteurBulle = 0;
   let s = null;
 
@@ -199,7 +204,7 @@ export function vue(ctx, r) {
     }
     return {
       piece, nomPiece: PIECE_ID[piece].nom, moment: momentPiece(), saison: saisonPiece(), avatar: imageDe(s.a),
-      compagnons: [...s.comp].filter(([, p]) => p === piece).map(([id]) => ({ id, nom: nomCompagnon(ctx, OBJET[id]), img: COMPAGNONS[OBJET[id].cle] })),
+      compagnons: [...s.comp].filter(([id, p]) => p === piece && id !== compagnonDisparu(s.arch, [...s.comp.keys()])).map(([id]) => ({ id, nom: nomCompagnon(ctx, OBJET[id]), img: COMPAGNONS[OBJET[id].cle] })),
       objets, souvenirs: s.miens.filter((o) => o.type === 'souvenir').map((o) => SOUVENIRS[o.cle]),
       livres: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length, carnets: s.miens.filter((o) => o.type === 'recos').length,
       musique: musiqueJoue(), lanterne: LANTERNE, amenager, selection, ouvertes: s.ouvertes,
@@ -323,7 +328,7 @@ export function vue(ctx, r) {
       if (!ok || !vivant) return;
       rendre();
       if (nuit) SONS_ARCHIVES.cigales();
-      if (nuitEnAttente(s.arch) >= 0 && nuitEnAttente(s.arch) !== avant) dire(`${melangeTexte(r.texte)} ${texteArchives().signal}`);
+      if (nuitEnAttente(s.arch) >= 0 && nuitEnAttente(s.arch) !== avant) setTimeout(verifierNuit, 2500);
     });
   }
 
@@ -393,7 +398,7 @@ export function vue(ctx, r) {
         carnetBtn,
         boutonJeu({ 'data-jeu': 'options', on: { click: () => ouvrir('options') } }, '設', 'Options'),
         plein)),
-    modeEl, annoncePlein);
+    modeEl, evtEl, annoncePlein);
   scene.element.append(hud);
 
   /* ——— la fenêtre du jeu : s'ouvre par-dessus la scène (inventaire, options, meubles, lectures) ——— */
@@ -434,12 +439,79 @@ export function vue(ctx, r) {
     }
     const quitte = piece;
     if (quitte === 'cinema') arreterSeance();
+    const v = nuitVive(); if (v?.phase === 'appel' && LIEUX_NUITS[v.i].quitter) manquerNuit();
     piece = p; selection = null;
     if (quitte === 'escale') ESCALE = null;
     fermerFenetre();
     suivreLieu();
     majAdresse(); rendre(); majAmbiance();
+    setTimeout(verifierNuit, 2500);
     dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale : touchez le nom du lieu, en haut, pour lire son histoire.` : `${PIECE_ID[p].nom}.`);
+  }
+  /* ——— les nuits du carnet, vécues sur place (nuits.js) : on les voit, on choisit sur l'image, ou on les laisse passer ——— */
+  function verifierNuit() {
+    if (!vivant) return;
+    if (nuitEchue()) { manquerNuit(); return; }
+    if (nuitVive() || coin || !s.arch.actif || scene.sonde?.().trajet) return;
+    const i = nuitEnAttente(s.arch);
+    if (i >= 0 && nuitIciMaintenant(i, piece, momentPiece())) demarrerNuit(i);
+  }
+  const veilleNuits = setInterval(verifierNuit, 3000);
+  function cacherEvt() { evtEl.hidden = true; evtEl.replaceChildren(); evtEl.className = 'mai-evt'; }
+  function montrerEvt(classe, ...enfants) {
+    evtEl.className = `mai-evt ${classe}`; evtEl.replaceChildren(...enfants); evtEl.hidden = false;
+    evtEl.querySelector('button')?.focus({ preventScroll: true });
+  }
+  function demarrerNuit(i) {
+    const ev = texteArchives().evenements[i], forme = LIEUX_NUITS[i].forme;
+    commencerNuit(i); scene.maj();
+    choisirNuit(ctx, s.arch, i, MANQUEE - 1).then((ok) => { if (ok && vivant) s = etat(); });
+    if (forme === 'scene') SONS_ARCHIVES.cigales(9);
+    if (forme === 'telephone') SONS_ARCHIVES.vibreur();
+    const choix = h('p', { class: 'mai-evt-choix' }, ev.choix.map((ch, k) => h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': `nuit-${i}-${k}`, on: { click: () => choisirIci(i, k) } }, ch.libelle)));
+    const corps = forme === 'telephone'
+      ? [h('p', { class: 'mai-evt-tete' }, h('span', {}, 'Message'), h('span', {}, 'Numéro inconnu')), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix]
+      : [h('h3', { class: 'mai-evt-titre' }, ev.titre), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix];
+    setTimeout(() => { if (nuitVive()?.i === i && nuitVive().phase === 'appel') { montrerEvt(`mai-evt-${forme}`, ...corps); dire(`${ev.titre}. ${melangeTexte(ev.texte)}`); annoncePlein.hidden = true; } }, forme === 'scene' ? 3500 : forme === 'lettre' ? 1500 : 600);
+  }
+  /** La nuit passe sans vous (elle est notée « manquée » dès son début) : elle s'efface, sans rien raconter. */
+  function manquerNuit() {
+    if (!nuitVive()) return;
+    finirNuit(); cacherEvt(); if (vivant) rendre();
+  }
+  const phrases = (t) => melangeTexte(t).split(/(?<=[.!?…»])\s+(?=[A-ZÀ-ÖØ-Þ«])/).filter(Boolean);
+  /** Dit des phrases l'une après l'autre, à partir de `depart` ms. */
+  const raconter = (ph, depart = 0, ecart = 3800) => ph.forEach((p, k) => setTimeout(() => { if (vivant) dire(p); }, depart + k * ecart));
+  async function choisirIci(i, k) {
+    const ev = texteArchives().evenements[i], ch = ev.choix[k], v = nuitVive();
+    if (!v || v.i !== i || v.phase !== 'appel') return;
+    s = etat();
+    if (!(await choisirNuit(ctx, s.arch, i, k, { remplacer: true }))) return;
+    cacherEvt(); suiteNuit(k); scene.maj();
+    const ph = phrases(ch.suite), fin = (ms) => setTimeout(() => { finirNuit(); if (vivant) rendre(); }, ms);
+    if (i === 0 && k === 0) { finirNuit(); if (!regarderSeance(ch.suite)) raconter(ph); return; }
+    if (i === 0) { // on rentre : les ampoules s'éteignent derrière soi ; à la maison, la latte grince
+      SONS_ARCHIVES.pas(6);
+      dire(ph[0]);
+      setTimeout(() => { finirNuit(); if (!vivant) return; changerPiece('salon'); setTimeout(() => { SONS_ARCHIVES.grincement(3); raconter(ph.slice(1)); }, 1600); }, 4200);
+      return;
+    }
+    if (i === 1 && k === 0) { // la lettre, lue sur place
+      const lettre = texteArchives().indices[ch.indice];
+      montrerEvt('mai-evt-papier', h('h3', { class: 'mai-evt-titre' }, lettre.titre), ...paragraphes(lettre.long.split('\n')),
+        h('p', { class: 'mai-evt-choix' }, h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': 'lettre-ranger', on: { click: () => { cacherEvt(); finirNuit(); dire(melangeTexte(ch.suite)); SONS_ARCHIVES.boite(); rendre(); } } }, 'La ranger dans le carnet')));
+      return;
+    }
+    if (i === 1) { raconter(ph, 2400); fin(6000); return; }
+    if (k === 0) { finirNuit(); if (s.ouvertes.includes('club')) changerPiece('club', 'taxi'); raconter(ph, 4500); rendre(); return; }
+    if (k === 1) { // à pied, par la rue sombre
+      if (piece !== 'rue' && s.ouvertes.includes('rue')) changerPiece('rue');
+      SONS_ARCHIVES.pas(14, 0.5); setTimeout(() => SONS_ARCHIVES.pas(3, 0.5), 7200);
+      raconter(ph.slice(0, 2), 1500, 3000);
+      setTimeout(() => { finirNuit(); if (!vivant) return; if (s.ouvertes.includes('club')) changerPiece('club'); raconter(ph.slice(2), 1800); }, 8500);
+      return;
+    }
+    raconter(ph); finirNuit(); rendre();
   }
   /** Le film de la nuit se regarde au cinéma : on y est emmené, la musique se tait, la séance passe sur l'écran. */
   function regarderSeance(suite) {
@@ -503,7 +575,7 @@ export function vue(ctx, r) {
       case 'bibliotheque': return bibliotheque();
       case 'cinema': return cinema();
       case 'departs': return departs();
-      case 'carnet': return carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre, dire, seance: regarderSeance });
+      case 'carnet': return [tableauEnquete({ h, A: s.arch, C: texteArchives(), ml: (t) => melange(fr(t)), racine: () => panneau }), ...carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre })];
       case 'musique': return musique();
       case 'telescope': return lunette();
       case 'vue': return laVue();
@@ -814,7 +886,7 @@ export function vue(ctx, r) {
     element: racine,
     fin() {
       fermerFenetre(); clearTimeout(minuteurBulle); salle?.detruire();
-      vivant = false; arreterSeance(); scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
+      if (nuitVive()?.phase === 'appel') manquerNuit(); finirNuit(); clearInterval(veilleNuits); vivant = false; arreterSeance(); scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
       document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);
     },
