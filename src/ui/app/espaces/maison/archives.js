@@ -117,6 +117,16 @@ const REPONSES = {};
 let DERNIERE = null;
 /** Oublie la fin affichée et les réponses en cours (remise à zéro de la maison). */
 export function oublierArchive() { DERNIERE = null; for (const k of Object.keys(REPONSES)) delete REPONSES[k]; }
+/**
+ * Recommence l'histoire à zéro : indices, nuits, choix, fins vues et enquête close sont effacés ; la maison, les achats et
+ * l'apprentissage ne changent pas. @returns {Promise<{saved: boolean}>}
+ */
+export async function recommencerHistoire(ctx) {
+  oublierArchive();
+  let res = { saved: true };
+  for (const [k, v] of Object.entries({ indices: 0, boucle: 0, choix: 0, fins: 0, resolu: false })) { res = await reglerPref(ctx.journal, SUJETS[k], v); if (!res.saved) return res; }
+  return res;
+}
 /** @param o {{ ctx, A, h, para : (lignes) => <p>[], ml : (texte) => nœuds (furigana), rendre, dire }} */
 export function panneau({ ctx, A, h, para, ml, rendre }) {
   const C = contenu(), out = [];

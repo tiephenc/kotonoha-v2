@@ -3,7 +3,7 @@
 // à soi (achat effacé par une restauration, objet retiré) ou une pièce fermée revient au défaut.
 // Valeurs du journal : minuscules, chiffres, « . _ - », 32 caractères au plus. Une pose s'écrit donc « piece.x.y » (ou « aucun »).
 import { lirePref, reglerPref } from '../../../../app/etude.js';
-import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat, AUCUN, PREFIXE_ACHAT, SUJET_REMISE } from '../../../../core/boutique.js';
+import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat, AUCUN, PREFIXE_ACHAT } from '../../../../core/boutique.js';
 import { bilanCourant, trophesAtteints } from '../../jeu.js';
 import { OBJETS, OBJET, PIECES, PIECE_ID, RECOMPENSES, surfaceDe } from './catalogue.js';
 import { imageAvatar, COMPAGNONS, PEAUX, CHEVEUX, teinteValide } from './avatar.js';
@@ -154,7 +154,7 @@ export async function reinitialiserMaison(ctx) {
   const ecritures = [];
   for (const k of Object.keys(prefs)) {
     if (k.startsWith(PREFIXE_ACHAT) && val(k) !== 0) ecritures.push([k, 0]);
-    else if (k.startsWith('maison.') && k !== SUJET_REMISE && val(k) !== null) ecritures.push([k, null]);
+    else if (k.startsWith('maison.') && val(k) !== null) ecritures.push([k, null]);
   }
   let res = { saved: true };
   for (const [k, v] of ecritures) { res = await reglerPref(ctx.journal, k, v); if (!res.saved) return res; }

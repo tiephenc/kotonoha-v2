@@ -18,7 +18,7 @@ import { DESTINATIONS } from './voyages.js';
 import { tableauEnquete } from './tableau.js';
 import { compagnonDisparu } from './horreur.js';
 import { LIEUX_NUITS, MANQUEE, nuitIciMaintenant, nuitVive, commencerNuit, suiteNuit, finirNuit, nuitEchue } from './nuits.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, choisirNuit, oublierArchive, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, choisirNuit, oublierArchive, recommencerHistoire, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { AMBIANCE } from './ambiance.js';
 import { musiquePour } from './rythmes.js';
 import { creerSalle } from './jeux-maison.js';
@@ -162,7 +162,7 @@ export function vue(ctx, r) {
   const coinDemande = PIECE_ID[args[0]] ? args[1] : args[0];
   // `coin` : la fenêtre ouverte par-dessus la scène (null : aucune) ; une adresse avec un coin l'ouvre à l'arrivée
   let coin = COIN[coinDemande] ? coinDemande : null, ongletSac = 'garde-robe';
-  let amenager = false, selection = null, vivant = true, tel = null, salle = null, fermerB3 = null, razDemandee = false;
+  let amenager = false, selection = null, vivant = true, tel = null, salle = null, fermerB3 = null, razDemandee = false, histDemandee = false;
   const maintenant = () => (ctx.maintenant ? ctx.maintenant() : Date.now());
   const racine = h('div', { class: 'vue vue-maison' });
   const panneau = h('section', { class: 'mai-panneau' });
@@ -408,7 +408,7 @@ export function vue(ctx, r) {
     h('div', { class: 'mai-fen-tete' }, titreFen,
       h('button', { type: 'button', class: 'mai-fen-fermer', 'data-action': 'fermer', 'aria-label': 'Fermer la fenêtre', on: { click: () => fermerFenetre() } }, '×')),
     ongletsEl, panneau);
-  fenetre.addEventListener('close', () => { coin = null; tel?.arreter(); tel = null; salle?.pause(); fermerB3?.(); fermerB3 = null; razDemandee = false; majAdresse(); });
+  fenetre.addEventListener('close', () => { coin = null; tel?.arreter(); tel = null; salle?.pause(); fermerB3?.(); fermerB3 = null; razDemandee = false; histDemandee = false; majAdresse(); });
   // Échap ferme d'abord la vue en 3D d'un DVD ou d'un livre, puis la fenêtre
   fenetre.addEventListener('cancel', (e) => { if (fenetre.querySelector('.b3-voile')) { e.preventDefault(); fermerB3?.(); fermerB3 = null; } });
   fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fermerFenetre(); }); // un clic hors de la fenêtre la ferme
@@ -613,7 +613,23 @@ export function vue(ctx, r) {
         h('li', {}, 'Touchez votre avatar pour ouvrir la garde-robe ; le nom du lieu, en haut à gauche, pour en savoir plus.'),
         h('li', {}, 'Au clavier, sur l’image : les flèches pour marcher, Entrée pour utiliser ce qui est le plus proche. « Autour » liste tout ce qu’on peut toucher ici.'),
         h('li', {}, 'Le plein écran se règle avec le bouton ⛶ ; Échap ferme une fenêtre.')),
-      remiseAZero()];
+      relanceHistoire(), remiseAZero()];
+  }
+
+  /** Recommencer l'histoire : l'enquête du carnet repart de zéro ; la maison et les achats restent. */
+  function relanceHistoire() {
+    const titre = h('h3', {}, 'Recommencer l’histoire');
+    const aide = h('p', { class: 'mai-aide' }, 'Relance l’enquête du carnet depuis le début : indices, nuits, choix et fins vues sont effacés. La maison, vos achats, vos leçons et votre XP ne changent pas.');
+    if (!histDemandee) return h('section', { class: 'mai-raz' }, titre, aide,
+      h('p', {}, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'histoire-demander', on: { click: () => { histDemandee = true; rendre('[data-action="histoire-annuler"]'); } } }, 'Recommencer l’histoire…')));
+    return h('section', { class: 'mai-raz', role: 'group', 'aria-label': 'Confirmer la relance de l’histoire' }, titre,
+      h('p', { class: 'mai-raz-alerte' }, h('strong', {}, 'Tout reprendre depuis le début ? '), 'L’enquête repart de zéro. Ce n’est pas réversible, sauf en restaurant une sauvegarde faite avant.'),
+      h('p', {},
+        h('button', { type: 'button', class: 'btn btn-principal', 'data-action': 'histoire-confirmer', on: { click: async () => {
+          histDemandee = false; arreterSeance(); salle?.detruire(); salle = null;
+          await enregistrer(() => recommencerHistoire(ctx), 'L’histoire repart de zéro.', '[data-action="histoire-demander"]');
+        } } }, 'Oui, recommencer'), ' ',
+        h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'histoire-annuler', on: { click: () => { histDemandee = false; rendre('[data-action="histoire-demander"]'); } } }, 'Annuler')));
   }
 
   /** Recommencer la maison : bourse à zéro, achats, objets, avatar, compagnons, archives et jeux effacés ; l'apprentissage reste. */
