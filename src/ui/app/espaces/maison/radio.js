@@ -1,4 +1,4 @@
-// KOTONOHA 2 · la radio de la maison : dix-sept morceaux originaux joués par un petit studio Web Audio (aucun fichier) —
+// KOTONOHA 2 · la radio de la maison : vingt morceaux originaux (dont trois pour les jeux de la maison) joués par un petit studio Web Audio (aucun fichier) —
 // quatre lofi, la boîte de nuit (quatre temps), trois ballades mélancoliques (piano égrené, cordes, boîte à musique, violon),
 // la musique du sanctuaire (shakuhachi, koto, chœur, cloche du temple, grande réverbération), une fête d'été (taiko, shime,
 // kane, shamisen, flûte), du rock, du blues, du reggae, un instrumental de rap, de la pop, un prélude et un nocturne.
@@ -49,8 +49,17 @@ export const DISQUES = Object.freeze({
     accords: [[39, [55, 58, 63, 67]], [36, [55, 60, 63, 67]], [44, [56, 60, 63, 68]], [46, [58, 62, 65, 70]]], gamme: [3, 5, 7, 10, 0], melodie: 'piano', pluie: false, nappe: false }),
   club: Object.freeze({ nom: 'Nuit au club', desc: 'La mineur, quatre temps à 120, nappe et vibraphone : la piste s’allume, la boule à facettes tourne.', tempo: 120, swing: 0.03, graine: 71, style: 'house',
     accords: [[45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [48, [55, 60, 64, 67]], [43, [55, 59, 62, 67]]], gamme: [0, 2, 4, 7, 9], melodie: 'vibra', pluie: false, nappe: true }),
+  // les musiques des jeux de la maison (elles jouent pendant la partie, puis la radio reprend)
+  enquete: Object.freeze({ nom: 'Les lanternes disparues (enquête)', desc: 'Ré mineur, lofi feutré à 72 : vibraphone, nappe, contrebasse. Un carnet ouvert, des indices, la nuit du quartier.', tempo: 72, swing: 0.16, graine: 167,
+    accords: [[38, [53, 57, 60, 64]], [46, [53, 57, 62, 65]], [43, [53, 58, 62, 65]], [45, [55, 57, 61, 64]]], gamme: [2, 5, 7, 9, 0], melodie: 'vibra', pluie: false, nappe: true }),
+  quiz: Object.freeze({ nom: 'Le plateau du samedi (quiz)', desc: 'Fa majeur, 124 : synthé pincé, claps et nappe, l’entrain d’un jeu télévisé.', tempo: 124, swing: 0, graine: 173, style: 'pop',
+    accords: [[41, [57, 60, 65, 69]], [38, [57, 60, 62, 65]], [46, [58, 62, 65, 70]], [48, [55, 60, 64, 67]]], gamme: [5, 7, 9, 0, 2], melodie: 'synth', pluie: false, nappe: true }),
+  kingyo: Object.freeze({ nom: 'Le stand des poissons rouges (kingyo)', desc: 'Sol, gamme yo, 104 : shime-daiko, kane et shinobue, un soir de fête au bord du bac.', tempo: 104, swing: 0.06, graine: 179, style: 'matsuri', reverbe: 0.3,
+    accords: [[43, [55, 62, 67, 69]], [48, [55, 60, 64, 67]], [50, [57, 62, 64, 69]], [45, [57, 60, 64, 69]]], gamme: [7, 9, 11, 2, 4], melodie: 'shinobue', pluie: false, nappe: false }),
 });
 export const DISQUE_PAR_DEFAUT = 'the';
+/** La musique est un fond : à volume plein, elle reste sous les voix, les effets et les ambiances. */
+export const FOND = 0.4;
 
 /** Réglages de chaque section : instruments présents et ouverture du filtre (Hz). */
 export const SECTIONS = Object.freeze({
@@ -422,7 +431,7 @@ export function creerRadio({ creerContexte } = {}) {
 
   /** Le grain du disque : vinyle pour le lofi, presque rien pour les autres ; grande salle pour le sanctuaire et le classique. */
   /** Le niveau de sortie : volume choisi, et gain propre du disque (les pièces sans batterie sont plus douces). */
-  const niveauDisque = () => 0.85 * niveau * (DISQUES[id].gain ?? 1);
+  const niveauDisque = () => 0.85 * FOND * niveau * (DISQUES[id].gain ?? 1);
   function majDisque() {
     const d = DISQUES[id], lofi = !d.style || d.style === 'house';
     if (joue) st.sortie.gain.setTargetAtTime(niveauDisque(), ac.currentTime, 0.4);

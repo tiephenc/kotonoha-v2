@@ -7,12 +7,17 @@
 export const XP_PAR_MON = 10;
 export const PREFIXE_ACHAT = 'boutique.';
 export const sujetAchat = (id) => `${PREFIXE_ACHAT}${id}`;
-/** Remise à zéro de la maison : les pièces gagnées jusque-là (préférence entière), retranchées du solde. L'XP, elle, reste entière. */
+/**
+ * Trace laissée par la première version de « Recommencer la maison » (décembre 2026), qui vidait la bourse au lieu de rembourser
+ * les achats. Elle n'est plus retranchée : les pièces sont rendues, et qui l'a utilisée reçoit en plus un dédommagement.
+ * Recommencer la maison ne l'écrit plus et ne l'efface pas (le dédommagement reste acquis).
+ */
 export const SUJET_REMISE = 'maison.remise';
-/** Pièces déjà comptées avant la dernière remise à zéro (0 sans remise, ou si la valeur est abîmée). */
-export function remiseDe(prefs = {}) {
+export const DEDOMMAGEMENT = 500;
+/** Pièces offertes en dédommagement (0 sans trace de l'ancienne remise à zéro, ou si la valeur est abîmée). */
+export function dedommagementDe(prefs = {}) {
   const e = prefs[SUJET_REMISE], v = Number(e && typeof e === 'object' ? e.v : e);
-  return Number.isSafeInteger(v) && v > 0 ? v : 0;
+  return Number.isSafeInteger(v) && v > 0 ? DEDOMMAGEMENT : 0;
 }
 
 /** Pièces gagnées pour une XP totale. */
@@ -36,7 +41,7 @@ export function achatsDe(prefs = {}) {
 
 /** Solde du porte-monnaie. @param {number} xp @param {Record<string, any>} prefs */
 export function porteMonnaie(xp, prefs = {}) {
-  const gagnes = Math.max(0, monGagnes(xp) - remiseDe(prefs)), achats = achatsDe(prefs);
+  const gagnes = monGagnes(xp) + dedommagementDe(prefs), achats = achatsDe(prefs);
   let depenses = 0;
   for (const p of achats.values()) depenses += p;
   return { gagnes, depenses, solde: gagnes - depenses, achats };

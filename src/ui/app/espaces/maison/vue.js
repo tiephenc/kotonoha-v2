@@ -135,6 +135,16 @@ function lancerMusique(disque = SON.disque) {
   const ok = SON.radio.lancer(disque); AMBIANCE.attenuer(ok); return ok;
 }
 const arreterMusique = () => { SON.radio?.arreter(); AMBIANCE.attenuer(false); };
+/** La musique d'un jeu de la maison pendant la partie ; à la fin (null), la radio reprend comme avant (ou se tait). */
+function musiqueJeu(disque) {
+  if (disque) {
+    if (!SON.jeu) SON.avantJeu = { joue: musiqueJoue(), disque: SON.disque };
+    SON.jeu = disque; lancerMusique(disque);
+  } else if (SON.jeu) {
+    const avant = SON.avantJeu; SON.jeu = null; SON.avantJeu = null;
+    if (avant?.joue) lancerMusique(avant.disque); else arreterMusique();
+  }
+}
 let LANTERNE = true;
 /** L'escale en cours ({ lieu, par : 'train' | 'avion' }), le temps de la visite ; null hors escale. */
 let ESCALE = null;
@@ -275,7 +285,7 @@ export function vue(ctx, r) {
   const disqueIci = () => musiquePour(piece, momentPiece(), saisonPiece());
   /** En mode automatique, la musique suit le lieu : le disque change à la fin de la mesure. */
   function suivreLieu() {
-    if (!SON.auto || !musiqueJoue()) return;
+    if (!SON.auto || SON.jeu || !musiqueJoue()) return;
     const d = disqueIci();
     if (d !== SON.disque) { SON.disque = d; SON.radio.changer(d); }
   }
@@ -528,7 +538,7 @@ export function vue(ctx, r) {
   /** Recommencer la maison : bourse à zéro, achats, objets, avatar, compagnons, archives et jeux effacés ; l'apprentissage reste. */
   function remiseAZero() {
     const titre = h('h3', {}, 'Recommencer la maison');
-    const aide = h('p', { class: 'mai-aide' }, 'Remet votre bourse à 0 mon et efface ce que vous avez fait dans la maison : achats, objets posés, avatar, compagnons, carnet des archives et parties des jeux. Vos leçons, révisions, XP et niveau ne changent pas ; les pièces se regagnent en étudiant.');
+    const aide = h('p', { class: 'mai-aide' }, 'Efface ce que vous avez fait dans la maison : objets posés, avatar, compagnons, carnet des archives et parties des jeux. Vos achats sont annulés et remboursés : la bourse retrouve toutes les pièces gagnées. Vos leçons, révisions, XP et niveau ne changent pas.');
     if (!razDemandee) return h('section', { class: 'mai-raz' }, titre, aide,
       h('p', {}, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'raz-demander', on: { click: () => { razDemandee = true; rendre('[data-action="raz-annuler"]'); } } }, 'Recommencer la maison…')));
     return h('section', { class: 'mai-raz', role: 'group', 'aria-label': 'Confirmer la remise à zéro' }, titre,
@@ -536,7 +546,7 @@ export function vue(ctx, r) {
       h('p', {},
         h('button', { type: 'button', class: 'btn btn-principal', 'data-action': 'raz-confirmer', on: { click: async () => {
           razDemandee = false; salle?.detruire(); salle = null; oublierArchive();
-          await enregistrer(() => reinitialiserMaison(ctx), 'La maison repart de zéro : bourse vide, carnets et objets effacés.', '[data-action="raz-demander"]');
+          await enregistrer(() => reinitialiserMaison(ctx), 'La maison repart de zéro : achats remboursés, carnets et objets effacés.', '[data-action="raz-demander"]');
         } } }, 'Oui, tout effacer'), ' ',
         h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'raz-annuler', on: { click: () => { razDemandee = false; rendre('[data-action="raz-demander"]'); } } }, 'Annuler')));
   }
@@ -782,7 +792,7 @@ export function vue(ctx, r) {
 
   /** La salle de jeux : gardée d'un rendu à l'autre (la partie en cours continue quand le journal change). */
   function jouer() {
-    if (!salle) salle = creerSalle({ h, jaFurigana, melange: (t) => melange(fr(t)), dire, son: (nom) => AMBIANCE.effet(nom), reduit: mouvementReduit });
+    if (!salle) salle = creerSalle({ h, jaFurigana, melange: (t) => melange(fr(t)), dire, son: (nom) => AMBIANCE.effet(nom), reduit: mouvementReduit, musique: musiqueJeu });
     else if (!salle.element.isConnected) salle.reprendre();
     return [salle.element];
   }

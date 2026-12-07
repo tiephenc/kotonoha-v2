@@ -5,6 +5,7 @@ import { monterEnquete, lirePartie, FINS, INDICES } from './enquete.js';
 import { monterQuiz, lireRecord as recordQuiz, PAR_PARTIE } from './quiz.js';
 import { monterKingyo, lireRecord as recordKingyo } from './kingyo.js';
 
+/** Chaque jeu a sa musique (un disque de la radio, du même nom que le jeu). */
 export const JEUX_MAISON = Object.freeze([
   { id: 'enquete', nom: 'Les lanternes du quartier', genre: 'Enquête · roman visuel', texte: 'Trois jours avant le matsuri, les lanternes du festival ont disparu. Interrogez les habitants, remplissez le carnet d’indices, et trouvez qui, pourquoi, où. Trois fins.', monter: monterEnquete,
     bilan: () => { const p = lirePartie(); return `${p.indices.length} indice${p.indices.length > 1 ? 's' : ''} sur ${Object.keys(INDICES).length} · fins : ${p.fins.length} sur ${Object.keys(FINS).length}`; } },
@@ -14,7 +15,7 @@ export const JEUX_MAISON = Object.freeze([
     bilan: () => `Record : ${recordKingyo()} poisson${recordKingyo() > 1 ? 's' : ''}` },
 ]);
 
-/** @param {{ h: Function, jaFurigana: Function, melange: Function, dire: (t: string) => void, son: (nom: string) => void, reduit: () => boolean }} api */
+/** @param {{ h: Function, jaFurigana: Function, melange: Function, dire: (t: string) => void, son: (nom: string) => void, reduit: () => boolean, musique?: (disque: string|null) => void }} api */
 export function creerSalle(api) {
   const { h } = api;
   let jeu = null, instance = null;
@@ -22,7 +23,7 @@ export function creerSalle(api) {
   const element = h('div', { class: 'mj-salle' });
 
   function menu(focus = null) {
-    instance?.detruire(); instance = null; jeu = null;
+    instance?.detruire(); instance = null; jeu = null; api.musique?.(null);
     element.replaceChildren(
       h('p', { class: 'mai-aide' }, 'Des jeux pour sortir un peu des révisions : rien n’y est compté dans votre parcours. Les parties et les records restent sur cet appareil.'),
       h('ul', { class: 'mj-liste' }, JEUX_MAISON.map((j) => h('li', {},
@@ -35,15 +36,16 @@ export function creerSalle(api) {
     jeu = JEUX_MAISON.find((j) => j.id === id); if (!jeu) return;
     element.replaceChildren(h('p', { class: 'mj-retour' }, h('button', { type: 'button', class: 'lnk mj-lien', 'data-action': 'jeux-menu', on: { click: () => menu(`[data-action="jeu-${id}"]`) } }, '← Tous les jeux')), zone);
     instance = jeu.monter(zone, api);
+    api.musique?.(jeu.id);
     element.querySelector('.mj-vn button, .mj-vn [tabindex], canvas[tabindex]')?.focus();
   }
   menu();
   return {
     element,
     /** La fenêtre se ferme : on arrête les animations (la partie reste où elle en est). */
-    pause() { instance?.pause?.(); },
+    pause() { instance?.pause?.(); api.musique?.(null); },
     /** La fenêtre se rouvre sur le coin « Jouer ». */
-    reprendre() { if (instance) instance.reprendre?.(); else menu(); },
-    detruire() { instance?.detruire(); instance = null; },
+    reprendre() { if (instance) { instance.reprendre?.(); api.musique?.(jeu.id); } else menu(); },
+    detruire() { instance?.detruire(); instance = null; api.musique?.(null); },
   };
 }
