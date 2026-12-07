@@ -1,5 +1,8 @@
 // KOTONOHA 2 · LA MAISON (#/maison, #/maison/<pièce>, #/maison/<pièce>/<coin> ; l'ancienne adresse #/maison/<coin> ouvre le salon).
 // Quatre pièces en pixel art animé : le salon, la chambre du Fuji, le jardin (clé de Kyoto) et le toit sur Tokyo (clé de Tokyo).
+// La porte d'entrée du salon donne sur le quartier : la rue, le cinéma (les carnets de films en DVD), la bibliothèque (contes,
+// fiches, mangas, romans), le musée (les souvenirs en vitrine), la boîte de nuit (en taxi), la gare et l'aéroport. Le train et
+// l'avion mènent en escale aux étapes atteintes du voyage (Kamakura, Hakone, Nikkō en train ; les autres en avion).
 // L'avatar s'y déplace en point & clic ; les compagnons flânent ; les objets se posent et se déplacent librement (« Aménager »).
 // Les coins (garde-robe, étagère, bibliothèque, cinéma, musique, télescope, coffre…) s'ouvrent depuis la pièce ou la liste des
 // coins, qui suffit pour tout faire au clavier ou au lecteur d'écran. Les objets s'achètent dans les échoppes du voyage avec les
@@ -10,7 +13,9 @@ import { hashPour } from '../../routeur.js';
 import { momentDe } from '../../art/scene.js';
 import { saisonDuMois } from '../../theme.js';
 import { svgPixel } from './pixel.js';
-import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
+import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
+import { DESTINATIONS } from './voyages.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, panneau as carnetArchives, bizarre, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { COMPAGNONS, PEAUX, CHEVEUX } from './avatar.js';
 import { SOUVENIRS } from './images.js';
 import { GEOMETRIE } from './geometrie.js';
@@ -30,14 +35,20 @@ const COINS = Object.freeze([
   { id: 'amenager', titre: 'Aménager' },
   { id: 'compagnons', titre: 'Compagnons' },
   { id: 'etagere', titre: 'Étagère aux souvenirs', piece: 'salon' },
-  { id: 'bibliotheque', titre: 'Bibliothèque', piece: 'salon' },
-  { id: 'cinema', titre: 'Coin cinéma', piece: 'salon' },
+  { id: 'bibliotheque', titre: 'Bibliothèque', piece: 'bibliotheque' },
+  { id: 'cinema', titre: 'Cinéma', piece: 'cinema' },
+  { id: 'departs', titre: 'Départs', piece: 'gare' },
   { id: 'musique', titre: 'Musique' },
   { id: 'telescope', titre: 'Télescope', piece: 'toit' },
   { id: 'vue', titre: 'La vue' },
   { id: 'coffre', titre: 'Coffre aux trésors', piece: 'salon' },
   { id: 'jouer', titre: 'Jouer' },
+  { id: 'carnet', titre: 'Carnet' },
 ]);
+/** Groupes de la liste des lieux. */
+const GROUPES = Object.freeze([['maison', 'La maison', (p) => !p.zone], ['quartier', 'Le quartier', (p) => p.zone === 'quartier'], ['escale', 'En escale', (p) => p.zone === 'escale']]);
+/** Mots japonais affichés pour chaque transport. */
+const TRANSPORT = Object.freeze({ train: '電車{でんしゃ}', avion: '飛行機{ひこうき}' });
 const COIN = Object.fromEntries(COINS.map((c) => [c.id, c]));
 const PARTIES = [['tenue', 'Tenue'], ['coiffure', 'Coiffure'], ['coiffe', 'Coiffe'], ['accessoire', 'Accessoire']];
 const SANS = { coiffe: 'Sans coiffe', accessoire: 'Sans accessoire' };
@@ -55,8 +66,29 @@ const VUES = Object.freeze({
     mots: [['鹿威{ししおど}し', 'bambou basculant'], ['錦鯉{にしきごい}', 'carpe koï'], ['灯籠{とうろう}', 'lanterne de pierre'], ['縁側{えんがわ}', 'véranda de bois']] },
   toit: { titre: 'Tokyo depuis le toit', texte: ['Au loin, la tour de Tokyo et la Skytree ; le soir, les fenêtres s’allument et les enseignes clignotent. Par temps clair, le Fuji se devine à l’ouest.'],
     mots: [['屋上{おくじょう}', 'toit-terrasse'], ['夜景{やけい}', 'paysage de nuit'], ['自動販売機{じどうはんばいき}', 'distributeur automatique'], ['望遠鏡{ぼうえんきょう}', 'télescope']] },
+  rue: { titre: 'La rue du quartier', texte: ['Une rue calme de quartier : des poteaux électriques et leurs fils, un distributeur où dort un chat, une bande podotactile jaune sur le trottoir. Le cinéma, la bibliothèque et le musée se suivent ; au bout, l’escalier de la gare et la station de taxis.'],
+    mots: [['近所{きんじょ}', 'voisinage, quartier'], ['電柱{でんちゅう}', 'poteau électrique'], ['駅{えき}', 'gare'], ['タクシー乗{の}り場{ば}', 'station de taxis']] },
+  cinema: { titre: 'Le cinéma du quartier', texte: ['Une petite salle à l’ancienne : rideaux rouges, projecteur qui ronronne, pop-corn à l’entrée. Le présentoir se remplit d’un DVD par film ou série des carnets que vous possédez.'],
+    mots: [['映画館{えいがかん}', 'cinéma (la salle)'], ['映画{えいが}', 'film'], ['字幕{じまく}', 'sous-titres'], ['吹{ふ}き替{か}え', 'doublage']] },
+  bibliotheque: { titre: 'La bibliothèque', texte: ['Des rayonnages jusqu’au plafond, des lampes vertes sur la table de lecture. Les contes et les fiches culture sont à gauche, les mangas et les romans des carnets à droite.'],
+    mots: [['図書館{としょかん}', 'bibliothèque'], ['本{ほん}', 'livre'], ['漫画{まんが}', 'manga'], ['小説{しょうせつ}', 'roman']] },
+  musee: { titre: 'Le musée', texte: ['Trois œuvres originales : un paysage à l’encre, une grue sur fond d’or, une étoffe aux vagues. En dessous, les vitrines accueillent les souvenirs rapportés du voyage.'],
+    mots: [['美術館{びじゅつかん}', 'musée d’art'], ['水墨画{すいぼくが}', 'peinture à l’encre'], ['鶴{つる}', 'grue (oiseau)'], ['青海波{せいがいは}', 'motif de vagues']] },
+  gare: { titre: 'La gare', texte: ['Le train de banlieue attend à quai. Le tableau des départs affiche les lignes ouvertes : Kamakura, Hakone et Nikkō dès que vous les avez atteintes en voyage, et la navette de l’aéroport.'],
+    mots: [['電車{でんしゃ}', 'train'], ['ホーム', 'quai'], ['切符{きっぷ}', 'billet'], ['出発{しゅっぱつ}', 'départ']] },
+  aeroport: { titre: 'L’aéroport', texte: ['Derrière la baie vitrée, les avions roulent vers la piste. Le tableau des vols annonce les étapes lointaines du voyage que vous avez atteintes.'],
+    mots: [['空港{くうこう}', 'aéroport'], ['飛行機{ひこうき}', 'avion'], ['搭乗口{とうじょうぐち}', 'porte d’embarquement'], ['便{びん}', 'vol']] },
+  club: { titre: 'La boîte de nuit', texte: ['On y vient en taxi. Sur la piste, les dalles s’allument au rythme de la musique, la boule à facettes tourne et le DJ enchaîne les disques. Au bar, on ne sert que des boissons sans alcool.'],
+    mots: [['クラブ', 'boîte de nuit'], ['踊{おど}る', 'danser'], ['音楽{おんがく}', 'musique'], ['夜{よる}', 'nuit']] },
 });
-const BOISSONS = [['お茶', 'un thé vert'], ['缶コーヒー', 'un café en canette'], ['ラムネ', 'une limonade à bille'], ['コーンスープ', 'une soupe de maïs bien chaude']];
+const BOISSONS =[['お茶', 'un thé vert'], ['缶コーヒー', 'un café en canette'], ['ラムネ', 'une limonade à bille'], ['コーンスープ', 'une soupe de maïs bien chaude']];
+const COCKTAILS = [['ジンジャーエール', 'un ginger ale'], ['ゆずソーダ', 'un soda au yuzu'], ['メロンソーダ', 'un soda au melon'], ['ウーロン茶', 'un thé oolong glacé']];
+const TABLEAUX = Object.freeze({
+  'tableau-encre': 'Paysage à l’encre (水墨画) : quelques traits suffisent pour les montagnes ; la brume fait le reste.',
+  'tableau-grue': 'Grue sur fond d’or : la grue (鶴) est un symbole de longue vie.',
+  'tableau-vagues': 'Étoffe aux vagues : le motif seigaiha (青海波), « vagues de la mer bleue », souhaite une paix qui dure.',
+});
+const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 
 // ——— Musique : elle continue d'une pièce à l'autre, et s'arrête quand on quitte la maison ———
 const SON = { radio: null, disque: DISQUE_PAR_DEFAUT };
@@ -68,19 +100,27 @@ function lancerMusique(disque = SON.disque) {
 }
 const arreterMusique = () => SON.radio?.arreter();
 let LANTERNE = true;
+/** L'escale en cours ({ lieu, par : 'train' | 'avion' }), le temps de la visite ; null hors escale. */
+let ESCALE = null;
+
+/** Plein écran de la pièce : l'API Fullscreen quand elle existe, sinon (iPhone) une figure fixée sur tout l'écran. */
+const pleinEcranNatif = (el) => el.requestFullscreen ?? el.webkitRequestFullscreen;
+const elementPlein = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 
 export function vue(ctx, r) {
   const args = r?.args ?? [];
   let piece = PIECE_ID[args[0]] ? args[0] : 'salon';
-  let coin = COIN[PIECE_ID[args[0]] ? args[1] : args[0]] ? (PIECE_ID[args[0]] ? args[1] : args[0]) : 'garde-robe';
+  const coinDemande = PIECE_ID[args[0]] ? args[1] : args[0];
+  let coin = COIN[coinDemande] ? coinDemande : (PIECE_ID[args[0]]?.coin ?? 'garde-robe');
   let amenager = false, selection = null, vivant = true, tel = null;
   const maintenant = () => (ctx.maintenant ? ctx.maintenant() : Date.now());
   const racine = h('div', { class: 'vue vue-maison' });
   const panneau = h('section', { class: 'mai-panneau', 'aria-labelledby': 'mai-titre-coin' });
   const bourseEl = h('div', { class: 'mai-bourse' });
-  const navPieces = h('nav', { class: 'mai-pieces', 'aria-label': 'Pièces de la maison' });
+  const navPieces = h('nav', { class: 'mai-pieces', 'aria-label': 'Lieux de la maison et du quartier' });
   const navCoins = h('nav', { class: 'mai-coins', 'aria-label': 'Coins de la maison' });
   const annonce = h('p', { class: 'mai-annonce', role: 'status' });
+  const annoncePlein = h('p', { class: 'mai-annonce-plein', 'aria-hidden': 'true' });
   let s = null;
 
   const momentPiece = () => { const m = momentDe(maintenant()).moment, nuit = document.documentElement.dataset.theme === 'nuit'; return nuit ? (m === 'soir' ? 'soir' : 'nuit') : m === 'nuit' ? 'soir' : m; };
@@ -92,11 +132,15 @@ export function vue(ctx, r) {
     let etapes = new Set();
     try { etapes = new Set(etatVoyage(ctx).atteintes.map((e) => e.lieu.id)); } catch { /* voyage indisponible : aucune échoppe ouverte */ }
     const ids = new Set(miens.map((o) => o.id));
-    return { b, a, miens, ids, debloques, ouvertes, etapes, poses: posesDe(ctx, miens, ouvertes), comp: compagnonsDe(ctx, miens, ouvertes), a_moi: (o) => ids.has(o.id) };
+    return { b, a, miens, ids, debloques, ouvertes, etapes, arch: lireArchive(ctx.journal), poses: posesDe(ctx, miens, ouvertes), comp: compagnonsDe(ctx, miens, ouvertes), a_moi: (o) => ids.has(o.id) };
   }
   s = etat();
-  if (!s.ouvertes.includes(piece)) piece = 'salon';
-  if (coin === 'telescope' && !s.ouvertes.includes('toit')) coin = 'garde-robe';
+  if (!s.ouvertes.includes(piece) || (piece === 'escale' && !ESCALE)) piece = 'salon';
+  if ((coin === 'telescope' && !s.ouvertes.includes('toit')) || (coin === 'carnet' && !s.arch.actif)) coin = 'garde-robe';
+
+  /** Destinations du train et de l'avion, ouvertes quand l'étape du voyage est atteinte. */
+  const destinations = (par) => Object.entries(DESTINATIONS).filter(([, d]) => d.par === par).map(([id, d]) => ({ id, ...d, lieu: LIEU[id], ouverte: s.etapes.has(id) }));
+  const carnetsDe = (rayon) => OBJETS.filter((o) => o.type === 'recos' && o.rayon === rayon);
 
   function lireScene() {
     const objets = [];
@@ -112,9 +156,17 @@ export function vue(ctx, r) {
       objets, souvenirs: s.miens.filter((o) => o.type === 'souvenir').map((o) => SOUVENIRS[o.cle]),
       livres: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length, carnets: s.miens.filter((o) => o.type === 'recos').length,
       musique: musiqueJoue(), lanterne: LANTERNE, amenager, selection, ouvertes: s.ouvertes,
+      // quartier : un DVD par œuvre des carnets du cinéma ; un livre par conte, fiche ou œuvre des carnets de la bibliothèque
+      dvd: carnetsDe('cinema').filter((o) => s.a_moi(o)).reduce((n, o) => n + o.recos.length, 0),
+      lectures: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length + carnetsDe('bibliotheque').filter((o) => s.a_moi(o)).reduce((n, o) => n + o.recos.length, 0),
+      escale: ESCALE,
+      retour: ESCALE?.par === 'avion' ? { vers: 'aeroport', entree: 'embarquement', sens: 'avion' } : { vers: 'gare', entree: 'train', sens: 'train' },
+      departs: [...destinations('train').filter((d) => d.ouverte).map((d) => d.tableau), 'AIRPORT'],
+      archive: s.arch.actif ? s.arch : null,
+      vols: [...new Set(destinations('avion').filter((d) => d.ouverte).map((d) => d.tableau))],
     };
   }
-  const dire = (texte) => { annonce.textContent = ''; annonce.textContent = fr(texte); };
+  const dire = (texte) => { annonce.textContent = ''; annonce.textContent = fr(texte); annoncePlein.textContent = annonce.textContent; };
   const scene = creerScene({
     lire: lireScene,
     surCoin: (c) => ouvrir(c, true),
@@ -122,7 +174,7 @@ export function vue(ctx, r) {
     surPose: (id, x, y) => enregistrer(() => poser(ctx, OBJET[id], piece, x, y), `${OBJET[id].nom} : déplacé.`),
     surSelection: (id) => { selection = id; if (coin !== 'amenager') ouvrir('amenager'); else rendre(); },
     surAnnonce: dire,
-    surPassage: (vers) => changerPiece(vers),
+    surPassage: (vers) => changerPiece(vers, null, true),
   });
 
   function agir(action, cible) {
@@ -133,10 +185,10 @@ export function vue(ctx, r) {
         else dire(lancerMusique() ? `Musique : ${DISQUES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
         scene.maj(); if (coin === 'musique') rendre();
         break;
-      case 'futon': dire('Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
-      case 'koi': dire('Des ronds dans l’eau : les carpes approchent.'); break;
+      case 'futon': dire(etrange('futon') ?? 'Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
+      case 'koi': dire(etrange('koi') ?? 'Des ronds dans l’eau : les carpes approchent.'); break;
       case 'lanterne': LANTERNE = !LANTERNE; dire(LANTERNE ? 'La lanterne de pierre s’allume.' : 'La lanterne de pierre s’éteint.'); scene.maj(); break;
-      case 'distributeur': { const [ja, fr2] = BOISSONS[Math.floor(Math.random() * BOISSONS.length)]; dire(`Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
+      case 'distributeur': { const [ja, fr2] = hasard(BOISSONS); dire(etrange('distributeur') ?? `Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
       case 'ferme': {
         const p = PIECES.find((x) => x.id === cible?.passage?.vers), cle = p && OBJET[p.cle];
         const ville = cle ? villeDe(cle) : '';
@@ -144,14 +196,85 @@ export function vue(ctx, r) {
         break;
       }
       case 'citerne': dire('Le vieux château d’eau du toit ronronne doucement.'); break;
+      case 'depart': ouvrir('departs', true); break;
+      case 'popcorn': dire(etrange('popcorn') ?? 'Le pop-corn crépite dans sa cuve : ポップコーン, salé ou caramel.'); break;
+      case 'indice': fouille(cible); break;
+      case 'lecture': dire('Une place libre à la table de lecture, sous la lampe verte.'); ouvrir('bibliotheque', true); break;
+      case 'tableau': dire(TABLEAUX[cible?.id] ?? 'Une œuvre du musée.'); break;
+      case 'dj':
+        if (musiqueJoue() && SON.disque === 'club') { arreterMusique(); dire('Le DJ coupe le son : la piste reprend son souffle.'); }
+        else dire(lancerMusique('club') ? `Le DJ lance un disque : ${DISQUES.club.nom}.` : 'Le son n’est pas disponible sur cet appareil.');
+        scene.maj(); if (coin === 'musique') rendre();
+        break;
+      case 'bar': { const [ja, fr2] = hasard(COCKTAILS); dire(`Au bar, sans alcool : ${fr2} (${ja}).`); break; }
       default: break;
     }
   }
 
-  const figure = h('figure', { class: 'mai-piece' }, scene.element,
-    h('figcaption', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, un escalier, une échelle ou une porte pour changer de pièce, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les coins ci-dessous.'));
+  const nuitIci = () => ['soir', 'nuit'].includes(momentPiece());
+  const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
+  const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
+  /** Une cachette du décor : on y trouve parfois un vieux papier, noté dans le carnet. */
+  function fouille(m) {
+    const nuit = nuitIci(), r = fouiller(s.arch, m?.id, { nuit, lanterne: LANTERNE });
+    if (!r.texte) return;
+    dire(melangeTexte(r.texte));
+    if (!r.nouveau) return;
+    const avant = nuitEnAttente(s.arch);
+    noter(ctx, s.arch, r.n).then((ok) => {
+      if (!ok || !vivant) return;
+      rendre();
+      if (nuit) SONS_ARCHIVES.cigales();
+      if (nuitEnAttente(s.arch) >= 0 && nuitEnAttente(s.arch) !== avant) dire(`${melangeTexte(r.texte)} ${texteArchives().signal}`);
+    });
+  }
+
+  /* ——— voyages : le train et l'avion mènent en escale ; la navette relie la gare et l'aéroport ——— */
+  function voyager(id) {
+    const d = DESTINATIONS[id];
+    if (!d || !s.etapes.has(id) || scene.sonde?.().trajet) return;
+    ESCALE = { lieu: id, par: d.par };
+    const depart = d.par === 'train' ? ['gare', 'train'] : ['aeroport', 'embarquement'];
+    dire(`${d.par === 'train' ? 'En train' : 'En avion'} pour ${LIEU[id].name}.`);
+    if (piece === depart[0] && scene.partir(depart[1], { vers: 'escale', entree: 'retour', sens: d.par })) return;
+    changerPiece('escale', d.par);
+  }
+  function navette() {
+    if (piece === 'gare' && scene.partir('train', { vers: 'aeroport', entree: 'navette', sens: 'train' })) return;
+    changerPiece('aeroport', 'train');
+  }
+
+  /* ——— plein écran ——— */
+  const plein = h('button', { type: 'button', class: 'btn btn-secondaire mai-plein-btn', 'data-action': 'plein-ecran', 'aria-pressed': 'false', on: { click: () => basculerPlein() } }, 'Plein écran');
+  const estPlein = () => elementPlein() === figure || figure.classList.contains('mai-plein');
+  function majPlein() {
+    const oui = estPlein();
+    plein.textContent = oui ? 'Quitter le plein écran' : 'Plein écran';
+    plein.setAttribute('aria-pressed', oui ? 'true' : 'false');
+    document.documentElement.classList.toggle('mai-plein-actif', figure.classList.contains('mai-plein'));
+  }
+  async function basculerPlein() {
+    if (estPlein()) { quitterPlein(); return; }
+    const natif = pleinEcranNatif(figure);
+    if (natif && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled)) {
+      try { await natif.call(figure); try { await screen.orientation?.lock?.('landscape'); } catch { /* orientation libre */ } majPlein(); scene.element.querySelector('canvas')?.focus(); return; } catch { /* repli ci-dessous */ }
+    }
+    figure.classList.add('mai-plein'); majPlein(); scene.element.querySelector('canvas')?.focus();
+  }
+  function quitterPlein() {
+    if (elementPlein() === figure) (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+    figure.classList.remove('mai-plein'); majPlein();
+  }
+  const surPleinChange = () => majPlein();
+  const surEchap = (e) => { if (e.key === 'Escape' && figure.classList.contains('mai-plein')) quitterPlein(); };
+  document.addEventListener('fullscreenchange', surPleinChange);
+  document.addEventListener('webkitfullscreenchange', surPleinChange);
+  document.addEventListener('keydown', surEchap);
+
+  const figure = h('figure', { class: 'mai-piece' }, scene.element, annoncePlein,
+    h('figcaption', {}, h('span', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, une porte, un escalier, le train ou le taxi pour changer de lieu, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les listes ci-dessous.'), ' ', plein));
   racine.append(h('h1', { tabindex: '-1' }, 'La maison'),
-    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
+    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Par la porte d’entrée, le quartier : cinéma, bibliothèque, musée, boîte de nuit, et la gare d’où partent les trains et la navette de l’aéroport. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
     bourseEl, navPieces, figure, annonce, navCoins, panneau);
 
   const adresse = () => `${hashPour('maison', piece)}/${coin}`;
@@ -159,28 +282,46 @@ export function vue(ctx, r) {
     try { history.replaceState(history.state, '', adresse()); } catch { /* adresse inchangée */ }
     document.title = `${COIN[coin].titre} · ${PIECE_ID[piece].nom} · La maison · KOTONOHA`;
   }
-  function changerPiece(p) {
-    if (p === piece || !s.ouvertes.includes(p)) return;
+  /**
+   * Change de pièce. `trajet` : le transport à montrer pendant la transition (train, taxi, avion) ; `parPassage` : la scène a déjà
+   * préparé l'arrivée (porte, escalier). Depuis la liste, on prend le taxi pour la boîte de nuit, le train pour l'aéroport.
+   */
+  function changerPiece(p, trajet = null, parPassage = false) {
+    if (p === piece || !s.ouvertes.includes(p) || (p === 'escale' && !ESCALE)) return;
+    if (!parPassage) {
+      const t = trajet ?? (p === 'escale' ? ESCALE.par : PIECE_ID[p].acces ?? PIECE_ID[piece].acces ?? (piece === 'escale' ? ESCALE.par : null));
+      if (t) scene.trajet(t);
+    }
+    const quitte = piece;
     piece = p; selection = null;
-    majAdresse(); rendre(); dire(`${PIECE_ID[p].nom}.`);
+    if (quitte === 'escale') ESCALE = null;
+    if (p === 'escale' && coin !== 'vue' && coin !== 'departs') coin = 'vue';
+    majAdresse(); rendre();
+    dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale.` : `${PIECE_ID[p].nom}.`);
   }
   function ouvrir(c, depuisScene = false) {
     if (!COIN[c]) return;
     coin = c; if (c !== 'amenager') { amenager = false; selection = null; }
     majAdresse(); rendre();
-    if (depuisScene) { dire(`${COIN[c].titre} : ouvert ci-dessous.`); panneau.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
+    if (depuisScene) { quitterPlein(); dire(`${COIN[c].titre} : ouvert ci-dessous.`); panneau.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
   }
   const lien = (href, props, ...enfants) => h('a', { href, ...props }, ...enfants);
   function majNav() {
-    navPieces.replaceChildren(h('ul', {}, PIECES.map((p) => {
-      const ouverte = s.ouvertes.includes(p.id);
-      return h('li', {}, ouverte
-        ? lien(`${hashPour('maison', p.id)}/${coin}`, { class: 'mai-piece-lien', 'data-piece': p.id, 'aria-current': p.id === piece ? 'page' : null, on: { click: (e) => { e.preventDefault(); changerPiece(p.id); } } }, h('span', { class: 'mai-piece-nom' }, p.nom))
-        : h('span', { class: 'mai-piece-lien mai-piece-fermee', 'data-piece': p.id }, h('span', { class: 'mai-piece-nom' }, p.nom), h('span', { class: 'mai-piece-cle' }, ' · clé à trouver en voyage')));
-    })));
-    navCoins.replaceChildren(h('ul', {}, COINS.filter((c) => c.id !== 'telescope' || s.ouvertes.includes('toit')).map((c) => h('li', {},
+    const nomDe = (p) => (p.id === 'escale' && ESCALE ? `${LIEU[ESCALE.lieu].name} (escale)` : p.nom);
+    navPieces.replaceChildren(...GROUPES.map(([id, titre, dans]) => {
+      const liste = PIECES.filter(dans).filter((p) => p.id !== 'escale' || ESCALE);
+      if (!liste.length) return null;
+      return h('div', { class: 'mai-lieux', 'data-groupe': id }, h('p', { class: 'mai-lieux-titre', id: `mai-lieux-${id}` }, titre),
+        h('ul', { 'aria-labelledby': `mai-lieux-${id}` }, liste.map((p) => {
+          const ouverte = s.ouvertes.includes(p.id);
+          return h('li', {}, ouverte
+            ? lien(`${hashPour('maison', p.id)}/${coin}`, { class: 'mai-piece-lien', 'data-piece': p.id, 'aria-current': p.id === piece ? 'page' : null, on: { click: (e) => { e.preventDefault(); changerPiece(p.id); } } }, h('span', { class: 'mai-piece-nom' }, nomDe(p)))
+            : h('span', { class: 'mai-piece-lien mai-piece-fermee', 'data-piece': p.id }, h('span', { class: 'mai-piece-nom' }, p.nom), h('span', { class: 'mai-piece-cle' }, ' · clé à trouver en voyage')));
+        })));
+    }).filter(Boolean));
+    navCoins.replaceChildren(h('ul', {}, COINS.filter((c) => (c.id !== 'telescope' || s.ouvertes.includes('toit')) && (c.id !== 'carnet' || s.arch.actif)).map((c) => h('li', {},
       lien(`${hashPour('maison', piece)}/${c.id}`, { class: 'mai-coin', 'aria-current': c.id === coin ? 'page' : null, 'data-coin': c.id,
-        on: { click: (e) => { e.preventDefault(); if (c.piece && c.piece !== piece && s.ouvertes.includes(c.piece)) { piece = c.piece; } ouvrir(c.id); } } }, c.titre)))));
+        on: { click: (e) => { e.preventDefault(); if (c.piece && c.piece !== piece && s.ouvertes.includes(c.piece)) changerPiece(c.piece); ouvrir(c.id); } } }, c.titre)))));
   }
 
   /** Ce qu'un nouveau rendu doit garder : l'élément qui a le focus et les fiches ouvertes (le journal peut changer à tout moment). */
@@ -197,7 +338,7 @@ export function vue(ctx, r) {
     if (!vivant) return;
     const m = memoire();
     s = etat();
-    if (!s.ouvertes.includes(piece)) piece = 'salon';
+    if (!s.ouvertes.includes(piece) || (piece === 'escale' && !ESCALE)) piece = 'salon';
     if (selection && !s.poses.has(selection)) selection = null;
     scene.maj();
     bourseEl.replaceChildren(porteMonnaieEl(s.b));
@@ -217,6 +358,8 @@ export function vue(ctx, r) {
       case 'etagere': return etagere();
       case 'bibliotheque': return bibliotheque();
       case 'cinema': return cinema();
+      case 'departs': return departs();
+      case 'carnet': return carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre, dire });
       case 'musique': return musique();
       case 'telescope': return lunette();
       case 'vue': return laVue();
@@ -265,6 +408,7 @@ export function vue(ctx, r) {
     return { x, y: sf.y ?? Math.round(sf.y0 + (sf.y1 - sf.y0) * (surfaceDe(o) === 'sol' ? 0.6 : 0.5)) };
   }
   function amenagement() {
+    if (PIECE_ID[piece].zone) return [h('p', { class: 'mai-vide' }, `On ne pose pas d’objets hors de la maison. Revenez au salon, dans la chambre, au jardin ou sur le toit pour aménager.`)];
     const decos = OBJETS.filter((o) => o.type === 'deco'), miennes = decos.filter((o) => s.a_moi(o));
     const ici = miennes.filter((o) => s.poses.get(o.id)?.piece === piece);
     const ailleurs = miennes.filter((o) => s.poses.has(o.id) && s.poses.get(o.id).piece !== piece);
@@ -312,7 +456,7 @@ export function vue(ctx, r) {
   /* ——— compagnons ——— */
   function compagnons() {
     const tous = OBJETS.filter((o) => o.type === 'compagnon'), miens = tous.filter((o) => s.a_moi(o));
-    const pieces = PIECES.filter((p) => s.ouvertes.includes(p.id));
+    const pieces = PIECES_MAISON.filter((p) => s.ouvertes.includes(p.id));
     return [h('p', { class: 'mai-aide' }, 'Chaque compagnon vit dans la pièce de votre choix ; plusieurs peuvent se promener ensemble. Touchez-en un dans la pièce pour le saluer.'),
       h('div', { class: 'mai-groupes' }, miens.map((o) => {
         const ou = s.comp.get(o.id) ?? AUCUN, nom = `mai-comp-${o.id}`;
@@ -340,29 +484,55 @@ export function vue(ctx, r) {
       encore(tous)];
   }
 
+  /** Un carnet de recommandations : ses œuvres (en boîtiers de DVD au cinéma) et les objets qui leur font un clin d'œil. */
+  function carnet(o, dvd) {
+    const clins = RECOMPENSES.filter((x) => x.film === o.id);
+    return h('section', { class: dvd ? 'mai-carnet mai-carnet-dvd' : 'mai-carnet', 'data-carnet': o.id }, h('h3', {}, o.nom),
+      h('ul', { class: 'mai-recos' }, o.recos.map((x) => h('li', { class: dvd ? 'mai-reco mai-dvd' : 'mai-reco' },
+        h('p', { class: 'mai-reco-titre' }, h('strong', {}, x.titre), x.ja ? [' · ', jaFurigana(x.ja, 'span', { class: 'mai-ja' })] : null),
+        h('p', { class: 'mai-reco-meta' }, [x.genre, x.auteur, x.annee].filter(Boolean).join(' · ')),
+        h('p', { class: 'mai-reco-pourquoi' }, melange(fr(x.pourquoi)))))),
+      clins.length ? h('div', { class: 'mai-clins' }, h('h4', {}, 'Dans la maison, en clin d’œil'), h('ul', { class: 'mai-objets' }, clins.map((x) => h('li', { class: 'mai-objet', 'data-clin': x.id },
+        h('span', { class: 'mai-inv-img' }, svgPixel(imageObjet(x))), h('span', { class: 'mai-objet-corps' }, h('span', { class: 'mai-objet-nom' }, x.nom), h('span', { class: 'mai-objet-detail' }, melange(fr(x.resume)))))))) : null);
+  }
+
   function bibliotheque() {
     const tous = OBJETS.filter((o) => o.type === 'histoire' || o.type === 'fiche'), miens = tous.filter((o) => s.a_moi(o));
-    return [h('p', { class: 'mai-aide' }, 'Des contes et des fiches culture, en français, avec les mots japonais utiles. Rien de tout cela n’est nécessaire pour le JLPT : c’est pour le plaisir.'),
+    const carnets = carnetsDe('bibliotheque'), mesCarnets = carnets.filter((o) => s.a_moi(o));
+    return [h('p', { class: 'mai-aide' }, 'Des contes et des fiches culture, en français, avec les mots japonais utiles ; au rayon manga et romans, les carnets de lectures conseillées. Rien de tout cela n’est nécessaire pour le JLPT : c’est pour le plaisir.'),
+      h('h3', {}, 'Contes et fiches culture'),
       miens.length ? h('ul', { class: 'mai-livres' }, miens.map((o) => h('li', {}, h('details', { class: 'mai-livre', 'data-livre': o.id, 'data-cle': o.id },
         h('summary', {}, h('span', { class: 'mai-livre-type' }, TYPES[o.type].nom), ' ', h('span', { class: 'mai-livre-titre' }, titreObjet(o))),
-        h('div', { class: 'mai-lecture' }, paragraphes(o.texte), vocabulaire(o.mots)))))) : vide('La bibliothèque attend ses premiers livres.'),
-      encore(tous)];
+        h('div', { class: 'mai-lecture' }, paragraphes(o.texte), vocabulaire(o.mots)))))) : vide('Les rayons attendent leurs premiers livres.'),
+      encore(tous),
+      h('h3', {}, 'Mangas et romans'),
+      mesCarnets.length ? mesCarnets.map((o) => carnet(o, false)) : h('p', { class: 'mai-vide' }, 'Aucun carnet de lectures pour l’instant : ils se trouvent dans les échoppes du voyage.'),
+      encore(carnets)];
   }
 
   function cinema() {
-    const tous = OBJETS.filter((o) => o.type === 'recos'), miens = tous.filter((o) => s.a_moi(o));
-    return [h('p', { class: 'mai-aide' }, 'Des œuvres à voir ou à lire, choisies pour la langue que l’on y entend. Cherchez-les en version originale sous-titrée, puis sans sous-titres quand vous serez prêt. Chaque carnet fait aussi entrer dans la maison un objet qui leur fait un clin d’œil.'),
-      miens.length ? miens.map((o) => {
-        const clins = RECOMPENSES.filter((x) => x.film === o.id);
-        return h('section', { class: 'mai-carnet', 'data-carnet': o.id }, h('h3', {}, o.nom),
-          h('ul', { class: 'mai-recos' }, o.recos.map((x) => h('li', { class: 'mai-reco' },
-            h('p', { class: 'mai-reco-titre' }, h('strong', {}, x.titre), x.ja ? [' · ', jaFurigana(x.ja, 'span', { class: 'mai-ja' })] : null),
-            h('p', { class: 'mai-reco-meta' }, [x.genre, x.auteur, x.annee].filter(Boolean).join(' · ')),
-            h('p', { class: 'mai-reco-pourquoi' }, melange(fr(x.pourquoi)))))),
-          clins.length ? h('div', { class: 'mai-clins' }, h('h4', {}, 'Dans la maison, en clin d’œil'), h('ul', { class: 'mai-objets' }, clins.map((x) => h('li', { class: 'mai-objet', 'data-clin': x.id },
-            h('span', { class: 'mai-inv-img' }, svgPixel(imageObjet(x))), h('span', { class: 'mai-objet-corps' }, h('span', { class: 'mai-objet-nom' }, x.nom), h('span', { class: 'mai-objet-detail' }, melange(fr(x.resume)))))))) : null);
-      }) : vide('La télévision attend son premier carnet.'),
+    const tous = carnetsDe('cinema'), miens = tous.filter((o) => s.a_moi(o)), n = miens.reduce((k, o) => k + o.recos.length, 0);
+    return [h('p', { class: 'mai-aide' }, `Le présentoir du cinéma : un DVD par film ou série des carnets que vous possédez (${pluriel(n, 'DVD', 'DVD')}). Cherchez-les en version originale sous-titrée, puis sans sous-titres quand vous serez prêt. Chaque carnet fait aussi entrer dans la maison un objet qui leur fait un clin d’œil.`),
+      miens.length ? miens.map((o) => carnet(o, true)) : vide('Le présentoir attend son premier carnet de films.'),
       encore(tous)];
+  }
+
+  /** Les départs : le train (Kamakura, Hakone, Nikkō, la navette de l'aéroport) et l'avion (les étapes lointaines). */
+  function departs() {
+    const ligne = (d) => h('li', { class: d.ouverte ? 'mai-depart' : 'mai-depart mai-depart-ferme' },
+      h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': `partir-${d.id}`, disabled: d.ouverte ? null : true, on: { click: () => voyager(d.id) } },
+        d.lieu?.name ?? d.id),
+      d.lieu?.j ? [' ', jaFurigana(d.lieu.j, 'span', { class: 'mai-ja' })] : null,
+      h('span', { class: 'mai-objet-detail' }, d.ouverte ? (d.par === 'avion' ? ` · vol pour ${d.aeroport}` : ' · train direct') : ' · étape pas encore atteinte'));
+    const trains = destinations('train'), vols = destinations('avion'), ouvertes = [...trains, ...vols].filter((d) => d.ouverte).length;
+    return [h('p', { class: 'mai-aide' }, 'Le train et l’avion vous déposent en escale aux étapes du voyage que vous avez atteintes : on y retrouve leur histoire et un peu de culture. On revient par le même chemin.'),
+      h('h3', {}, 'Trains · ', jaFurigana(TRANSPORT.train, 'span', { class: 'mai-ja' })),
+      h('ul', { class: 'mai-departs' }, trains.map(ligne),
+        h('li', { class: 'mai-depart' }, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'navette', disabled: piece === 'aeroport' ? true : null, on: { click: navette } }, 'Navette de l’aéroport'),
+          h('span', { class: 'mai-objet-detail' }, ' · pour prendre l’avion'))),
+      h('h3', {}, 'Vols · ', jaFurigana(TRANSPORT.avion, 'span', { class: 'mai-ja' })),
+      h('ul', { class: 'mai-departs' }, vols.map(ligne)),
+      ouvertes ? null : vide('Aucune étape n’est encore atteinte : avancez dans le parcours pour ouvrir les lignes.')];
   }
 
   /* ——— musique, télescope, vue ——— */
@@ -381,7 +551,13 @@ export function vue(ctx, r) {
     return [h('p', { class: 'mai-aide' }, 'Le télescope du toit : choisissez ce que vous voulez regarder.'), tel.element];
   }
   function laVue() {
-    const v = VUES[piece];
+    if (piece === 'escale' && ESCALE) {
+      const l = LIEU[ESCALE.lieu];
+      return [h('h3', {}, l.name, l.j ? [' · ', jaFurigana(l.j, 'span', { class: 'mai-ja' })] : null), paragraphes([l.story, l.culture]),
+        h('p', { class: 'mai-aide' }, `Pour rentrer, reprenez ${ESCALE.par === 'train' ? 'le train' : 'le bus de l’aéroport'} au bout du chemin.`),
+        h('p', {}, h('a', { href: hashPour('voyage', ESCALE.lieu) }, `${l.name} dans le carnet de voyage`))];
+    }
+    const v = VUES[piece] ?? VUES.salon;
     return [h('h3', {}, v.titre), paragraphes(v.texte), vocabulaire(v.mots)];
   }
 
@@ -409,7 +585,7 @@ export function vue(ctx, r) {
 
   function jouer() {
     return [h('p', { class: 'mai-aide' }, 'La table basse du salon et l’engawa du jardin servent aussi aux jeux : des parties courtes, sans japonais à réviser, pour souffler entre deux séances.'),
-      h('p', {}, h('a', { class: 'btn btn-principal', href: hashPour('jeux') }, 'Ouvrir les jeux'), ' ', h('a', { class: 'btn btn-secondaire', href: hashPour('detente') }, 'Aller à la salle lofi'))];
+      h('p', {}, h('a', { class: 'btn btn-principal', href: hashPour('jeux') }, 'Ouvrir les jeux'))];
   }
 
   rendre();
@@ -417,7 +593,8 @@ export function vue(ctx, r) {
     titre: `${COIN[coin].titre} · ${PIECE_ID[piece].nom} · La maison`,
     element: racine,
     fin() {
-      vivant = false; scene.arreter(); tel?.arreter();
+      vivant = false; scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter();
+      document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);
     },
     maj() { if (vivant) rendre(); },

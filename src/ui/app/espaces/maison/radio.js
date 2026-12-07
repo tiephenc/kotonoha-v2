@@ -1,4 +1,4 @@
-// KOTONOHA 2 · la radio lofi de la maison : quatre morceaux originaux joués par un petit studio Web Audio (aucun fichier).
+// KOTONOHA 2 · la radio lofi de la maison : quatre morceaux lofi originaux, et un pour la boîte de nuit (quatre temps), joués par un petit studio Web Audio (aucun fichier).
 //   Piano électrique (synthèse FM, attaque « tine », accords égrenés et anticipés), basse ronde, batterie boom-bap swinguée et
 //   humanisée (grosse caisse, caisse claire, notes fantômes, charleston), nappe, mélodie (flûte, vibraphone ou koto) avec écho
 //   pointé ; le tout passe par la chaîne du studio (saturation de bande, pleurage, filtre, réverbération, vinyle) avec un
@@ -18,6 +18,8 @@ export const DISQUES = Object.freeze({
     accords: [[36, [51, 55, 58, 62]], [44, [55, 60, 63, 70]], [41, [56, 60, 63, 67]], [43, [53, 56, 59, 62]]], gamme: [0, 3, 5, 7, 10], melodie: 'vibra', pluie: false, nappe: true }),
   kyoto: Object.freeze({ nom: 'Matin à Kyoto', desc: 'Mi bémol majeur, koto pincé : un jardin de mousse, le gravier ratissé, le premier thé.', tempo: 78, swing: 0.16, graine: 53,
     accords: [[39, [55, 58, 62, 65]], [36, [51, 55, 58, 62]], [44, [55, 58, 60, 63]], [46, [56, 60, 63, 65]]], gamme: [3, 5, 7, 10, 0], melodie: 'koto', pluie: false, nappe: false }),
+  club: Object.freeze({ nom: 'Nuit au club', desc: 'La mineur, quatre temps à 120, nappe et vibraphone : la piste s’allume, la boule à facettes tourne.', tempo: 120, swing: 0.03, graine: 71, style: 'house',
+    accords: [[45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [48, [55, 60, 64, 67]], [43, [55, 59, 62, 67]]], gamme: [0, 2, 4, 7, 9], melodie: 'vibra', pluie: false, nappe: true }),
 });
 export const DISQUE_PAR_DEFAUT = 'the';
 
@@ -79,7 +81,14 @@ export function melodie(id, n = 0) {
  * Batterie d'une mesure : grosse caisse, caisse claire (2 et 4), notes fantômes, charleston en croches accentuées ; la
  * quatrième mesure de chaque groupe a sa petite relance. @returns {{inst: 'kick'|'caisse'|'hat'|'ouvert', pas: number, vel: number}[]}
  */
-export function batterie(m) {
+export function batterie(m, style = null) {
+  if (style === 'house') { // quatre temps : grosse caisse à chaque temps, claps sur 2 et 4, charleston ouvert à contretemps
+    const out = [0, 4, 8, 12].map((pas) => ({ inst: 'kick', pas, vel: 1 }));
+    out.push({ inst: 'caisse', pas: 4, vel: 0.8 }, { inst: 'caisse', pas: 12, vel: 0.8 });
+    for (let p = 0; p < 16; p++) if (p % 4 === 2) out.push({ inst: 'ouvert', pas: p, vel: 0.42 }); else if (p % 4) out.push({ inst: 'hat', pas: p, vel: 0.3 });
+    if (m % 4 === 3) out.push({ inst: 'caisse', pas: 14, vel: 0.5 }, { inst: 'caisse', pas: 15, vel: 0.6 });
+    return out;
+  }
   const relance = m % 4 === 3, out = [];
   for (const [pas, vel] of relance ? [[0, 1], [7, 0.6], [10, 0.8], [14, 0.55]] : [[0, 1], [7, 0.55], [10, 0.85]]) out.push({ inst: 'kick', pas, vel });
   out.push({ inst: 'caisse', pas: 4, vel: 1 }, { inst: 'caisse', pas: 12, vel: 1 });
@@ -232,7 +241,7 @@ export function creerRadio({ creerContexte } = {}) {
     if (pas === 10 && R.batterie) voix.slice(1).forEach((m, k) => rhodes(m, t + k * 0.011, dPas() * 5.5, 0.48 + Math.random() * 0.1, bus.accords));
     if (R.basse && pas === 7) basse(b + (mesure % 2 ? 7 : 12), t, dPas() * 2.5, 0.7);
     if (R.basse && pas === 10) basse(b, t, dPas() * 5, 0.85);
-    if (R.batterie) for (const c of batterie(mesure)) if (c.pas === pas) {
+    if (R.batterie) for (const c of batterie(mesure, d.style)) if (c.pas === pas) {
       const v = c.vel * (0.88 + Math.random() * 0.2), tt = t + h();
       if (c.inst === 'kick') kick(tt, v); else if (c.inst === 'caisse') caisse(tt + 0.006, v); else hat(tt, v, c.inst === 'ouvert');
     } else if (sec === 'intro' && mesure >= 2 && pas % 4 === 2) hat(t + h(), 0.3, false);

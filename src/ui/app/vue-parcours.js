@@ -32,7 +32,7 @@ const LIEUX = Object.freeze([
   { hash: '#/ecoute', k: '縁側', nom: 'L’engawa', titre: 'Écoute', desc: 'Des dialogues, au calme.' },
   { hash: '#/atelier', k: '文机', nom: 'Le bureau bas', titre: 'Atelier', desc: 'Écrire et comparer à un modèle.' },
   { hash: '#/voyage', k: '地図', nom: 'La carte', titre: 'Voyage', desc: 'Le carnet de route de vos efforts.' },
-  { hash: '#/detente', k: '囲炉裏', nom: 'Le coin du feu', titre: 'Salle lofi', desc: 'Une pièce du soir pour la pause.' },
+  { hash: '#/maison', k: '家', nom: 'La maison', titre: 'Maison et quartier', desc: 'Votre maison, le quartier, le train et l’avion.' },
 ]);
 
 /** Espaces reconnus dans le journal (préfixe de l'élément répondu) pour « reprendre là où l'on était ». */

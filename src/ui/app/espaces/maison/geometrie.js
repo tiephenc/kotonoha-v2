@@ -8,7 +8,8 @@ export const W = 384, H = 216;
  * point d'ancrage en bas au centre ; plafond : en haut au centre, `y` fixe) ; `obstacles` = ellipses où l'on ne marche pas ;
  * `meubles` = éléments fixes que l'on touche (zone, point d'accès, coin, action ou passage). Un passage (escalier, échelle, trappe,
  * porte) mène à une autre pièce : `vers` (la pièce), `entree` (le passage par lequel on y arrive), `sortie` (le point où l'avatar
- * disparaît, hors du sol) et `sens` (haut, bas ou porte : la transition entre les deux pièces).
+ * disparaît, hors du sol) et `sens` (haut, bas, porte, train, taxi ou avion : la transition entre les deux pièces).
+ * Un passage à `choix` (train, avion) demande d'abord la destination ; un passage `retour` (escale) ramène là d'où l'on vient (gare ou aéroport).
  */
 export const GEOMETRIE = Object.freeze({
   salon: {
@@ -16,9 +17,10 @@ export const GEOMETRIE = Object.freeze({
     surfaces: { sol: { x0: 16, x1: 368, y0: 150, y1: 212 }, mur: { x0: 106, x1: 336, y0: 40, y1: 140 }, plafond: { x0: 20, x1: 364, y: 10 } },
     obstacles: [],
     meubles: [
+      { id: 'latte', nom: 'Une latte du plancher', x: 68, y: 184, w: 28, h: 12, acces: [82, 196], action: 'indice' },
       { id: 'escalier', nom: 'Escalier vers la chambre', x: 6, y: 12, w: 92, h: 138, acces: [104, 166], passage: { vers: 'chambre', entree: 'escalier-bas', sortie: [64, 118], sens: 'haut' } },
       { id: 'etagere', nom: 'Étagère aux souvenirs', x: 106, y: 28, w: 54, h: 116, acces: [134, 166], coin: 'etagere' },
-      { id: 'bibliotheque', nom: 'Bibliothèque', x: 306, y: 36, w: 32, h: 108, acces: [322, 168], coin: 'bibliotheque' },
+      { id: 'porte-entree', nom: 'Entrée : sortir dans le quartier', x: 304, y: 30, w: 36, h: 120, acces: [322, 166], passage: { vers: 'rue', entree: 'porte-maison', sortie: [322, 150], sens: 'porte' } },
       { id: 'porte-jardin', nom: 'Porte du jardin', x: 344, y: 26, w: 34, h: 124, acces: [358, 166], passage: { vers: 'jardin', entree: 'porte-salon', sortie: [362, 150], sens: 'porte' } },
       { id: 'tele', nom: 'Coin cinéma', x: 296, y: 156, w: 44, h: 44, acces: [318, 206], coin: 'cinema' },
       { id: 'coffre', nom: 'Coffre aux trésors', x: 18, y: 164, w: 44, h: 36, acces: [72, 196], coin: 'coffre' },
@@ -30,6 +32,7 @@ export const GEOMETRIE = Object.freeze({
     surfaces: { sol: { x0: 16, x1: 368, y0: 152, y1: 212 }, mur: { x0: 262, x1: 376, y0: 30, y1: 140 }, plafond: { x0: 20, x1: 364, y: 8 } },
     obstacles: [{ cx: 320, cy: 188, rx: 50, ry: 12 }],
     meubles: [
+      { id: 'fissure', nom: 'Une fissure du mur', x: 266, y: 38, w: 22, h: 44, acces: [278, 166], action: 'indice' },
       { id: 'fuji', nom: 'Fenêtre sur le Fuji', x: 24, y: 16, w: 228, h: 112, acces: [138, 168], coin: 'vue' },
       { id: 'platine', nom: 'Platine à disques', x: 20, y: 124, w: 48, h: 40, acces: [52, 172], coin: 'musique' },
       { id: 'escalier-bas', nom: 'Escalier vers le salon', x: 256, y: 120, w: 42, h: 42, acces: [277, 170], passage: { vers: 'salon', entree: 'escalier', sortie: [279, 150], sens: 'bas' } },
@@ -43,6 +46,7 @@ export const GEOMETRIE = Object.freeze({
     surfaces: { sol: { x0: 8, x1: 376, y0: 140, y1: 212 } },
     obstacles: [{ cx: 112, cy: 172, rx: 64, ry: 22 }],
     meubles: [
+      { id: 'pied-lanterne', nom: 'Le pied de la lanterne', x: 194, y: 140, w: 28, h: 12, acces: [208, 156], action: 'indice' },
       { id: 'bassin', nom: 'Bassin aux carpes', x: 48, y: 150, w: 128, h: 44, acces: [112, 200], action: 'koi' },
       { id: 'lanterne', nom: 'Lanterne de pierre', x: 196, y: 102, w: 24, h: 48, acces: [208, 156], action: 'lanterne' },
       { id: 'porte-salon', nom: 'Porte du salon', x: 304, y: 32, w: 40, h: 84, acces: [324, 156], passage: { vers: 'salon', entree: 'porte-jardin', sortie: [324, 122], sens: 'porte' } },
@@ -58,6 +62,105 @@ export const GEOMETRIE = Object.freeze({
       { id: 'telescope', nom: 'Télescope', x: 188, y: 120, w: 30, h: 46, acces: [214, 172], coin: 'telescope' },
       { id: 'distributeur', nom: 'Distributeur de boissons', x: 330, y: 104, w: 34, h: 56, acces: [300, 172], action: 'distributeur' },
       { id: 'citerne', nom: 'Château d’eau', x: 8, y: 66, w: 56, h: 88, acces: [44, 172], action: 'citerne' },
+    ],
+  },
+  // ——— Le quartier ———
+  rue: {
+    sol: { x0: 8, x1: 376, y0: 158, y1: 186 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'pied-distributeur', nom: 'Sous le distributeur', x: 52, y: 148, w: 26, h: 10, acces: [64, 166], action: 'indice' },
+      { id: 'avis-poteau', nom: 'Le poteau électrique', x: 144, y: 62, w: 14, h: 24, acces: [152, 166], action: 'indice' },
+      { id: 'porte-maison', nom: 'La maison', x: 10, y: 92, w: 40, h: 62, acces: [30, 166], passage: { vers: 'salon', entree: 'porte-entree', sortie: [30, 152], sens: 'porte' } },
+      { id: 'porte-cinema', nom: 'Le cinéma', x: 84, y: 98, w: 44, h: 56, acces: [106, 166], passage: { vers: 'cinema', entree: 'porte-rue', sortie: [106, 152], sens: 'porte' } },
+      { id: 'porte-bibliotheque', nom: 'La bibliothèque', x: 174, y: 98, w: 38, h: 56, acces: [193, 166], passage: { vers: 'bibliotheque', entree: 'porte-rue', sortie: [193, 152], sens: 'porte' } },
+      { id: 'porte-musee', nom: 'Le musée', x: 254, y: 98, w: 40, h: 56, acces: [274, 166], passage: { vers: 'musee', entree: 'porte-rue', sortie: [274, 152], sens: 'porte' } },
+      { id: 'escalier-gare', nom: 'La gare', x: 320, y: 88, w: 62, h: 68, acces: [350, 166], passage: { vers: 'gare', entree: 'sortie-gare', sortie: [352, 152], sens: 'bas' } },
+      { id: 'taxi', nom: 'Taxi pour la boîte de nuit', x: 136, y: 180, w: 92, h: 34, acces: [182, 184], passage: { vers: 'club', entree: 'taxi-retour', sortie: [182, 196], sens: 'taxi' } },
+      { id: 'jihanki', nom: 'Distributeur de boissons', x: 54, y: 112, w: 22, h: 44, acces: [64, 166], action: 'distributeur' },
+    ],
+  },
+  cinema: {
+    sol: { x0: 16, x1: 368, y0: 154, y1: 190 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'cabine', nom: 'La lucarne de la cabine', x: 362, y: 0, w: 22, h: 12, acces: [340, 166], action: 'indice' },
+      { id: 'siege-f13', nom: 'Un fauteuil du rang F', x: 130, y: 196, w: 24, h: 20, acces: [142, 172], action: 'indice' },
+      { id: 'porte-rue', nom: 'Sortie vers la rue', x: 4, y: 72, w: 36, h: 82, acces: [26, 166], passage: { vers: 'rue', entree: 'porte-cinema', sortie: [22, 152], sens: 'porte' } },
+      { id: 'dvd', nom: 'Présentoir à DVD', x: 44, y: 78, w: 34, h: 76, acces: [62, 166], coin: 'cinema' },
+      { id: 'ecran', nom: 'L’écran', x: 86, y: 10, w: 212, h: 100, acces: [192, 160], coin: 'cinema' },
+      { id: 'popcorn', nom: 'Stand de pop-corn', x: 308, y: 84, w: 66, h: 70, acces: [326, 166], action: 'popcorn' },
+    ],
+  },
+  bibliotheque: {
+    sol: { x0: 16, x1: 368, y0: 156, y1: 208 },
+    surfaces: {},
+    obstacles: [{ cx: 192, cy: 184, rx: 52, ry: 10 }],
+    meubles: [
+      { id: 'haut-echelle', nom: 'Le haut de l’échelle', x: 258, y: 8, w: 24, h: 18, acces: [300, 166], action: 'indice' },
+      { id: 'fichier', nom: 'Le fichier des lecteurs', x: 156, y: 126, w: 34, h: 28, acces: [172, 166], action: 'indice' },
+      { id: 'porte-rue', nom: 'Sortie vers la rue', x: 4, y: 70, w: 36, h: 84, acces: [26, 166], passage: { vers: 'rue', entree: 'porte-bibliotheque', sortie: [22, 154], sens: 'porte' } },
+      { id: 'rayons', nom: 'Rayon des contes et fiches', x: 44, y: 16, w: 106, h: 138, acces: [100, 166], coin: 'bibliotheque' },
+      { id: 'manga', nom: 'Rayon manga et romans', x: 236, y: 16, w: 140, h: 138, acces: [300, 166], coin: 'bibliotheque' },
+      { id: 'table', nom: 'Table de lecture', x: 136, y: 160, w: 112, h: 30, acces: [192, 200], action: 'lecture' },
+    ],
+  },
+  musee: {
+    sol: { x0: 16, x1: 368, y0: 160, y1: 208 },
+    surfaces: {},
+    obstacles: [{ cx: 192, cy: 188, rx: 34, ry: 7 }],
+    meubles: [
+      { id: 'coin-or', nom: 'Le coin du paravent', x: 226, y: 74, w: 14, h: 14, acces: [220, 166], action: 'indice' },
+      { id: 'cartel-grue', nom: 'Le cartel de la grue', x: 174, y: 92, w: 38, h: 11, acces: [192, 166], action: 'indice' },
+      { id: 'tableau-encre', nom: 'Paysage à l’encre', x: 30, y: 26, w: 72, h: 62, acces: [66, 166], action: 'tableau' },
+      { id: 'tableau-grue', nom: 'Grue sur fond d’or', x: 146, y: 22, w: 92, h: 66, acces: [192, 166], action: 'tableau' },
+      { id: 'tableau-vagues', nom: 'Étoffe aux vagues', x: 282, y: 26, w: 60, h: 62, acces: [312, 166], action: 'tableau' },
+      { id: 'vitrines', nom: 'Vitrines des souvenirs', x: 22, y: 104, w: 316, h: 52, acces: [192, 170], coin: 'etagere' },
+      { id: 'porte-rue', nom: 'Sortie vers la rue', x: 346, y: 70, w: 36, h: 86, acces: [360, 168], passage: { vers: 'rue', entree: 'porte-musee', sortie: [362, 156], sens: 'porte' } },
+    ],
+  },
+  gare: {
+    sol: { x0: 10, x1: 330, y0: 160, y1: 206 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'objets-trouves', nom: 'Le panneau des objets trouvés', x: 226, y: 32, w: 30, h: 24, acces: [240, 166], action: 'indice' },
+      { id: 'train', nom: 'Le train', x: 0, y: 64, w: 316, h: 92, acces: [160, 164], passage: { vers: 'escale', entree: 'retour', sortie: [150, 150], sens: 'train', choix: 'train' } },
+      { id: 'panneau', nom: 'Tableau des départs', x: 120, y: 4, w: 96, h: 28, acces: [168, 170], coin: 'departs' },
+      { id: 'sortie-gare', nom: 'Escalier vers la rue', x: 330, y: 92, w: 54, h: 96, acces: [326, 178], passage: { vers: 'rue', entree: 'escalier-gare', sortie: [356, 132], sens: 'haut' } },
+    ],
+  },
+  aeroport: {
+    sol: { x0: 10, x1: 374, y0: 160, y1: 208 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'navette', nom: 'Navette pour la gare', x: 4, y: 82, w: 40, h: 76, acces: [26, 168], passage: { vers: 'gare', entree: 'train', sortie: [22, 156], sens: 'train' } },
+      { id: 'tableau-vols', nom: 'Tableau des vols', x: 52, y: 18, w: 96, h: 58, acces: [100, 166], coin: 'departs' },
+      { id: 'embarquement', nom: 'Porte d’embarquement', x: 296, y: 56, w: 80, h: 100, acces: [334, 166], passage: { vers: 'escale', entree: 'retour', sortie: [336, 154], sens: 'avion', choix: 'avion' } },
+    ],
+  },
+  club: {
+    sol: { x0: 16, x1: 368, y0: 160, y1: 208 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'flyer', nom: 'Un vieux flyer', x: 98, y: 84, w: 16, h: 20, acces: [104, 166], action: 'indice' },
+      { id: 'taxi-retour', nom: 'Sortie : taxi pour rentrer', x: 4, y: 76, w: 38, h: 82, acces: [26, 168], passage: { vers: 'rue', entree: 'taxi', sortie: [22, 156], sens: 'taxi' } },
+      { id: 'dj', nom: 'Platines du DJ', x: 140, y: 86, w: 104, h: 64, acces: [192, 166], action: 'dj' },
+      { id: 'bar', nom: 'Le bar', x: 300, y: 92, w: 80, h: 62, acces: [330, 168], action: 'bar' },
+    ],
+  },
+  // ——— L'escale (le lieu change selon la destination choisie) ———
+  escale: {
+    sol: { x0: 10, x1: 374, y0: 160, y1: 208 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'retour', nom: 'Rentrer', x: 4, y: 96, w: 52, h: 62, acces: [34, 170], passage: { vers: 'gare', entree: 'train', sortie: [26, 158], sens: 'train', retour: true } },
+      { id: 'paysage', nom: 'Le paysage', x: 70, y: 10, w: 310, h: 140, acces: [220, 168], coin: 'vue' },
     ],
   },
 });

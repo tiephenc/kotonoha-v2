@@ -45,7 +45,7 @@ function accueil(ctx) {
       h('h1', { tabindex: '-1' }, 'Jeux pour passer le temps'),
       h('p', { class: 'sd-chapeau' }, 'Pas de japonais, rien à réussir, rien à perdre, pas de chronomètre. Jouez le temps que vous voulez et partez quand vous voulez. Aucun son ne démarre sans votre geste.')),
     h('nav', { class: 'jx-jardin', 'aria-label': 'Les huit expériences du jardin' }, h('div', { class: 'jx-chemin', 'aria-hidden': 'true' }), ...lieux),
-    h('p', { class: 'jx-liens' }, h('a', { class: 'lnk', href: hashPour('detente') }, 'Aller à la salle lofi'), retour ? h('a', { class: 'lnk', href: retour }, 'Reprendre l’étude') : null),
+    h('p', { class: 'jx-liens' }, h('a', { class: 'lnk', href: hashPour('maison') }, 'Aller à la maison'), retour ? h('a', { class: 'lnk', href: retour }, 'Reprendre l’étude') : null),
     h('details', { class: 'jx-pourquoi' }, h('summary', {}, 'Pourquoi ces pauses, et ce qu’elles ne promettent pas'),
       h('p', {}, 'Une méta-analyse de 22 études (Albulescu et al., 2022) associe les micro-pauses de moins de dix minutes à un peu plus de vitalité et un peu moins de fatigue ressenties ; l’effet sur la performance n’y est pas significatif en général. Ces jeux ne promettent donc rien d’autre qu’un moment agréable.')));
 }

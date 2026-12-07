@@ -145,3 +145,27 @@ a.mai-piece-lien:hover { background: var(--color-surface-2); }
 .mai-ech-fermee { color: var(--color-text-2); }
 
 @media (max-width: 599.98px) { .mai-bulle { display: none; } .mai-panneau { padding: var(--space-4); } .ech-tete { grid-template-columns: 1fr; } .ech-devanture { max-width: 220px; } }
+
+/* ——— Lieux groupés (maison, quartier, escale) ——— */
+.mai-pieces { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.mai-lieux-titre { margin: 0 0 var(--space-1); font: var(--type-meta); color: var(--color-text-2); }
+
+/* ——— Plein écran de la pièce (API Fullscreen, ou figure fixée sur tout l'écran quand elle manque) ——— */
+.mai-piece figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mai-plein-btn { min-height: 44px; }
+.mai-annonce-plein { display: none; }
+.mai-piece:fullscreen, .mai-piece.mai-plein { display: flex; flex-direction: column; justify-content: center; margin: 0; border: 0; border-radius: 0; background: #0E0B16; }
+.mai-piece.mai-plein { position: fixed; inset: 0; z-index: 1000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.mai-piece:fullscreen .mai-cadre, .mai-piece.mai-plein .mai-cadre { width: 100%; max-width: min(100vw, calc((100dvh - 64px) * 384 / 216)); }
+.mai-piece:fullscreen figcaption, .mai-piece.mai-plein figcaption { justify-content: flex-end; padding: var(--space-2); background: transparent; }
+.mai-piece:fullscreen figcaption > span, .mai-piece.mai-plein figcaption > span { display: none; }
+.mai-piece:fullscreen .mai-annonce-plein, .mai-piece.mai-plein .mai-annonce-plein { display: block; min-height: 1.4em; margin: var(--space-1) auto 0; padding: 0 var(--space-3); font: var(--type-meta); color: #F7F0E0; text-align: center; }
+html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
+
+/* ——— Cinéma : boîtiers de DVD ; départs ——— */
+.mai-carnet-dvd .mai-recos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
+.mai-dvd { padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 8px); border-radius: 4px; border: var(--border-hair) solid var(--color-border);
+  background: linear-gradient(90deg, #1E1A2A 0 8px, var(--color-surface) 8px); }
+.mai-departs { display: grid; gap: var(--space-2); padding: 0; margin: 0 0 var(--space-4); list-style: none; }
+.mai-depart { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.mai-depart-ferme { color: var(--color-text-2); }

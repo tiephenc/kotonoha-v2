@@ -16,7 +16,7 @@ export const TYPES = Object.freeze({
   deco: { nom: 'Décoration', lieu: 'Décor de la maison' },
   histoire: { nom: 'Histoire', lieu: 'Bibliothèque' },
   fiche: { nom: 'Fiche culture', lieu: 'Bibliothèque' },
-  recos: { nom: 'Carnet de recommandations', lieu: 'Coin cinéma' },
+  recos: { nom: 'Carnet de recommandations', lieu: 'Cinéma ou bibliothèque' },
   piece: { nom: 'Clé', lieu: 'Trousseau de la maison' },
 });
 
@@ -51,7 +51,7 @@ const FONDS = Object.freeze({
     it({ id: 'fiche-train', type: 'fiche', cle: 'rouleau', nom: 'Prendre le train à Tokyo', prix: 30, resume: 'Quais, correspondances et dernier train.',
       texte: ['À Tokyo, presque tout se fait en train ou en métro. On franchit le 改札{かいさつ} (le portillon) avec un billet, le 切符{きっぷ}, ou plus souvent avec une carte rechargeable que l’on pose sur le lecteur.', 'Les annonces indiquent la voie : « 3番線{ばんせん} », voie 3. Un 各駅停車{かくえきていしゃ} s’arrête à toutes les gares ; un 快速{かいそく} en saute. Pour changer de ligne, on fait un 乗{の}り換{か}え.', 'Dans la voiture, on parle bas et on ne téléphone pas. Le soir, gare au 終電{しゅうでん}, le dernier train : après lui, il reste le taxi ou l’attente du premier train.'],
       mots: [['駅{えき}', 'gare'], ['切符{きっぷ}', 'billet'], ['改札{かいさつ}', 'portillon d’accès'], ['〜番線{ばんせん}', 'voie n°…'], ['乗{の}り換{か}え', 'correspondance'], ['終電{しゅうでん}', 'dernier train']] }),
-    it({ id: 'recos-films', type: 'recos', cle: 'clap', nom: 'Carnet : films du quotidien', prix: 40, resume: 'Quatre films où l’on parle comme tous les jours.',
+    it({ id: 'recos-films', type: 'recos', rayon: 'cinema', cle: 'clap', nom: 'Carnet : films du quotidien', prix: 40, resume: 'Quatre films où l’on parle comme tous les jours.',
       recos: [
         { titre: 'Mon voisin Totoro', ja: 'となりのトトロ', auteur: 'Miyazaki Hayao', annee: 1988, genre: 'Animation', pourquoi: 'Deux sœurs à la campagne : un japonais familial, simple et chaleureux, idéal dès le N5.' },
         { titre: 'Voyage à Tokyo', ja: '東京物語{とうきょうものがたり}', auteur: 'Ozu Yasujirō', annee: 1953, genre: 'Film', pourquoi: 'Des parents rendent visite à leurs enfants : phrases polies, lentes et claires, formules de la vie de famille.' },
@@ -89,7 +89,7 @@ const FONDS = Object.freeze({
     it({ id: 'fiche-onsen', type: 'fiche', cle: 'rouleau', nom: 'Aux bains : l’onsen', ja: '温泉{おんせん}', prix: 50, resume: 'Les gestes du bain thermal.',
       texte: ['Un 温泉{おんせん} est un bain alimenté par une source chaude naturelle. Hakone en compte de nombreux, à une heure et demie de Tokyo.', 'On se lave entièrement avant d’entrer dans le bain : le bassin sert à se détendre, pas à se laver. On commence par la かけ湯{ゆ}, de l’eau versée sur le corps.', 'La petite serviette ne va pas dans l’eau : on la pose à côté, ou sur la tête. Le bain en plein air s’appelle 露天風呂{ろてんぶろ}. Certains établissements refusent encore les tatouages : mieux vaut se renseigner.'],
       mots: [['温泉{おんせん}', 'source chaude, bain thermal'], ['お湯{ゆ}', 'eau chaude'], ['お風呂{ふろ}', 'bain'], ['露天風呂{ろてんぶろ}', 'bain en plein air'], ['気持{きも}ちいい', 'ça fait du bien']] }),
-    it({ id: 'recos-series', type: 'recos', cle: 'tele', nom: 'Carnet : séries du quotidien', prix: 55, resume: 'Trois séries où le japonais est celui de tous les jours.',
+    it({ id: 'recos-series', type: 'recos', rayon: 'cinema', cle: 'tele', nom: 'Carnet : séries du quotidien', prix: 55, resume: 'Trois séries où le japonais est celui de tous les jours.',
       recos: [
         { titre: 'Midnight Diner', ja: '深夜食堂{しんやしょくどう}', auteur: 'd’après le manga d’Abe Yarō', annee: 2009, genre: 'Série', pourquoi: 'Un petit restaurant ouvert la nuit : des épisodes courts, des dialogues calmes et des noms de plats à chaque histoire.' },
         { titre: 'Le Gourmet solitaire', ja: '孤独{こどく}のグルメ', auteur: 'd’après Kusumi Masayuki et Taniguchi Jirō', annee: 2012, genre: 'Série', pourquoi: 'Un homme commande seul, au restaurant : le vocabulaire des menus, et beaucoup de pensées dites à voix haute.' },
@@ -127,7 +127,7 @@ const FONDS = Object.freeze({
     it({ id: 'fiche-kansai', type: 'fiche', cle: 'rouleau', nom: 'Le parler du Kansai', ja: '関西弁{かんさいべん}', prix: 75, resume: 'Les mots d’Osaka que l’on entend partout.',
       texte: ['À Osaka, Kyoto ou Kobe, on parle le 関西弁{かんさいべん}, très présent à la télévision et chez les humoristes. Quelques mots suffisent à le reconnaître.', 'おおきに pour « merci » ; ほんま pour « vraiment » (本当{ほんとう}) ; めっちゃ pour « très » ; あかん pour « ça ne va pas, c’est interdit ». La négation devient 〜へん : 分{わ}からへん, « je ne comprends pas ».', 'Et la réplique la plus célèbre, なんでやねん, « mais enfin, pourquoi ! », lancée par celui qui recadre son partenaire dans les duos comiques du 漫才{まんざい}.'],
       mots: [['おおきに', 'merci (Kansai)'], ['ほんま', 'vraiment'], ['めっちゃ', 'très'], ['あかん', 'ça ne va pas'], ['分{わ}からへん', 'je ne comprends pas']] }),
-    it({ id: 'recos-manga', type: 'recos', cle: 'livre', nom: 'Carnet : mangas pour apprendre', prix: 80, resume: 'Des mangas aux phrases courtes et quotidiennes.',
+    it({ id: 'recos-manga', type: 'recos', rayon: 'bibliotheque', cle: 'livre', nom: 'Carnet : mangas pour apprendre', prix: 80, resume: 'Des mangas aux phrases courtes et quotidiennes.',
       recos: [
         { titre: 'Yotsuba&!', ja: 'よつばと！', auteur: 'Azuma Kiyohiko', annee: 2003, genre: 'Manga', pourquoi: 'Une fillette découvre le monde : des phrases simples, beaucoup de furigana, idéal pour une première lecture en japonais.' },
         { titre: 'Chi, une vie de chat', ja: 'チーズスイートホーム', auteur: 'Konami Kanata', annee: 2004, genre: 'Manga', pourquoi: 'Un chaton et sa famille : très peu de texte, des répliques courtes et enfantines.' },
@@ -164,7 +164,7 @@ const FONDS = Object.freeze({
     it({ id: 'histoire-sadako', type: 'histoire', cle: 'livre', nom: 'Sadako et les mille grues', prix: 100, resume: 'L’histoire d’une enfant de Hiroshima.',
       texte: ['Sasaki Sadako a deux ans le 6 août 1945, quand la bombe atomique tombe sur Hiroshima. Elle survit et grandit ; c’est une enfant vive, qui aime courir.', 'En 1955, à douze ans, elle tombe malade : une leucémie, conséquence des radiations. À l’hôpital, elle se met à plier des grues de papier, avec l’espoir de guérir. Selon sa famille, elle en plie plus de mille.', 'Sadako meurt en octobre 1955. Ses camarades de classe lancent alors une collecte pour élever un monument aux enfants victimes de la bombe.', 'Inauguré en 1958 dans le parc du Mémorial de la paix, le monument des enfants, 原爆{げんばく}の子{こ}の像{ぞう}, montre une jeune fille levant une grue vers le ciel. On y lit : « Voici notre cri, voici notre prière : la paix dans le monde. »'],
       mots: [['平和{へいわ}', 'paix'], ['祈{いの}る', 'prier, souhaiter'], ['願{ねが}い', 'vœu'], ['記念碑{きねんひ}', 'monument commémoratif']] }),
-    it({ id: 'recos-animation', type: 'recos', cle: 'clap', nom: 'Carnet : films d’animation', prix: 105, resume: 'Quatre films d’animation à voir et revoir en japonais.',
+    it({ id: 'recos-animation', type: 'recos', rayon: 'cinema', cle: 'clap', nom: 'Carnet : films d’animation', prix: 105, resume: 'Quatre films d’animation à voir et revoir en japonais.',
       recos: [
         { titre: 'Le Voyage de Chihiro', ja: '千{せん}と千尋{ちひろ}の神隠{かみかく}し', auteur: 'Miyazaki Hayao', annee: 2001, genre: 'Animation', pourquoi: 'Un monde de bains et d’esprits : la politesse du travail (はい、分{わ}かりました) et beaucoup de vocabulaire du quotidien.' },
         { titre: 'Dans un recoin de ce monde', ja: 'この世界{せかい}の片隅{かたすみ}に', auteur: 'Katabuchi Sunao', annee: 2016, genre: 'Animation', pourquoi: 'La vie d’une jeune femme à Hiroshima et Kure pendant la guerre, dans le parler de la région.' },
@@ -201,7 +201,7 @@ const FONDS = Object.freeze({
     it({ id: 'fiche-hiver', type: 'fiche', cle: 'rouleau', nom: 'L’hiver au Japon', ja: '冬{ふゆ}', prix: 125, resume: 'Se réchauffer : kotatsu, nabe et bain au yuzu.',
       texte: ['Dans le nord, l’hiver est long et enneigé. À la maison, on se glisse sous le こたつ, une table basse chauffante couverte d’une couette, avec des mandarines à portée de main.', 'On mange un 鍋{なべ} : une marmite qui mijote au milieu de la table, où chacun se sert. Le 冬至{とうじ}, jour le plus court de l’année, on prend un bain avec des agrumes, le 柚子湯{ゆずゆ}.', 'Pour dire qu’il fait froid : 寒{さむ}い. Pour la chaleur agréable d’une pièce : 暖{あたた}かい ; d’une boisson : 温{あたた}かい.'],
       mots: [['冬{ふゆ}', 'hiver'], ['雪{ゆき}', 'neige'], ['寒{さむ}い', 'il fait froid'], ['鍋{なべ}', 'marmite, plat mijoté']] }),
-    it({ id: 'recos-livres', type: 'recos', cle: 'livre', nom: 'Carnet : romans japonais', prix: 130, resume: 'Quatre romans, à lire en français puis, un jour, en japonais.',
+    it({ id: 'recos-livres', type: 'recos', rayon: 'bibliotheque', cle: 'livre', nom: 'Carnet : romans japonais', prix: 130, resume: 'Quatre romans, à lire en français puis, un jour, en japonais.',
       recos: [
         { titre: 'Tant que le café est encore chaud', ja: 'コーヒーが冷{さ}めないうちに', auteur: 'Kawaguchi Toshikazu', annee: 2015, genre: 'Roman', pourquoi: 'Le titre est une leçon de grammaire : 〜ないうちに, « avant que… ne… ». Des chapitres courts autour d’un café.' },
         { titre: 'Le Restaurant de l’amour retrouvé', ja: '食堂{しょくどう}かたつむり', auteur: 'Ogawa Ito', annee: 2008, genre: 'Roman', pourquoi: 'Une jeune femme ouvre un restaurant : le vocabulaire de la cuisine, dans une langue douce.' },
@@ -215,7 +215,7 @@ const FONDS = Object.freeze({
       mots: [['熊{くま}', 'ours'], ['鮭{さけ}', 'saumon'], ['彫{ほ}る', 'sculpter'], ['北海道{ほっかいどう}', 'Hokkaidō']] }),
     it({ id: 'compagnon-enaga', type: 'compagnon', cle: 'enaga', nom: 'Shima-enaga', ja: 'シマエナガ', prix: 180, resume: 'La mésange à longue queue de Hokkaidō, toute blanche, surnommée « la fée des neiges ».' }),
     it({ id: 'glace', type: 'deco', emplacement: 'lampe', cle: 'glace', nom: 'Lanterne de glace', ja: '氷{こおり}のランタン', prix: 150, resume: 'Une lanterne taillée dans la glace, avec sa bougie.' }),
-    it({ id: 'recos-ressources', type: 'recos', cle: 'rouleau', nom: 'Carnet : pour continuer', prix: 150, resume: 'De quoi lire et pratiquer après le parcours.',
+    it({ id: 'recos-ressources', type: 'recos', rayon: 'bibliotheque', cle: 'rouleau', nom: 'Carnet : pour continuer', prix: 150, resume: 'De quoi lire et pratiquer après le parcours.',
       recos: [
         { titre: 'NEWS WEB EASY', ja: 'ニュースウェブイージー', auteur: 'NHK', annee: null, genre: 'Site', pourquoi: 'Des nouvelles du jour réécrites en japonais simple, avec furigana et enregistrement audio.' },
         { titre: 'Aozora Bunko', ja: '青空文庫{あおぞらぶんこ}', auteur: 'Bibliothèque numérique bénévole', annee: null, genre: 'Site', pourquoi: 'Des milliers d’œuvres japonaises du domaine public, gratuites, dont Sōseki et Akutagawa.' },
@@ -225,13 +225,26 @@ const FONDS = Object.freeze({
   ],
 });
 
-/** Pièces de la maison. Le salon et la chambre sont ouverts ; le jardin et le toit s'ouvrent avec une clé achetée en voyage. */
+/**
+ * Pièces et lieux. Le salon et la chambre sont ouverts ; le jardin et le toit s'ouvrent avec une clé achetée en voyage. Le quartier
+ * (`zone`) s'ouvre par la porte d'entrée ; `acces` : on y va en train ou en taxi ; `coin` : le coin ouvert en y arrivant par la liste.
+ */
 export const PIECES = Object.freeze([
   { id: 'salon', nom: 'Le salon', resume: 'Tatamis, étagère aux souvenirs, bibliothèque et coin cinéma.' },
   { id: 'chambre', nom: 'La chambre du Fuji', resume: 'Une grande fenêtre sur le mont Fuji, le futon et la platine.' },
   { id: 'jardin', nom: 'Le jardin', resume: 'Bambous, bassin aux carpes, lanterne de pierre et engawa.', cle: 'cle-jardin' },
   { id: 'toit', nom: 'Le toit', resume: 'Tokyo au loin, néons, distributeur et télescope.', cle: 'cle-toit' },
+  { id: 'rue', nom: 'La rue du quartier', zone: 'quartier', resume: 'Devant la maison : le cinéma, la bibliothèque, le musée, la gare et la station de taxis.' },
+  { id: 'cinema', nom: 'Le cinéma', zone: 'quartier', coin: 'cinema', resume: 'Une petite salle de quartier et son présentoir à DVD.' },
+  { id: 'bibliotheque', nom: 'La bibliothèque', zone: 'quartier', coin: 'bibliotheque', resume: 'Contes, fiches culture, mangas et romans.' },
+  { id: 'musee', nom: 'Le musée', zone: 'quartier', coin: 'etagere', resume: 'Peintures, étoffes, et vos souvenirs de voyage en vitrine.' },
+  { id: 'gare', nom: 'La gare', zone: 'quartier', coin: 'departs', resume: 'Les trains pour Kamakura, Hakone, Nikkō, et la navette de l’aéroport.' },
+  { id: 'aeroport', nom: 'L’aéroport', zone: 'quartier', coin: 'departs', acces: 'train', resume: 'Les vols vers les étapes atteintes du voyage.' },
+  { id: 'club', nom: 'La boîte de nuit', zone: 'quartier', acces: 'taxi', resume: 'On y va en taxi : piste lumineuse, boule à facettes et platines.' },
+  { id: 'escale', nom: 'L’escale', zone: 'escale', coin: 'vue', resume: 'Le lieu où le train ou l’avion vous a déposé.' },
 ]);
+/** Pièces de la maison elle-même (où l'on pose ses objets et où vivent les compagnons). */
+export const PIECES_MAISON = Object.freeze(PIECES.filter((p) => !p.zone));
 export const PIECE_ID = Object.freeze(Object.fromEntries(PIECES.map((p) => [p.id, p])));
 
 /** Surfaces où l'on pose un objet : sol (posé), mur (accroché), plafond (suspendu). */
