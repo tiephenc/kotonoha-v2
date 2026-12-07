@@ -97,8 +97,8 @@ function exterieurTrain(g, moment, t) {
   return tun;
 }
 function reflets(g, t, fort) {
-  g.save(); g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.clip(); g.globalAlpha = fort ? 0.4 : 0.13;
-  g.globalAlpha = fort ? 0.22 : 0.07;
+  g.save(); g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.clip();
+  g.globalAlpha = fort ? 0.12 : 0.06;
   for (const [x, c] of [[78, '#D8D4CC'], [190, '#B8BCC4'], [300, '#C8BCA8']]) {
     g.fillStyle = c; g.beginPath(); g.ellipse(x, F.y + 44, 9, 11, 0, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.moveTo(x - 10, F.y + 58); g.quadraticCurveTo(x, F.y + 52, x + 10, F.y + 58); g.lineTo(x + 18, F.y + F.h); g.lineTo(x - 18, F.y + F.h); g.closePath(); g.fill();
@@ -152,9 +152,9 @@ function bus(g, moment, t) {
   R(g, 20, 180, 54, 30, '#4A4E58'); R(g, 24, 184, 46, 8, '#1A1C22'); R(g, 28, 186, 38, 4, '#60E080'); R(g, 30, 196, 34, 10, '#6E727C'); R(g, 32, 198, 30, 2, '#14161C'); // la boîte à monnaie
   R(g, 160, 0, 64, 12, '#22262E'); R(g, 163, 2, 58, 8, nuit ? '#1A1C2A' : '#5E6E8E'); // le rétroviseur intérieur
   R(g, 120, 12, 144, 9, '#14161C'); g.save(); g.beginPath(); g.rect(122, 13, 140, 7); g.clip(); texte(g, '12  ONSEN  JINJA', 262 - ((t * 16) % 200), 14, '#F0A030'); g.restore();
-  for (const [x, c, sw] of [[112, '#2A2420', 0], [290, '#C8C4BC', 1.3]]) { const b = Math.round(Math.sin(t * 3 + sw) * 1 + vir * 0.03); R(g, x - 16 + b, 176, 32, 12, '#4A4E66'); R(g, x - 8 + b, 158, 16, 20, c); R(g, x - 9 + b, 162, 1, 10, c); R(g, x + 8 + b, 162, 1, 10, c); R(g, x - 3 + b, 176, 6, 3, '#D8A884'); if (sw) R(g, x - 9 + b, 158, 18, 3, '#6E5A48'); }
+  for (const [x, c, sw] of [[112, '#2A2420', 0], [290, '#C8C4BC', 1.3]]) { const b = Math.round(Math.sin(t * 3 + sw) * 1 + vir * 0.03); R(g, x - 16 + b, 176, 32, 12, '#4A4E66'); R(g, x - 5 + b, 156, 10, 2, c); R(g, x - 7 + b, 158, 14, 2, c); R(g, x - 8 + b, 160, 16, 14, c); R(g, x - 7 + b, 174, 14, 2, c); R(g, x - 9 + b, 165, 1, 5, '#D8A884'); R(g, x + 8 + b, 165, 1, 5, '#D8A884'); R(g, x - 3 + b, 176, 6, 3, '#D8A884'); if (sw) { R(g, x - 4 + b, 157, 8, 1, '#E8E4DC'); R(g, x - 7 + b, 160, 3, 1, '#A8A49A'); } }
   for (const x of [96, 268]) { R(g, x, 186, 60, 30, '#2C4A7E'); R(g, x, 186, 60, 3, '#4E72A8'); for (let k = 0; k < 60; k += 4) R(g, x + k, 190, 2, 26, '#24406E'); R(g, x + 6, 182, 48, 6, '#8C9098'); }
-  R(g, 330, 160, 14, 14, '#E8E4DC'); R(g, 332, 162, 10, 10, Math.sin(t * 1.2) > 0 ? '#E8463C' : '#8E2A24'); // le bouton d'arrêt (lent)
+  R(g, 336, 22, 3, 154, '#D8B84A'); R(g, 336, 22, 1, 154, '#F0D878'); R(g, 330, 140, 14, 14, '#E8E4DC'); R(g, 332, 142, 10, 10, Math.sin(t * 1.2) > 0 ? '#E8463C' : '#8E2A24'); // le bouton d'arrêt (lent)
   R(g, 0, 22, W, 2, '#C9CDD4');
   for (let x = 40; x < W; x += 60) { const b = Math.round(Math.sin(t * 3 + x) * 2 + vir * 0.04); R(g, x + b, 24, 1, 10, '#8C9098'); R(g, x + b - 4, 33, 9, 7, '#E9C46A'); R(g, x + b - 2, 35, 5, 3, '#22262E'); }
 }
@@ -165,9 +165,9 @@ function velo(g, moment, t) {
   fondCiel(g, moment, 0, 0, W, 100); astres(g, moment, 0, 0, W, 90, t); nuages(g, moment, 0, 0, W, 70, t, 4, 2, 40);
   oiseaux(g, 30, 30, 200, t * 0.7, nuit ? '#C9CDD4' : '#2F2A36');
   // la mer, ses reflets, les îlots et le torii sur son rocher
-  motif(g, 0, 96, 220, 60, (px, py) => { const ly = py - 96; if (px > 160 + ly * 0.9) return null; if ((px * 3 + ly * 7 + Math.floor(t * 20)) % 29 === 0) return '#F4F8FC'; return trame(nuit ? ['#2A3A6A', '#141E40'] : [mix('#7EB4D8', hz, 0.3), '#3B6E8C', '#2C4A7E'], ly / 60, px, py); });
+  motif(g, 0, 96, 260, 60, (px, py) => { const ly = py - 96; if ((px * 3 + ly * 7 + Math.floor(t * 20)) % 29 === 0) return '#F4F8FC'; return trame(nuit ? ['#2A3A6A', '#141E40'] : [mix('#7EB4D8', hz, 0.3), '#3B6E8C', '#2C4A7E'], ly / 60, px, py); });
   const sx = moment === 'soir' ? 70 : 40; if (!nuit || moment === 'soir') for (let i = 0; i < 10; i++) if (Math.sin(t * 3 + i * 2.1) > 0.2) R(g, sx + Math.sin(t + i) * 6 - i, 100 + i * 4, 6 + i, 1, `rgba(255,240,200,${(0.6 - i * 0.05).toFixed(2)})`);
-  const ix = 40 - ((t * 3) % 300) + 300;
+  const ix = 100 - ((t * 3) % 180);
   R(g, ix, 92, 34, 6, nuit ? '#141420' : '#4E5E4A'); R(g, ix + 6, 88, 18, 5, nuit ? '#1A1A28' : '#3E5E3A');
   R(g, ix + 12, 76, 2, 14, '#D9482E'); R(g, ix + 22, 76, 2, 14, '#D9482E'); R(g, ix + 9, 76, 18, 2, '#2F2A26'); R(g, ix + 11, 80, 14, 1, '#D9482E');
   motif(g, 0, 148, 240, 68, (px, py) => { const ly = py - 148; if (ly < 6) return ly === 0 ? '#E8E4DC' : trame(['#C9C2B5', '#A8A49A'], ly / 6, px, py); return (px * 7 + py * 3) % 23 === 0 ? '#B8A880' : trame(['#E0D0A8', '#D0BC90', '#C0AC80'], (ly - 6) / 62, px, py); });
@@ -175,11 +175,11 @@ function velo(g, moment, t) {
   // les tétrapodes sur la digue
   for (let k = 0; k < 5; k++) { const u = ((t * 0.8 + k / 5) % 1), x = 150 - u * 160 + u * u * 10, y = 112 + u * u * 50, s = 2 + u * 9; R(g, x, y, s * 2, s, '#A8A49A'); R(g, x + s * 0.6, y - s * 0.6, s * 0.8, s * 1.6, '#8C8478'); }
   // les collines, les maisons du port, le linge qui sèche
-  motif(g, 140, 64, W - 140, 152, (px, py) => { const ly = py - 64, bord = 30 - (px - 140) * 0.06 + Math.sin(px * 0.07) * 5; if (ly < bord) return null; return trame(nuit ? ['#1A2A1E', '#0E1810'] : ['#9DBB5E', '#6E9440', '#4B6E2E'], (ly - bord) / 60, px, py); });
+  motif(g, 140, 64, W - 140, 152, (px, py) => { const ly = py - 64, bord = 30 - (px - 140) * 0.06 + Math.sin(px * 0.07) * 5 + Math.max(0, 50 - (px - 140)) ** 2 / 40; if (ly < bord) return null; return trame(nuit ? ['#1A2A1E', '#0E1810'] : ['#9DBB5E', '#6E9440', '#4B6E2E'], (ly - bord) / 60, px, py); });
   for (let i = 0; i < 4; i++) { const x = 250 + ((i * 47 - t * 5) % 160 + 160) % 160, y = 86 + (i % 2) * 6; R(g, x, y, 18, 10, nuit ? '#3A3644' : '#E8DCC0'); R(g, x - 2, y - 4, 22, 4, '#3A3F4A'); if (nuit) R(g, x + 6, y + 3, 4, 3, '#FFD98A'); else { R(g, x + 2, y + 2, 14, 1, '#8C8478'); for (let k = 0; k < 3; k++) R(g, x + 3 + k * 5, y + 3, 3, 3, ['#F2F2EE', '#8AC8F0', '#F7C6D2'][k]); } }
   // la route, la ligne, le garde-corps qui défile
   motif(g, 0, 96, W, 120, (px, py) => { const ly = py - 96, cx = 228, l = 8 + ly * 1.5; if (Math.abs(px - cx) > l) return null; if (Math.abs(px - (cx - l + 6)) < 1.2 && ly > 8) return '#F2F2EE'; if (Math.abs(px - cx) < 1 && ((ly + Math.floor(t * 60)) % 16) < 8) return '#F2F2EE'; return trame(['#7A7A80', '#5E5E66'], ly / 120, px, py); });
-  for (let k = 0; k < 8; k++) { const u = ((t * 1.1 + k / 8) % 1), ly = u * u * 120, x = 228 - (8 + ly * 1.5) - 6 - u * 10; R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 4 + u * 18, '#C9CDD4'); R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 1, '#F4F6F8'); }
+  for (let k = 0; k < 8; k++) { const u = ((t * 1.1 + k / 8) % 1), ly = u * u * 120, x = 228 - (8 + ly * 1.5) - 1 - u * 3; R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 4 + u * 18, '#C9CDD4'); R(g, x, 96 + ly - 4 - u * 18, 1 + u * 3, 1, '#F4F6F8'); }
   for (let k = 0; k < 3; k++) { const u = ((t * 0.7 + k / 3) % 1), ly = u * u * 120, x = 228 + 8 + ly * 1.5 + 10 + u * 20; R(g, x, 96 + ly - 20 - u * 80, 2 + u * 4, 20 + u * 80, '#6E5A48'); R(g, x - 6 - u * 10, 96 + ly - 24 - u * 84, 14 + u * 20, 2, '#4A4E58'); }
   // un distributeur de boissons au bord de la route, qui passe
   { const u = ((t * 0.7 + 0.5) % 1), ly = u * u * 120, x = 228 + 14 + ly * 1.7, s = 1 + u * 7; if (u > 0.15) { R(g, x, 96 + ly - s * 7, s * 4, s * 7, nuit ? '#E8E4DC' : '#C0342A'); R(g, x + s * 0.5, 96 + ly - s * 6, s * 3, s * 2.5, '#8AC8F0'); if (nuit) halo(g, x + s * 2, 96 + ly - s * 4, s * 8, '220,240,255', 0.35); } }
@@ -224,9 +224,16 @@ function taxi(g, moment, t) {
   g.strokeStyle = '#1A1620'; g.lineWidth = 5; g.beginPath(); g.ellipse(300, 196, 40, 18, 0, Math.PI, Math.PI * 2); g.stroke();
   for (const x of [266, 326]) { R(g, x, 186, 9, 7, '#F4F2EC'); R(g, x + 1, 186, 7, 1, '#FFFFFF'); }
   for (const x of [14, W - 64]) {
-    motif(g, x, 128, 50, 48, (px, py) => { const lx = px - x, ly = py - 128, bord = Math.abs(lx - 25); if (ly < 8 && bord > 17 + ly) return null; if (bord > 24) return null;
-      const dentelle = ly < 22 + (lx % 6 < 3 ? 2 : 0); if (!dentelle) return trame(['#2E2A36', '#1E1A24'], (ly - 22) / 26, px, py);
-      return (lx % 4 === 1 && ly % 4 === 1) ? '#B8B2A6' : (lx + ly) % 7 === 0 ? '#FFFFFF' : '#ECE8DE'; });
+    motif(g, x, 128, 50, 48, (px, py) => { const lx = px - x, ly = py - 128, c = Math.abs(lx - 25);
+      if (ly < 28) { // l'appuie-tête, aux coins arrondis, sous sa housse de dentelle
+        if (c > 16 - Math.max(0, 5 - ly, ly - 23)) return null;
+        const feston = 15 + (Math.floor(lx / 3) % 2 ? 2 : 0);
+        if (ly > feston) return trame(['#3A3444', '#24202C'], (ly - 15) / 13, px, py);
+        return (lx % 4 === 1 && ly % 4 === 1) ? '#B8B2A6' : (lx + ly) % 7 === 0 ? '#FFFFFF' : ly === feston ? '#C8C2B6' : '#ECE8DE';
+      }
+      if (ly < 34) return Math.abs(c - 8) < 1.5 ? '#8C9098' : null; // les tiges
+      if (c > 25 - Math.max(0, 40 - ly)) return null; // le haut du dossier, arrondi
+      return trame(['#3A3444', '#22202A'], (ly - 34) / 14, px, py); });
   }
   R(g, 160, 0, 64, 14, '#2A2430'); R(g, 164, 2, 56, 9, '#5E6E8E');
   motif(g, 0, 0, W, H, (px, py) => (py < 8 || px < 6 || px > W - 7 ? '#14121A' : null));
@@ -266,9 +273,10 @@ function avion(g, moment, t) {
   g.strokeStyle = '#F4F0E8'; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, cy, rx + 8, ry + 8, 0, 0, Math.PI * 2); g.stroke();
   R(g, cx - 30, cy - ry - 6, 60, 5, '#D8D2C6'); R(g, cx - 30, cy - ry - 2, 60, 1, '#B8B2A6'); // le volet du hublot, relevé
   // le dossier du siège devant, l'écran, la tablette repliée
-  R(g, 228, 150, 156, 66, '#2C3448'); R(g, 228, 150, 156, 3, '#3E4A66'); R(g, 270, 160, 70, 40, '#14161C'); R(g, 272, 162, 66, 36, nuit ? '#1A2A4A' : '#2A4A6E');
-  for (let k = 0; k < 6; k++) R(g, 276 + k * 10, 186 - Math.round(Math.sin(k * 1.3) * 4), 6, 1, '#8AC8F0'); texte(g, 'TOKYO', 286, 168, '#E8E4DC');
-  R(g, 228, 204, 156, 2, '#1A2030'); R(g, 0, 196, 228, 20, '#5E5A52'); R(g, 0, 196, 228, 2, '#8C8478');
+  R(g, 0, 196, 284, 20, '#5E5A52'); R(g, 0, 196, 284, 2, '#8C8478');
+  R(g, 284, 138, 100, 78, '#2C3448'); R(g, 284, 138, 100, 3, '#3E4A66'); R(g, 284, 138, 3, 78, '#3E4A66'); R(g, 296, 150, 72, 40, '#14161C'); R(g, 298, 152, 68, 36, nuit ? '#1A2A4A' : '#2A4A6E');
+  for (let k = 0; k < 6; k++) R(g, 302 + k * 10, 178 - Math.round(Math.sin(k * 1.3) * 4), 6, 1, '#8AC8F0'); texte(g, 'TOKYO', 312, 158, '#E8E4DC');
+  R(g, 284, 200, 100, 2, '#1A2030');
 }
 
 /** Le trajet `sens` au moment `moment`, `t` secondes après le départ. */
