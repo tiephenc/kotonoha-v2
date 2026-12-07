@@ -42,13 +42,19 @@ const COINS = Object.freeze([
   { id: 'departs', titre: 'Départs', piece: 'gare' },
   { id: 'musique', titre: 'Musique' },
   { id: 'telescope', titre: 'Télescope', piece: 'toit' },
-  { id: 'vue', titre: 'La vue' },
+  { id: 'vue', titre: 'Ce lieu' },
   { id: 'coffre', titre: 'Coffre aux trésors', piece: 'salon' },
   { id: 'jouer', titre: 'Jouer' },
   { id: 'carnet', titre: 'Carnet' },
+  { id: 'autour', titre: 'Autour de vous' },
+  { id: 'options', titre: 'Options' },
 ]);
-/** Groupes de la liste des lieux. */
-const GROUPES = Object.freeze([['maison', 'La maison', (p) => !p.zone], ['quartier', 'Le quartier', (p) => p.zone === 'quartier'], ['excursion', 'Excursions', (p) => p.zone === 'excursion'], ['escale', 'En escale', (p) => p.zone === 'escale']]);
+/** Les fenêtres à onglets de l'interface du jeu : le sac (inventaire) et les options. */
+const ONGLETS = Object.freeze({
+  sac: [['garde-robe', 'Tenues'], ['amenager', 'Objets'], ['compagnons', 'Compagnons'], ['coffre', 'Trésors']],
+  options: [['options', 'Réglages'], ['musique', 'Musique']],
+});
+const FENETRE_DE = Object.fromEntries(Object.entries(ONGLETS).flatMap(([f, l]) => l.map(([c]) => [c, f])));
 /** Mots japonais affichés pour chaque transport. */
 const TRANSPORT = Object.freeze({ train: '電車{でんしゃ}', avion: '飛行機{ひこうき}' });
 const COIN = Object.fromEntries(COINS.map((c) => [c.id, c]));
@@ -125,16 +131,17 @@ export function vue(ctx, r) {
   const args = r?.args ?? [];
   let piece = PIECE_ID[args[0]] ? args[0] : 'salon';
   const coinDemande = PIECE_ID[args[0]] ? args[1] : args[0];
-  let coin = COIN[coinDemande] ? coinDemande : (PIECE_ID[args[0]]?.coin ?? 'garde-robe');
+  // `coin` : la fenêtre ouverte par-dessus la scène (null : aucune) ; une adresse avec un coin l'ouvre à l'arrivée
+  let coin = COIN[coinDemande] ? coinDemande : null, ongletSac = 'garde-robe';
   let amenager = false, selection = null, vivant = true, tel = null;
   const maintenant = () => (ctx.maintenant ? ctx.maintenant() : Date.now());
   const racine = h('div', { class: 'vue vue-maison' });
-  const panneau = h('section', { class: 'mai-panneau', 'aria-labelledby': 'mai-titre-coin' });
+  const panneau = h('section', { class: 'mai-panneau' });
   const bourseEl = h('div', { class: 'mai-bourse' });
-  const navPieces = h('nav', { class: 'mai-pieces', 'aria-label': 'Lieux de la maison et du quartier' });
-  const navCoins = h('nav', { class: 'mai-coins', 'aria-label': 'Coins de la maison' });
   const annonce = h('p', { class: 'mai-annonce', role: 'status' });
-  const annoncePlein = h('p', { class: 'mai-annonce-plein', 'aria-hidden': 'true' });
+  // la bulle de dialogue, sur l'image : on la touche pour la fermer ; le lecteur d'écran lit `annonce`
+  const annoncePlein = h('p', { class: 'mai-dialogue', 'aria-hidden': 'true', hidden: true, on: { click: () => { annoncePlein.hidden = true; } } });
+  let minuteurBulle = 0;
   let s = null;
 
   const momentPiece = () => { const m = momentDe(maintenant()).moment, nuit = document.documentElement.dataset.theme === 'nuit'; return nuit ? (m === 'soir' ? 'soir' : 'nuit') : m === 'nuit' ? 'soir' : m; };
@@ -150,7 +157,7 @@ export function vue(ctx, r) {
   }
   s = etat();
   if (!s.ouvertes.includes(piece) || (piece === 'escale' && !ESCALE)) piece = 'salon';
-  if ((coin === 'telescope' && !s.ouvertes.includes('toit')) || (coin === 'carnet' && !s.arch.actif)) coin = 'garde-robe';
+  if ((coin === 'telescope' && !s.ouvertes.includes('toit')) || (coin === 'carnet' && !s.arch.actif)) coin = null;
 
   /** Destinations du train et de l'avion, ouvertes quand l'étape du voyage est atteinte. */
   const destinations = (par) => Object.entries(DESTINATIONS).filter(([, d]) => d.par === par).map(([id, d]) => ({ id, ...d, lieu: LIEU[id], ouverte: s.etapes.has(id) }));
@@ -180,20 +187,24 @@ export function vue(ctx, r) {
       vols: [...new Set(destinations('avion').filter((d) => d.ouverte).map((d) => d.tableau))],
     };
   }
-  const dire = (texte) => { annonce.textContent = ''; annonce.textContent = fr(texte); annoncePlein.textContent = annonce.textContent; };
+  const dire = (texte) => {
+    annonce.textContent = ''; annonce.textContent = fr(texte); annoncePlein.textContent = annonce.textContent; annoncePlein.hidden = !texte;
+    clearTimeout(minuteurBulle); minuteurBulle = setTimeout(() => { annoncePlein.hidden = true; }, 4000 + annonce.textContent.length * 45);
+  };
   const scene = creerScene({
     lire: lireScene,
-    surCoin: (c) => ouvrir(c, true),
+    surCoin: (c) => ouvrir(c),
     surAction: (action, cible) => agir(action, cible),
     surPose: (id, x, y) => enregistrer(() => poser(ctx, OBJET[id], piece, x, y), `${OBJET[id].nom} : déplacé.`),
-    surSelection: (id) => { selection = id; if (coin !== 'amenager') ouvrir('amenager'); else rendre(); },
+    surSelection: (id) => { selection = id; rendre(); },
     surAnnonce: dire,
     surPassage: (vers) => changerPiece(vers, null, true),
   });
 
   function agir(action, cible) {
     switch (action) {
-      case 'jouer': ouvrir('jouer', true); break;
+      case 'jouer': ouvrir('jouer'); break;
+      case 'toboggan': dire('Le bas du toboggan, qui descend du toit en tourbillonnant. Pour remonter, il faut repasser par la maison.'); break;
       case 'musique':
         if (musiqueJoue()) { arreterMusique(); dire('La musique s’arrête.'); }
         else dire(lancerMusique() ? `Musique : ${DISQUES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
@@ -210,10 +221,10 @@ export function vue(ctx, r) {
         break;
       }
       case 'citerne': dire('Le vieux château d’eau du toit ronronne doucement.'); break;
-      case 'depart': ouvrir('departs', true); break;
+      case 'depart': ouvrir('departs'); break;
       case 'popcorn': dire(etrange('popcorn') ?? 'Le pop-corn crépite dans sa cuve : ポップコーン, salé ou caramel.'); break;
       case 'indice': fouille(cible); break;
-      case 'lecture': dire('Une place libre à la table de lecture, sous la lampe verte.'); ouvrir('bibliotheque', true); break;
+      case 'lecture': dire('Une place libre à la table de lecture, sous la lampe verte.'); ouvrir('bibliotheque'); break;
       case 'tableau': dire(TABLEAUX[cible?.id] ?? 'Une œuvre du musée.'); break;
       case 'dj':
         if (musiqueJoue() && SON.disque === 'club') { arreterMusique(); dire('Le DJ coupe le son : la piste reprend son souffle.'); }
@@ -282,6 +293,7 @@ export function vue(ctx, r) {
   function voyager(id) {
     const d = DESTINATIONS[id];
     if (!d || !s.etapes.has(id) || scene.sonde?.().trajet) return;
+    fermerFenetre();
     ESCALE = { lieu: id, par: d.par };
     const depart = d.par === 'train' ? ['gare', 'train'] : ['aeroport', 'embarquement'];
     dire(`${d.par === 'train' ? 'En train' : 'En avion'} pour ${LIEU[id].name}.`);
@@ -289,6 +301,7 @@ export function vue(ctx, r) {
     changerPiece('escale', d.par);
   }
   function navette() {
+    fermerFenetre();
     if (piece === 'gare' && scene.partir('train', { vers: 'aeroport', entree: 'navette', sens: 'train' })) return;
     changerPiece('aeroport', 'train');
   }
@@ -296,11 +309,14 @@ export function vue(ctx, r) {
   const sons = h('button', { type: 'button', class: 'btn btn-secondaire mai-sons-btn', 'data-action': 'sons-nature', 'aria-pressed': 'true', hidden: true,
     on: { click: () => { SONS_NATURE = !SONS_NATURE; majAmbiance(); dire(SONS_NATURE ? 'Les sons de la nature reprennent.' : 'Les sons de la nature sont coupés.'); } } }, 'Couper les sons de la nature');
   /* ——— plein écran ——— */
-  const plein = h('button', { type: 'button', class: 'btn btn-secondaire mai-plein-btn', 'data-action': 'plein-ecran', 'aria-pressed': 'false', on: { click: () => basculerPlein() } }, 'Plein écran');
+  /** Un bouton de l'interface du jeu : un signe, et un libellé (masqué à l'œil sur petit écran, toujours lu). */
+  const boutonJeu = (props, signe, texte) => h('button', { type: 'button', class: 'mai-jeu-btn', ...props },
+    h('span', { class: 'mai-jeu-signe', 'aria-hidden': 'true' }, signe), h('span', { class: 'mai-jeu-txt' }, texte));
+  const plein = boutonJeu({ 'data-action': 'plein-ecran', 'aria-pressed': 'false', on: { click: () => basculerPlein() } }, '⛶', 'Plein écran');
   const estPlein = () => elementPlein() === figure || figure.classList.contains('mai-plein');
   function majPlein() {
     const oui = estPlein();
-    plein.textContent = oui ? 'Quitter le plein écran' : 'Plein écran';
+    plein.lastChild.textContent = oui ? 'Quitter le plein écran' : 'Plein écran';
     plein.setAttribute('aria-pressed', oui ? 'true' : 'false');
     document.documentElement.classList.toggle('mai-plein-actif', figure.classList.contains('mai-plein'));
   }
@@ -317,28 +333,54 @@ export function vue(ctx, r) {
     figure.classList.remove('mai-plein'); majPlein();
   }
   const surPleinChange = () => majPlein();
-  const surEchap = (e) => { if (e.key === 'Escape' && figure.classList.contains('mai-plein')) quitterPlein(); };
+  const surEchap = (e) => { if (e.key === 'Escape' && !fenetre.open && figure.classList.contains('mai-plein')) quitterPlein(); };
   document.addEventListener('fullscreenchange', surPleinChange);
   document.addEventListener('webkitfullscreenchange', surPleinChange);
   document.addEventListener('keydown', surEchap);
 
-  const figure = h('figure', { class: 'mai-piece' }, scene.element, annoncePlein,
-    h('figcaption', {}, h('span', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, une porte, un escalier, le train, le taxi, le bus ou le vélo pour changer de lieu, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les listes ci-dessous.'), ' ', plein, ' ', sons));
+  /* ——— l'interface du jeu (ATH), posée sur l'image : le lieu, la bourse, Autour, le sac, le carnet, les options ——— */
+  const lieuBtn = h('button', { type: 'button', class: 'mai-jeu-lieu', 'data-jeu': 'lieu', on: { click: () => ouvrir('vue') } });
+  const carnetBtn = boutonJeu({ 'data-jeu': 'carnet', hidden: true, on: { click: () => ouvrir('carnet') } }, '帳', 'Carnet');
+  const modeEl = h('div', { class: 'mai-jeu-mode', hidden: true }, h('span', {}, 'Aménagement : faites glisser un objet.'), ' ',
+    h('button', { type: 'button', class: 'mai-jeu-btn', 'data-action': 'main-fin', on: { click: () => { amenager = false; selection = null; rendre(); dire('Déplacement à la main terminé.'); } } }, 'Terminer'));
+  const hud = h('div', { class: 'mai-jeu' },
+    h('div', { class: 'mai-jeu-haut' }, lieuBtn,
+      h('div', { class: 'mai-jeu-outils', role: 'toolbar', 'aria-label': 'Interface du jeu' }, bourseEl,
+        boutonJeu({ 'data-jeu': 'autour', on: { click: () => ouvrir('autour') } }, '見', 'Autour'),
+        boutonJeu({ 'data-jeu': 'sac', on: { click: () => ouvrir(ongletSac) } }, '袋', 'Sac'),
+        carnetBtn,
+        boutonJeu({ 'data-jeu': 'options', on: { click: () => ouvrir('options') } }, '設', 'Options'),
+        plein)),
+    modeEl, annoncePlein);
+  scene.element.append(hud);
+
+  /* ——— la fenêtre du jeu : s'ouvre par-dessus la scène (inventaire, options, meubles, lectures) ——— */
+  const titreFen = h('h2', { id: 'mai-titre-coin', class: 'mai-titre' });
+  const ongletsEl = h('div', { class: 'mai-onglets', role: 'group', 'aria-label': 'Onglets' });
+  const fenetre = h('dialog', { class: 'mai-fenetre', 'aria-labelledby': 'mai-titre-coin' },
+    h('div', { class: 'mai-fen-tete' }, titreFen,
+      h('button', { type: 'button', class: 'mai-fen-fermer', 'data-action': 'fermer', 'aria-label': 'Fermer la fenêtre', on: { click: () => fermerFenetre() } }, '×')),
+    ongletsEl, panneau);
+  fenetre.addEventListener('close', () => { coin = null; tel?.arreter(); tel = null; majAdresse(); });
+  fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fermerFenetre(); }); // un clic hors de la fenêtre la ferme
+  function fermerFenetre() { if (fenetre.open) fenetre.close(); }
+
+  const figure = h('figure', { class: 'mai-piece', 'aria-label': 'La scène : touchez le sol pour marcher, un meuble ou un passage pour l’utiliser' }, scene.element, fenetre);
   // les navigateurs ne jouent un son qu'après un geste : l'ambiance démarre au premier toucher de la scène
   figure.addEventListener('pointerdown', () => majAmbiance(), { passive: true });
   figure.addEventListener('keydown', () => majAmbiance());
   racine.append(h('h1', { tabindex: '-1' }, 'La maison'),
-    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Par la porte d’entrée, le quartier : cinéma, bibliothèque, musée, boîte de nuit, et la gare d’où partent les trains et la navette de l’aéroport ; de la rue, le bus monte au vieux temple de la forêt et à son onsen, et un vélo mène au port du cap. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
-    bourseEl, navPieces, figure, annonce, navCoins, panneau);
+    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Par la porte d’entrée, le quartier : cinéma, bibliothèque, musée, boîte de nuit, et la gare ; de la rue, le bus monte au vieux temple de la forêt, et un vélo mène au port du cap. Le sac, les options et « Autour » (tout ce qu’on peut toucher ici, utile au clavier) sont sur l’image.'),
+    figure, annonce);
 
-  const adresse = () => `${hashPour('maison', piece)}/${coin}`;
+  const adresse = () => (coin ? `${hashPour('maison', piece)}/${coin}` : hashPour('maison', piece));
   function majAdresse() {
     try { history.replaceState(history.state, '', adresse()); } catch { /* adresse inchangée */ }
-    document.title = `${COIN[coin].titre} · ${PIECE_ID[piece].nom} · La maison · KOTONOHA`;
+    document.title = `${coin ? `${COIN[coin].titre} · ` : ''}${PIECE_ID[piece].nom} · La maison · KOTONOHA`;
   }
   /**
    * Change de pièce. `trajet` : le transport à montrer pendant la transition (train, taxi, avion) ; `parPassage` : la scène a déjà
-   * préparé l'arrivée (porte, escalier). Depuis la liste, on prend le taxi pour la boîte de nuit, le train pour l'aéroport.
+   * préparé l'arrivée (porte, escalier). Sans passage (train, avion, navette), on montre le trajet.
    */
   function changerPiece(p, trajet = null, parPassage = false) {
     if (p === piece || !s.ouvertes.includes(p) || (p === 'escale' && !ESCALE)) return;
@@ -349,40 +391,26 @@ export function vue(ctx, r) {
     const quitte = piece;
     piece = p; selection = null;
     if (quitte === 'escale') ESCALE = null;
-    if (p === 'escale' && coin !== 'vue' && coin !== 'departs') coin = 'vue';
+    fermerFenetre();
     majAdresse(); rendre(); majAmbiance();
-    dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale.` : `${PIECE_ID[p].nom}.`);
+    dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale : touchez le nom du lieu, en haut, pour lire son histoire.` : `${PIECE_ID[p].nom}.`);
   }
-  function ouvrir(c, depuisScene = false) {
-    if (!COIN[c]) return;
-    coin = c; if (c !== 'amenager') { amenager = false; selection = null; }
+  /** Ouvre la fenêtre du jeu sur un coin (ou change d'onglet si elle est déjà ouverte). */
+  function ouvrir(c) {
+    if (!COIN[c] || (c === 'carnet' && !s.arch.actif) || (c === 'telescope' && !s.ouvertes.includes('toit'))) return;
+    coin = c; if (FENETRE_DE[c] === 'sac') ongletSac = c;
+    if (c !== 'amenager') { amenager = false; selection = null; }
     majAdresse(); rendre();
-    if (depuisScene) { quitterPlein(); dire(`${COIN[c].titre} : ouvert ci-dessous.`); panneau.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }); }
+    if (!fenetre.open) { try { fenetre.showModal(); } catch { fenetre.setAttribute('open', ''); } }
   }
   const lien = (href, props, ...enfants) => h('a', { href, ...props }, ...enfants);
-  function majNav() {
-    const nomDe = (p) => (p.id === 'escale' && ESCALE ? `${LIEU[ESCALE.lieu].name} (escale)` : p.nom);
-    navPieces.replaceChildren(...GROUPES.map(([id, titre, dans]) => {
-      const liste = PIECES.filter(dans).filter((p) => p.id !== 'escale' || ESCALE);
-      if (!liste.length) return null;
-      return h('div', { class: 'mai-lieux', 'data-groupe': id }, h('p', { class: 'mai-lieux-titre', id: `mai-lieux-${id}` }, titre),
-        h('ul', { 'aria-labelledby': `mai-lieux-${id}` }, liste.map((p) => {
-          const ouverte = s.ouvertes.includes(p.id);
-          return h('li', {}, ouverte
-            ? lien(`${hashPour('maison', p.id)}/${coin}`, { class: 'mai-piece-lien', 'data-piece': p.id, 'aria-current': p.id === piece ? 'page' : null, on: { click: (e) => { e.preventDefault(); changerPiece(p.id); } } }, h('span', { class: 'mai-piece-nom' }, nomDe(p)))
-            : h('span', { class: 'mai-piece-lien mai-piece-fermee', 'data-piece': p.id }, h('span', { class: 'mai-piece-nom' }, p.nom), h('span', { class: 'mai-piece-cle' }, ' · clé à trouver en voyage')));
-        })));
-    }).filter(Boolean));
-    navCoins.replaceChildren(h('ul', {}, COINS.filter((c) => (c.id !== 'telescope' || s.ouvertes.includes('toit')) && (c.id !== 'carnet' || s.arch.actif)).map((c) => h('li', {},
-      lien(`${hashPour('maison', piece)}/${c.id}`, { class: 'mai-coin', 'aria-current': c.id === coin ? 'page' : null, 'data-coin': c.id,
-        on: { click: (e) => { e.preventDefault(); if (c.piece && c.piece !== piece && s.ouvertes.includes(c.piece)) changerPiece(c.piece); ouvrir(c.id); } } }, c.titre)))));
-  }
+  const nomLieu = () => (piece === 'escale' && ESCALE ? `${LIEU[ESCALE.lieu].name} · escale` : PIECE_ID[piece].nom);
 
   /** Ce qu'un nouveau rendu doit garder : l'élément qui a le focus et les fiches ouvertes (le journal peut changer à tout moment). */
   function memoire() {
     const a = document.activeElement, dans = (z) => a && z.contains(a);
     const cle = dans(panneau) ? a.closest('[data-cle]')?.dataset.cle : null;
-    const sel = !dans(panneau) && !dans(navPieces) && !dans(navCoins) ? null
+    const sel = !dans(fenetre) ? null
       : a.dataset.choix ? `[data-choix="${a.dataset.choix}"]` : a.dataset.action ? `[data-action="${a.dataset.action}"]`
         : a.dataset.coin ? `[data-coin="${a.dataset.coin}"]` : a.dataset.piece ? `[data-piece="${a.dataset.piece}"]`
           : cle ? `[data-cle="${cle}"] ${a.tagName.toLowerCase()}` : null;
@@ -396,9 +424,16 @@ export function vue(ctx, r) {
     if (selection && !s.poses.has(selection)) selection = null;
     scene.maj();
     bourseEl.replaceChildren(porteMonnaieEl(s.b));
-    majNav(); majBoutonSons();
+    lieuBtn.textContent = nomLieu(); lieuBtn.setAttribute('aria-label', `${nomLieu()} : en savoir plus sur ce lieu`);
+    carnetBtn.hidden = !s.arch.actif; modeEl.hidden = !amenager;
+    majBoutonSons();
     tel?.arreter(); tel = null;
-    panneau.replaceChildren(h('h2', { id: 'mai-titre-coin', class: 'mai-titre' }, COIN[coin].titre), ...contenu(coin).flat(Infinity).filter(Boolean));
+    if (!coin) { panneau.replaceChildren(); ongletsEl.replaceChildren(); return; }
+    titreFen.textContent = COIN[coin].titre;
+    const groupe = ONGLETS[FENETRE_DE[coin]];
+    ongletsEl.hidden = !groupe;
+    ongletsEl.replaceChildren(...(groupe ?? []).map(([id, nom]) => h('button', { type: 'button', class: 'mai-onglet', 'data-coin': id, 'aria-pressed': id === coin ? 'true' : 'false', on: { click: () => ouvrir(id) } }, nom)));
+    panneau.replaceChildren(...contenu(coin).flat(Infinity).filter(Boolean));
     for (const k of m.ouverts) { const d = panneau.querySelector(`details[data-cle="${k}"]`); if (d) d.open = true; }
     const cible = focus ?? m.sel;
     if (cible) racine.querySelector(cible)?.focus();
@@ -418,8 +453,35 @@ export function vue(ctx, r) {
       case 'telescope': return lunette();
       case 'vue': return laVue();
       case 'coffre': return coffre();
+      case 'autour': return autour();
+      case 'options': return reglages();
       default: return jouer();
     }
+  }
+
+  /** Autour de vous : ce qu'on peut toucher ici, et les passages vers ailleurs. L'avatar s'y rend, puis s'en sert. */
+  function autour() {
+    const geo = GEOMETRIE[piece], visibles = geo.meubles.filter((m) => m.action !== 'indice');
+    const ligne = (m) => h('li', {}, h('button', { type: 'button', class: 'btn btn-secondaire mai-autour-btn', 'data-meuble': m.id,
+      on: { click: () => { fermerFenetre(); scene.utiliser(m.id); } } }, m.nom));
+    const passages = visibles.filter((m) => m.passage), choses = visibles.filter((m) => !m.passage);
+    return [h('p', { class: 'mai-aide' }, 'Votre avatar va jusqu’à la chose choisie et s’en sert, comme si vous l’aviez touchée sur l’image.'),
+      choses.length ? [h('h3', {}, 'Ici'), h('ul', { class: 'mai-autour' }, choses.map(ligne))] : null,
+      passages.length ? [h('h3', {}, 'Pour aller ailleurs'), h('ul', { class: 'mai-autour' }, passages.map(ligne))] : null];
+  }
+  /** Les réglages : sons de la nature, et comment on joue. */
+  function reglages() {
+    return [
+      h('h3', {}, 'Son'),
+      PIECE_ID[piece].zone === 'excursion' ? h('p', {}, sons) : [sons, h('p', { class: 'mai-aide' }, 'Les sons de la nature jouent pendant les excursions : au temple de la forêt, à l’onsen et au port du cap.')],
+      h('p', { class: 'mai-aide' }, 'La musique se choisit dans l’onglet « Musique » ; les instruments posés dans les pièces la lancent aussi.'),
+      h('h3', {}, 'Comment jouer'),
+      h('ul', { class: 'mai-commandes' },
+        h('li', {}, 'Touchez le sol pour marcher, un meuble, un objet ou un habitant pour vous en servir ou lui parler.'),
+        h('li', {}, 'Pour changer de lieu, prenez une porte, un escalier, l’échelle, le toboggan, le train, le taxi, le bus ou le vélo. Certains passages sont bien cachés.'),
+        h('li', {}, 'Touchez votre avatar pour ouvrir la garde-robe ; le nom du lieu, en haut à gauche, pour en savoir plus.'),
+        h('li', {}, 'Au clavier, sur l’image : les flèches pour marcher, Entrée pour utiliser ce qui est le plus proche. « Autour » liste tout ce qu’on peut toucher ici.'),
+        h('li', {}, 'Le plein écran se règle avec le bouton ⛶ ; Échap ferme une fenêtre.'))];
   }
 
   /* ——— écritures ——— */
@@ -482,7 +544,7 @@ export function vue(ctx, r) {
     return [
       h('p', { class: 'mai-aide' }, `Posez vos objets où vous voulez : au sol, au mur ou au plafond, selon l’objet. Avec la souris ou le doigt, activez le déplacement à la main puis faites glisser l’objet dans la pièce ; au clavier, utilisez les flèches de chaque objet.`),
       h('p', {}, h('button', { type: 'button', class: amenager ? 'btn btn-principal' : 'btn btn-secondaire', 'aria-pressed': amenager ? 'true' : 'false', 'data-action': 'main',
-        on: { click: () => { amenager = !amenager; if (!amenager) selection = null; rendre('[data-action="main"]'); dire(amenager ? 'Déplacement à la main : faites glisser un objet dans la pièce.' : 'Déplacement à la main terminé.'); } } },
+        on: { click: () => { amenager = !amenager; if (!amenager) selection = null; if (amenager) fermerFenetre(); rendre('[data-action="main"]'); if (amenager) scene.element.querySelector('canvas')?.focus(); dire(amenager ? 'Déplacement à la main : faites glisser un objet dans la pièce, puis « Terminer ».' : 'Déplacement à la main terminé.'); } } },
       amenager ? 'Terminer le déplacement à la main' : 'Déplacer les objets à la main')),
       h('h3', {}, `Dans ${PIECE_ID[piece].nom.toLowerCase()}`),
       ici.length ? h('ul', { class: 'mai-objets' }, ici.map((o) => carte(o, [
@@ -643,10 +705,13 @@ export function vue(ctx, r) {
   }
 
   rendre();
+  // une adresse qui nomme un coin ouvre sa fenêtre, une fois la vue dans la page
+  if (coin) { const c = coin; setTimeout(() => { if (vivant && fenetre.isConnected) ouvrir(c); }, 0); }
   return {
-    titre: `${COIN[coin].titre} · ${PIECE_ID[piece].nom} · La maison`,
+    titre: `${coin ? `${COIN[coin].titre} · ` : ''}${PIECE_ID[piece].nom} · La maison`,
     element: racine,
     fin() {
+      fermerFenetre(); clearTimeout(minuteurBulle);
       vivant = false; scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
       document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);

@@ -9,6 +9,7 @@ export const W = 384, H = 216;
  * `meubles` = éléments fixes que l'on touche (zone, point d'accès, coin, action ou passage). Un passage (escalier, échelle, trappe,
  * porte) mène à une autre pièce : `vers` (la pièce), `entree` (le passage par lequel on y arrive), `sortie` (le point où l'avatar
  * disparaît, hors du sol) et `sens` (haut, bas, porte, train, taxi, avion, bus ou vélo : la transition entre les deux pièces).
+ * Un passage `aller` ne va que dans un sens (toboggan, porte dérobée) : on revient par un autre chemin.
  * Un passage à `choix` (train, avion) demande d'abord la destination ; un passage `retour` (escale) ramène là d'où l'on vient (gare ou aéroport).
  */
 export const GEOMETRIE = Object.freeze({
@@ -50,6 +51,8 @@ export const GEOMETRIE = Object.freeze({
       { id: 'bassin', nom: 'Bassin aux carpes', x: 48, y: 150, w: 128, h: 44, acces: [112, 200], action: 'koi' },
       { id: 'lanterne', nom: 'Lanterne de pierre', x: 196, y: 102, w: 24, h: 48, acces: [208, 156], action: 'lanterne' },
       { id: 'porte-salon', nom: 'Porte du salon', x: 304, y: 32, w: 40, h: 84, acces: [324, 156], passage: { vers: 'salon', entree: 'porte-jardin', sortie: [324, 122], sens: 'porte' } },
+      { id: 'bas-toboggan', nom: 'Le bas du toboggan', x: 222, y: 92, w: 34, h: 56, acces: [240, 160], arrivee: [240, 140], action: 'toboggan' },
+      { id: 'portillon', nom: 'Un panneau de la palissade, mal fermé…', x: 64, y: 70, w: 22, h: 46, acces: [76, 142], passage: { vers: 'rue', entree: 'porte-maison', sortie: [76, 118], sens: 'porte', aller: true } },
       { id: 'engawa', nom: 'Engawa (jeux)', x: 262, y: 116, w: 122, h: 34, acces: [300, 156], coin: 'jouer' },
     ],
   },
@@ -59,6 +62,7 @@ export const GEOMETRIE = Object.freeze({
     obstacles: [{ cx: 98, cy: 168, rx: 22, ry: 8 }, { cx: 254, cy: 173, rx: 24, ry: 7 }],
     meubles: [
       { id: 'trappe', nom: 'Trappe vers la chambre', x: 230, y: 150, w: 48, h: 30, acces: [254, 192], passage: { vers: 'chambre', entree: 'echelle', sortie: [254, 176], sens: 'bas' } },
+      { id: 'toboggan', nom: 'Le toboggan : descendre au jardin', x: 120, y: 118, w: 30, h: 42, acces: [136, 166], passage: { vers: 'jardin', entree: 'bas-toboggan', sortie: [136, 150], sens: 'bas', aller: true } },
       { id: 'telescope', nom: 'Télescope', x: 188, y: 120, w: 30, h: 46, acces: [214, 172], coin: 'telescope' },
       { id: 'distributeur', nom: 'Distributeur de boissons', x: 330, y: 104, w: 34, h: 56, acces: [300, 172], action: 'distributeur' },
       { id: 'citerne', nom: 'Château d’eau', x: 8, y: 66, w: 56, h: 88, acces: [44, 172], action: 'citerne' },

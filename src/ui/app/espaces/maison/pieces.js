@@ -359,6 +359,18 @@ const jardin = {
     for (const [x, y, l, d] of [[20, 58, 18, 1], [16, 72, 16, -1], [20, 46, 12, 1]]) for (let i = 0; i < l; i++) R(g, x + i * d, y - Math.round(i * 0.45), 2, 2, '#3A2A1E');
     if (!hiver) { houppier(g, 26, 44, 30, 20, FEUILLAGE[saison], 3, 9); houppier(g, 44, 62, 16, 10, FEUILLAGE[saison], 17, 5); }
     else for (const [x, y, l] of [[22, 44, 14], [4, 56, 12], [22, 68, 10], [18, 36, 10]]) R(g, x, y - 2, l, 2, '#FFFFFF');
+    // un panneau de la palissade, entrouvert : la porte dérobée qui donne sur la rue
+    motif(g, 64, 69, 22, 44, (px, py) => { const lx = px - 64; if (lx === 0) return '#1E1A18'; if (lx === 1) return '#3A3020'; const k = (px + 1) % 5; if (k === 4) return '#7A6A3C'; return k === 0 ? '#D4C68E' : hash(px >> 2, py >> 3) > 0.85 ? '#A89A62' : '#BCAC74'; });
+    for (const y of [78, 104]) { R(g, 65, y + 1, 21, 3, '#5E3A22'); R(g, 65, y + 1, 21, 1, '#8A5E38'); }
+    R(g, 82, 89, 2, 4, '#1E1A18'); R(g, 83, 93, 1, 3, '#6E5A30');
+    // le toboggan : il descend du toit en tournant et débouche sur un carré de sable
+    for (let i = 0; i <= 64; i++) {
+      const k = i / 64, cx = 240 + Math.round(Math.sin(k * 6.4) * 12 * (1 - k * 0.7)), cy = Math.round(-8 + k * 138);
+      motif(g, cx - 8, cy - 8, 17, 17, (px, py) => { const dx = px - cx, dy = py - cy, d = dx * dx + dy * dy; if (d > 64) return null; if (hiver && dy < -5) return '#FFFFFF'; return dx < -4 ? '#7A1E1A' : dx > 3 ? '#E0504A' : d > 40 ? '#A3302A' : '#C0342A'; });
+      if (i % 8 === 4) R(g, cx - 8, cy, 17, 1, '#E9C46A');
+    }
+    motif(g, 220, 141, 40, 12, (px, py) => { const dx = (px - 240) / 20, dy = (py - 147) / 6; if (dx * dx + dy * dy > 1) return null; return hiver ? '#F4F6F8' : hash(px, py) > 0.8 ? '#D8C48A' : '#E8D8A8'; });
+    motif(g, 226, 122, 28, 20, (px, py) => { const dx = (px - 240) / 13, dy = (py - 132) / 9, d = dx * dx + dy * dy; if (d > 1) return null; return d > 0.5 ? (dy < 0 ? '#E0504A' : '#A3302A') : trame(['#3A0E0C', '#22080A'], (py - 123) / 18, px, py); });
   },
   sol(g, s, t) {
     const { saison, moment } = normal(s), hiver = saison === 'hiver';
@@ -498,6 +510,12 @@ const toit = {
     // muret et rambarde
     beton(g, 0, 140, 300, 16, '#6E737E', { dalle: 20 }); R(g, 0, 140, 300, 2, '#A8ACB4');
     R(g, 0, 122, 300, 2, '#A8ACB4'); R(g, 0, 124, 300, 1, '#5E6470'); for (let x = 4; x < 300; x += 12) R(g, x, 122, 1, 18, '#8C9098');
+    // le toboggan : sa bouche rouge passe par-dessus le muret et descend en tournant jusqu'au jardin
+    motif(g, 120, 124, 33, 32, (px, py) => { const dx = (px - 136) / 16, dy = (py - 140) / 15, d = dx * dx + dy * dy; if (d > 1) return null; if (d > 0.55) return dy < -0.2 ? '#E0504A' : d > 0.85 ? '#7A1E1A' : '#C0342A'; return trame(['#3A0E0C', '#22080A'], (py - 126) / 28, px, py); });
+    if (hiver) R(g, 126, 124, 21, 2, '#FFFFFF');
+    for (const x of [118, 153]) { R(g, x, 116, 2, 40, '#E9C46A'); R(g, x, 116, 1, 40, '#FFF0A0'); R(g, x - 1, 115, 4, 2, '#E9C46A'); }
+    R(g, 124, 154, 25, 3, '#A8ACB4'); R(g, 124, 154, 25, 1, '#D8DCE2');
+    R(g, 158, 108, 14, 10, '#2C4A7E'); R(g, 158, 108, 14, 1, '#4E72A8'); R(g, 164, 109, 2, 6, '#FFFFFF'); R(g, 162, 113, 6, 1, '#FFFFFF'); R(g, 163, 114, 4, 1, '#FFFFFF'); R(g, 164, 115, 2, 1, '#FFFFFF'); R(g, 164, 118, 2, 6, '#3A3F4A');
     // cabanon, enseigne au néon « ラーメン », distributeur
     beton(g, 300, 56, 84, 100, '#8A8E98', { dalle: 28 }); R(g, 296, 52, 88, 5, '#4A4E58'); R(g, 296, 52, 88, 1, '#8C9098');
     R(g, 304, 58, 14, 40, '#1E1A28'); R(g, 304, 58, 14, 1, '#4A4458');

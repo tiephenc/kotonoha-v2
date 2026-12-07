@@ -98,6 +98,8 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
 
   const t = () => (fige ? 0 : (performance.now() - debut) / 1000);
   const geo = () => GEOMETRIE[S.piece];
+  /** Le point où l'avatar apparaît quand il arrive par ce meuble : la sortie d'un passage, ou l'arrivée d'un passage à sens unique (bas du toboggan). */
+  const bout = (m) => m.passage?.sortie ?? m.arrivee ?? m.acces;
 
   function lireAvatar() {
     const a = S.avatar, cle = a.join('|');
@@ -112,7 +114,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       const acces = destination(S.piece, e.acces[0], e.acces[1]);
       if (fige) { av = acces; cheminAv = []; }
       else {
-        av = { x: e.passage.sortie[0], y: e.passage.sortie[1] }; cheminAv = [acces];
+        av = { x: bout(e)[0], y: bout(e)[1] }; cheminAv = [acces];
         passage = { mode: 'entree', total: Math.max(1, Math.hypot(acces.x - av.x, acces.y - av.y)) };
         arrivee = () => { passage = null; };
       }
@@ -162,7 +164,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     const arrivePar = attendue ? geo().meubles.find((m) => m.id === attendue.id) : retour;
     trans = {
       snap, sens, debut: performance.now(), duree: TRAJETS.has(sens) ? DUREE_TRAJET : sens === 'porte' ? DUREE_IRIS : DUREE_GLISSE,
-      de: attendue?.de ?? { x: W / 2, y: H / 2 }, vers: arrivePar ? { x: arrivePar.passage.sortie[0], y: arrivePar.passage.sortie[1] } : { x: W / 2, y: H / 2 },
+      de: attendue?.de ?? { x: W / 2, y: H / 2 }, vers: arrivePar ? { x: bout(arrivePar)[0], y: bout(arrivePar)[1] } : { x: W / 2, y: H / 2 },
     };
   }
   /** Position de l'avatar à l'arrêt, lisible par les tests. */
@@ -507,6 +509,8 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     maj,
     /** Fait marcher l'avatar vers un meuble de la pièce (raccourci de la vue). */
     allerVers(id) { const m = geo().meubles.find((x) => x.id === id); if (m) allerA(m.acces[0], m.acces[1]); },
+    /** L'avatar va jusqu'à un meuble et s'en sert, comme si on l'avait touché (liste « Autour de vous »). */
+    utiliser(id) { const m = geo().meubles.find((x) => x.id === id); if (!m || occupe()) return false; agir({ type: 'meuble', m, nom: m.nom }, m.acces[0], m.acces[1]); return true; },
     /** Part par un passage de la pièce avec une destination choisie ({vers, entree, sens}) : l'avatar y va, puis s'y engage. */
     partir(id, choisi) { const m = geo().meubles.find((x) => x.id === id); if (!m || occupe()) return false; allerA(m.acces[0], m.acces[1], () => franchir(m, choisi)); return true; },
     /** Le prochain changement de lieu sans passage se fera par ce trajet (train, taxi, avion). */

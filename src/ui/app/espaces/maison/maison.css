@@ -42,29 +42,15 @@
 .mai-piece { margin: 0 0 var(--space-4); border-radius: var(--radius-r); overflow: hidden; border: var(--border-hair) solid var(--color-border); background: var(--color-surface); }
 .mai-cadre { position: relative; max-width: min(100%, calc((100vh - 140px) * 384 / 216)); margin: 0 auto; }
 .mai-toile { display: block; width: 100%; height: auto; aspect-ratio: 384 / 216; image-rendering: pixelated; image-rendering: crisp-edges; }
-.mai-piece figcaption { margin: 0; padding: var(--space-3) var(--space-4); font: var(--type-meta); color: var(--color-text-2); }
 .mai-toile:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
 .mai-toile-main { cursor: pointer; }
 .mai-cadre-amenager .mai-toile { cursor: grab; touch-action: none; }
 .mai-cadre-amenager .mai-toile:active { cursor: grabbing; }
 .mai-bulle { position: absolute; left: var(--bx); top: var(--by); transform: translate(-50%, calc(-100% - 10px)); margin: 0; padding: 2px 8px; border-radius: 3px; white-space: nowrap;
   font: 700 .8rem / 1.3 var(--font-body); color: #FEFAE0; background: #283618; pointer-events: none; }
-.mai-annonce { min-height: 1.5em; margin: 0 0 var(--space-3); font: var(--type-meta); color: var(--color-text-2); }
+.mai-annonce { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-.mai-pieces ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0 0 var(--space-3); }
-.mai-piece-lien { display: inline-flex; align-items: center; min-height: 44px; padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-  border: var(--border-hair) solid var(--color-border-strong); border-bottom-width: 3px; color: var(--color-text); text-decoration: none; font-weight: 700; background: var(--color-surface); }
-a.mai-piece-lien:hover { background: var(--color-surface-2); }
-.mai-piece-lien[aria-current="page"] { border-bottom-color: var(--color-action); color: var(--color-action); }
-.mai-piece-fermee { color: var(--color-text-2); font-weight: 400; border-style: dashed; }
-.mai-piece-cle { font: var(--type-meta); }
-
-.mai-coins ul { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0; margin: 0 0 var(--space-5); }
-.mai-coin { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-round); border: var(--border-hair) solid var(--color-border-strong);
-  color: var(--color-text); text-decoration: none; font-weight: 700; background: var(--color-surface); }
-.mai-coin:hover { background: var(--color-surface-2); }
-.mai-coin[aria-current="page"] { background: var(--color-action); border-color: var(--color-action); color: var(--color-on-action); }
-.mai-panneau { padding: var(--space-5); border: var(--border-hair) solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); box-shadow: var(--shadow-paper); }
+.mai-panneau { padding: var(--space-4) var(--space-5) var(--space-5); }
 .mai-titre { margin-top: 0; font-family: var(--font-title); }
 .mai-aide, .mai-a-trouver { color: var(--color-text-2); }
 .mai-a-trouver { font: var(--type-meta); margin: var(--space-2) 0 0; }
@@ -146,20 +132,11 @@ a.mai-piece-lien:hover { background: var(--color-surface-2); }
 
 @media (max-width: 599.98px) { .mai-bulle { display: none; } .mai-panneau { padding: var(--space-4); } .ech-tete { grid-template-columns: 1fr; } .ech-devanture { max-width: 220px; } }
 
-/* ——— Lieux groupés (maison, quartier, escale) ——— */
-.mai-pieces { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
-.mai-lieux-titre { margin: 0 0 var(--space-1); font: var(--type-meta); color: var(--color-text-2); }
-
 /* ——— Plein écran de la pièce (API Fullscreen, ou figure fixée sur tout l'écran quand elle manque) ——— */
-.mai-piece figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.mai-plein-btn, .mai-sons-btn { min-height: 44px; }
-.mai-annonce-plein { display: none; }
+.mai-sons-btn { min-height: 44px; }
 .mai-piece:fullscreen, .mai-piece.mai-plein { display: flex; flex-direction: column; justify-content: center; margin: 0; border: 0; border-radius: 0; background: #0E0B16; }
 .mai-piece.mai-plein { position: fixed; inset: 0; z-index: 1000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-.mai-piece:fullscreen .mai-cadre, .mai-piece.mai-plein .mai-cadre { width: 100%; max-width: min(100vw, calc((100dvh - 64px) * 384 / 216)); }
-.mai-piece:fullscreen figcaption, .mai-piece.mai-plein figcaption { justify-content: flex-end; padding: var(--space-2); background: transparent; }
-.mai-piece:fullscreen figcaption > span, .mai-piece.mai-plein figcaption > span { display: none; }
-.mai-piece:fullscreen .mai-annonce-plein, .mai-piece.mai-plein .mai-annonce-plein { display: block; min-height: 1.4em; margin: var(--space-1) auto 0; padding: 0 var(--space-3); font: var(--type-meta); color: #F7F0E0; text-align: center; }
+.mai-piece:fullscreen .mai-cadre, .mai-piece.mai-plein .mai-cadre { width: 100%; max-width: min(100vw, calc(100dvh * 384 / 216)); }
 html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 
 /* ——— Cinéma : boîtiers de DVD ; départs ——— */
@@ -169,3 +146,57 @@ html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 .mai-departs { display: grid; gap: var(--space-2); padding: 0; margin: 0 0 var(--space-4); list-style: none; }
 .mai-depart { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .mai-depart-ferme { color: var(--color-text-2); }
+
+/* ——— L'interface du jeu (ATH), posée sur l'image ——— */
+.mai-jeu { position: absolute; inset: 0; pointer-events: none; font-family: var(--font-body); }
+.mai-jeu-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; padding: 6px; }
+.mai-jeu-outils { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+.mai-jeu-lieu, .mai-jeu-btn, .mai-jeu-outils .mai-bourse { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; min-width: 36px;
+  padding: 4px 10px; border: 1px solid rgba(247, 240, 224, .35); border-radius: 6px; background: rgba(22, 16, 24, .78); color: #F7F0E0;
+  font: 700 .85rem / 1.2 var(--font-body); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.mai-jeu-lieu { max-width: 46%; font-family: var(--font-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 3px solid #A3302A; cursor: pointer; }
+.mai-jeu-btn { cursor: pointer; justify-content: center; }
+.mai-jeu-lieu:hover, .mai-jeu-btn:hover { background: rgba(163, 48, 42, .92); border-color: #F7F0E0; }
+.mai-jeu-lieu:focus-visible, .mai-jeu-btn:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; }
+.mai-jeu-btn[aria-pressed="true"] { background: #A3302A; }
+.mai-jeu-signe { font-family: var(--font-title); font-size: 1rem; line-height: 1; }
+.mai-jeu-outils .mai-bourse { gap: 4px; }
+.mai-jeu-outils .mai-bourse * { color: inherit; }
+.mai-jeu-mode { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 6px;
+  background: rgba(163, 48, 42, .92); color: #F7F0E0; font: 700 .85rem / 1.3 var(--font-body); pointer-events: auto; white-space: nowrap; }
+.mai-jeu-mode[hidden] { display: none; }
+.mai-dialogue { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(92%, 640px); max-height: 46%; overflow: auto; margin: 0; padding: 8px 14px;
+  border: 2px solid #F7F0E0; outline: 2px solid #161018; border-radius: 6px; background: rgba(22, 16, 24, .88); color: #F7F0E0; font: .9rem / 1.45 var(--font-body); pointer-events: none; }
+.mai-dialogue[hidden] { display: none; }
+@media (max-width: 599.98px) {
+  .mai-jeu-txt { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .mai-jeu-lieu, .mai-jeu-btn, .mai-jeu-outils .mai-bourse { min-height: 32px; min-width: 32px; padding: 3px 7px; font-size: .78rem; }
+  .mai-jeu-haut { padding: 4px; }
+  .mai-dialogue { font-size: .8rem; padding: 6px 10px; bottom: 4px; max-height: 62%; }
+  .mai-jeu-mode { top: 42px; }
+}
+
+/* ——— La fenêtre du jeu ——— */
+.mai-fenetre { width: min(94vw, 760px); max-height: min(86vh, 760px); padding: 0; border: 2px solid #A3302A; border-radius: 10px; background: var(--color-surface); color: var(--color-text);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45); overflow: auto; }
+.mai-fenetre::backdrop { background: rgba(14, 11, 22, .55); }
+.mai-fen-tete { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5);
+  background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+.mai-fen-tete .mai-titre { margin: 0; }
+.mai-fen-fermer { min-width: 44px; min-height: 44px; border: 1px solid var(--color-border-strong); border-radius: 6px; background: var(--color-surface); color: var(--color-text); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.mai-fen-fermer:hover { background: var(--color-surface-2); }
+.mai-onglets { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-5) 0; }
+.mai-onglets[hidden] { display: none; }
+.mai-onglet { min-height: 44px; padding: var(--space-2) var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-round); background: var(--color-surface); color: var(--color-text); font-weight: 700; cursor: pointer; }
+.mai-onglet:hover { background: var(--color-surface-2); }
+.mai-onglet[aria-pressed="true"] { background: var(--color-action); border-color: var(--color-action); color: var(--color-on-action); }
+.mai-autour { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0; list-style: none; }
+.mai-autour-btn { min-height: 44px; }
+.mai-commandes { color: var(--color-text-2); }
+@media (max-width: 599.98px) { .mai-fen-tete, .mai-onglets { padding-left: var(--space-4); padding-right: var(--space-4); } }
+/* la bourse, réduite à son montant dans l'interface du jeu */
+.mai-jeu-outils .mon-bourse { display: contents; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.mai-jeu-outils .mon-bourse-titre { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.mai-jeu-outils .mon-bourse-aide { display: none; }
+.mai-jeu-outils .mon-grand, .mai-jeu-outils .mon { font-size: inherit; color: inherit; }
+.mai-jeu-outils .mon img, .mai-jeu-outils .mon svg { width: 1em; height: 1em; }
