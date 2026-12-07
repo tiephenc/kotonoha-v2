@@ -21,10 +21,10 @@ export function blocTexte(e) {
  */
 export function blocEcoute(ctx, e, id, entete = null) {
   const etat = h('p', { class: 'aide-courte', role: 'status' });
-  // Locuteurs distingués par la hauteur de voix (une seule voix japonaise suffit) : premier locuteur plus grave.
+  // Locuteurs distingués : une voix de femme pour F et F2, d’homme pour M et M2 (voix.js) ; la hauteur sert aux autres.
   const ordreLoc = [...new Set(e.lines.map((x) => x[0]))];
   const hauteur = (loc) => [0.85, 1.2, 1][ordreLoc.indexOf(loc) % 3];
-  const phrases = e.lines.map((x) => ({ texte: sansFurigana(x[1]), hauteur: hauteur(x[0]) }));
+  const phrases = e.lines.map((x) => ({ texte: sansFurigana(x[1]), loc: x[0], hauteur: hauteur(x[0]) }));
   const vitesse = () => (lirePref(ctx.journal, 'voix.lente', false) ? VITESSE_LENTE : 1);
   const LIB = 'Écouter le dialogue', STOP = 'Arrêter la lecture';
   let arret = null, bloque = false;

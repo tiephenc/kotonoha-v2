@@ -131,8 +131,10 @@ export function bienvenue(ctx, { surFini }) {
         sessions.map((s) => option('bv-session', s.iso, `${s.mois[0].toUpperCase()}${s.mois.slice(1)} ${s.annee}`, `${jourLong(s.jour)}, dans ${pl(s.jour - aujourdhui, 'jour')} ; date habituelle, à confirmer sur jlpt.jp`, s.iso === defaut)),
         option('bv-session', 'libre', 'Pas de date', 'À mon rythme, sans compte à rebours', defaut === 'libre'))),
     h('fieldset', { class: 'bv-q' }, h('legend', {}, h('span', { class: 'bv-num', 'aria-hidden': 'true' }, '2'), 'Par où commencer ?'),
-      h('div', { class: 'bv-options' }, niveaux.map((l, i) => option('bv-depart', l.lv.toLowerCase(), `${l.lv} · ${l.title}`, `${pl(l.n, 'leçon')}. ${l.goal}`, i === 0))),
-      h('p', { class: 'aide-courte' }, 'Pas sûr ? Commencez au N5 : ce que vous savez déjà se revoit vite, et tous les niveaux restent ouverts. Vous pouvez aussi ', lien('#/positionnement', 'faire le point sur votre niveau'), ' (estimation, jamais un classement JLPT).')),
+      h('div', { class: 'bv-options' },
+        option('bv-depart', 'test', 'Faire le test de positionnement (conseillé)', 'Une quinzaine de minutes de questions de grammaire, de vocabulaire et de kanji, du N5 au N1, pour vous placer au bon endroit. Juste après ce réglage.', true),
+        niveaux.map((l) => option('bv-depart', l.lv.toLowerCase(), `${l.lv} · ${l.title}`, `${pl(l.n, 'leçon')}. ${l.goal}`, false))),
+      h('p', { class: 'aide-courte' }, 'Le test donne une estimation, jamais un classement JLPT ; tous les niveaux restent ouverts. Sans test, en cas de doute, commencez au N5 : ce que vous savez déjà se revoit vite.')),
     h('fieldset', { class: 'bv-q' }, h('legend', {}, h('span', { class: 'bv-num', 'aria-hidden': 'true' }, '3'), 'Combien de temps par jour ?'),
       h('div', { class: 'bv-options' }, RYTHMES.map((r, i) => option('bv-rythme', String(r.minutes), r.titre, r.detail, i === 1)))),
     h('div', { class: 'bv-actions' },
@@ -157,6 +159,12 @@ export function bienvenue(ctx, { surFini }) {
       if (NIVEAUX_VISES.includes(depart)) r.push(await reglerPref(ctx.journal, 'profil.depart', depart));
       if (RYTHMES.some((x) => x.minutes === rythme)) r.push(await reglerPref(ctx.journal, 'seance.duree', rythme));
       r.push(await reglerPref(ctx.journal, 'profil.bienvenue', true));
+      if (depart === 'test') {
+        ctx.confirmer({ saved: r.every((x) => x.saved) }, 'C’est parti : quelques questions pour trouver votre point de départ.');
+        surFini(false);
+        location.hash = '#/positionnement';
+        return;
+      }
       ctx.confirmer({ saved: r.every((x) => x.saved) }, 'C’est parti : votre première étape vous attend.');
       surFini(true);
     } catch (e) { envoi = false; ctx.echec(e); }

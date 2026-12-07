@@ -145,3 +145,18 @@ export async function acheter(ctx, item, ouvert) {
 const nf = (n) => n.toLocaleString('fr-FR');
 /** « 30 mon » en toutes lettres (le kanji 文 accompagne l'image de la pièce). */
 export const texteMon = (n) => `${nf(n)} mon`;
+
+// ——— Le nom qu'on donne à ses compagnons ———
+// Texte libre : il reste sur l'appareil (le journal synchronisé n'accepte que des jetons courts, jamais de texte libre).
+const CLE_NOMS = 'kotonoha.maison.noms';
+const lireNoms = () => { try { const v = JSON.parse(localStorage.getItem(CLE_NOMS) ?? '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { return {}; } };
+/** Un nom propre : sans caractère de contrôle ni chevron, espaces resserrés, 20 caractères au plus. */
+export const nettoyerNom = (t) => [...String(t ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 20).join('').trim();
+/** Le nom du compagnon : celui qu'on lui a donné sur cet appareil, sinon le nom de l'espèce. */
+export const nomCompagnon = (ctx, o) => nettoyerNom(lireNoms()[o.id]) || o.nom;
+/** Donne un nom au compagnon (un nom vide lui rend le nom de son espèce). */
+export async function nommerCompagnon(ctx, o, nom) {
+  const noms = lireNoms(), n = nettoyerNom(nom);
+  if (n) noms[o.id] = n; else delete noms[o.id];
+  try { localStorage.setItem(CLE_NOMS, JSON.stringify(noms)); return { saved: true }; } catch { return { saved: false }; }
+}

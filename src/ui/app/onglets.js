@@ -33,7 +33,7 @@ export const ONGLETS = Object.freeze([
   ] },
   { id: 'detente', k: '憩', titre: 'Détente', hash: '#/maison', rubriques: [
     { vue: 'maison', titre: 'La maison', hash: '#/maison' },
-    { vue: 'jeux', titre: 'Jeux', hash: '#/jeux' },
+    { vue: 'jeux', titre: 'Jeux', hash: '#/maison/salon/jouer' },
     { vue: 'pause', titre: 'Pause', hash: '#/pause' },
   ] },
   { id: 'profil', k: '私', titre: 'Profil', hash: '#/profil', rubriques: [

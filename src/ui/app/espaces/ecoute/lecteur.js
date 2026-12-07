@@ -83,7 +83,7 @@ export function choixVitesse(ctx, id, surChangement = () => {}) {
  */
 export function creerLecteur({ lignes, vitesse, surLigne = () => {}, surFin = () => {}, surErreur = () => {} }) {
   const hauteur = hauteurs(lignes);
-  const phrases = lignes.map((l) => ({ texte: sansFurigana(l.texte), hauteur: hauteur(l.loc) }));
+  const phrases = lignes.map((l) => ({ texte: sansFurigana(l.texte), loc: l.loc, hauteur: hauteur(l.loc) }));
   let arret = null, jeton = 0, enCours = false;
   const arreter = () => { jeton++; if (arret) { try { arret(); } catch { /* voix déjà arrêtée */ } arret = null; } if (enCours) { enCours = false; surLigne(-1); } };
   function jouer(plan, { boucle = false } = {}) {

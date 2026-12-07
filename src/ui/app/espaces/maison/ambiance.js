@@ -133,6 +133,10 @@ const EFFETS = {
   lanterne(a, s, t) { souffle(a, s, t, { type: 'highpass', f: 2500, d: 0.05, vol: 0.03 }); ton(a, s, t + 0.04, { f: 600, d: 0.08, vol: 0.01 }); },
   page(a, s, t) { souffle(a, s, t, { f: 3000, f1: 1400, q: 0.8, d: 0.32, vol: 0.02, att: 0.08 }); },
   grincement(a, s, t) { grincement(a, s, t, 0.02); },
+  juste(a, s, t) { clochette(a, s, t, 1568, 0.03, 0.7); clochette(a, s, t + 0.12, 2093, 0.03, 0.9); },
+  faux(a, s, t) { ton(a, s, t, { f: 220, f1: 150, type: 'triangle', d: 0.45, vol: 0.04 }); },
+  plouf(a, s, t) { ton(a, s, t, { f: 520, f1: 140, d: 0.12, vol: 0.05 }); souffle(a, s, t, { f: 1100, q: 1, d: 0.18, vol: 0.03 }); },
+  dechire(a, s, t) { souffle(a, s, t, { type: 'highpass', f: 2500, d: 0.25, vol: 0.05, att: 0.01 }); },
 };
 
 const TRANSITIONS = new Set(['porte', 'coulisse', 'portillon', 'escalier', 'echelle', 'toboggan', 'train', 'taxi', 'bus', 'velo', 'avion']);

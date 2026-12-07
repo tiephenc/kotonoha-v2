@@ -8,8 +8,8 @@ import { melangerOptions } from './melange.js';
 
 export const ORDRE = Object.freeze(['N5', 'N4', 'N3', 'N2', 'N1']);
 export const DEPART = 'N4';
-export const PAR_COMPETENCE_NIVEAU = 2;
-/** Seuils provisoires [Hyp] : bloc réussi à 5 sur 6 au moins, échoué à 3 sur 6 au plus ; entre les deux, niveau en cours. */
+export const PAR_COMPETENCE_NIVEAU = 4;
+/** Seuils provisoires [Hyp] : bloc réussi à 10 sur 12 au moins, échoué à 6 sur 12 au plus ; entre les deux, niveau en cours. */
 export const SEUIL_REUSSI = 5 / 6;
 export const SEUIL_ECHEC = 3 / 6;
 export const COMPETENCES_NIVEAU = Object.freeze([

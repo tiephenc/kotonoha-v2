@@ -7,7 +7,8 @@ import { melangerOptions } from '../../core/melange.js';
 import { enregistrerReponse } from '../../app/reponses.js';
 import { graineSession } from './graine.js';
 import { hashPour, etiquetteLecon } from './routeur.js';
-import { blocsParNiveau, creerTestAdaptatif, COMPETENCES_NIVEAU } from '../../core/positionnement-adaptatif.js';
+import { blocsParNiveau, creerTestAdaptatif, COMPETENCES_NIVEAU, PAR_COMPETENCE_NIVEAU } from '../../core/positionnement-adaptatif.js';
+const PAR_NIVEAU = PAR_COMPETENCE_NIVEAU * COMPETENCES_NIVEAU.length;
 import { prochaineLecon } from '../../core/parcours.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
 import { questionsDuParcours } from './revision-banque.js';
@@ -77,7 +78,7 @@ export function vuePositionnement(ctx) {
   const libelle = Object.fromEntries(COMPETENCES_NIVEAU.map(([c, l]) => [c, l]));
   const introAdaptatif = () => zone.replaceChildren(
     h('p', {}, 'Ce test parcourt les niveaux du N5 au N1 pour vous proposer un point de départ : il commence au N4, monte quand un niveau est réussi, descend sinon, et s’arrête dès que votre niveau est encadré.'),
-    h('p', {}, 'Environ 5 à 10 min, 6 questions par niveau (grammaire, vocabulaire, kanji). Il n’y a pas de note et aucun retour pendant le test ; vous pouvez répondre « Je ne sais pas ».'),
+    h('p', {}, `Environ 10 à 20 min, ${PAR_NIVEAU} questions par niveau (${PAR_COMPETENCE_NIVEAU} de grammaire, ${PAR_COMPETENCE_NIVEAU} de vocabulaire, ${PAR_COMPETENCE_NIVEAU} de kanji), sur deux à quatre niveaux selon vos réponses. Il n’y a pas de note et aucun retour pendant le test ; vous pouvez répondre « Je ne sais pas ».`),
     note({ type: 'info', texte: 'Étude personnelle : les questions viennent du parcours, dont le niveau est estimé et non certifié. Le résultat est une orientation, pas un niveau JLPT.' }),
     h('div', { class: 'barre-actions' }, bouton('Commencer le test', 'btn-principal', async () => lancerAdaptatif()), lien('#/kana', 'Je débute : les kana', 'btn btn-secondaire')));
 
@@ -119,7 +120,7 @@ export function vuePositionnement(ctx) {
       zone.replaceChildren(titre,
         h('p', {}, c.raison),
         h('ul', { class: 'resultat-competences' }, ...c.resultats.map((x) => h('li', {}, h('strong', {}, x.niveau), ` : ${x.justes} réponse${x.justes > 1 ? 's' : ''} juste${x.justes > 1 ? 's' : ''} sur ${x.total}${x.nsp ? `, ${x.nsp} « Je ne sais pas »` : ''} · ${x.issue === 'reussi' ? 'réussi' : x.issue === 'echoue' ? 'à travailler' : 'en cours d’acquisition'}`))),
-        h('p', { class: 'aide-courte' }, 'Orientation à confiance faible : 6 questions par niveau, de niveau estimé. Vos bonnes réponses entrent dans vos révisions ; les autres ne comptent pas comme des erreurs, puisque ces leçons ne vous ont pas encore été présentées.'),
+        h('p', { class: 'aide-courte' }, `Orientation à confiance faible : ${PAR_NIVEAU} questions par niveau, de niveau estimé. Vos bonnes réponses entrent dans vos révisions ; les autres ne comptent pas comme des erreurs, puisque ces leçons ne vous ont pas encore été présentées.`),
         h('div', { class: 'barre-actions' },
           c.debutant ? lien('#/kana', 'Commencer par les kana', 'btn btn-principal') : null,
           entree ? lien(hashPour('lecon', entree.numero), `Commencer la leçon ${etiquetteLecon(entree.numero)}`, c.debutant ? 'btn btn-secondaire' : 'btn btn-principal') : null,

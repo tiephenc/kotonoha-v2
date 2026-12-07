@@ -36,6 +36,7 @@ import { REGISTRE } from './espaces/registre.js';
 import { installerRecherche } from './recherche.js';
 import { installerCadre } from './cadre.js';
 import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
+import { installerTempsEtude } from './temps-etude.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -298,7 +299,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     marquerNavigation(r);
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
   }
-  window.addEventListener('hashchange', () => { rendre({ focus: true }); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
+  // temps d'étude actif : une séance s'ouvre sur les écrans d'étude et s'écrit au journal quand on les quitte
+  const tempsEtude = installerTempsEtude({ vueDe: () => analyser(location.hash).vue, ecrire: (sujet, p) => journal.record('session', sujet, p), maintenant: ctx.maintenant });
+  window.addEventListener('hashchange', () => { rendre({ focus: true }); tempsEtude.maj(); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
   // Mode de saisie : le cadre de focus des titres n'apparaît qu'après une touche de navigation, jamais à la souris ou au doigt.
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') html.dataset.clavier = '1'; }, true);
   document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);

@@ -14,6 +14,10 @@
 import * as F from '../core/focus.js';
 import { sonnerCarillon } from './carillon.js';
 import { lireMasque, ecrireMasque } from './pause-prefs.js';
+import { creerRadio, DISQUES } from './app/espaces/maison/radio.js';
+
+/** Les musiques de la maison qu'on peut écouter pendant un bloc (la piste de danse du club en est exclue). */
+export const MUSIQUES = Object.freeze(Object.keys(DISQUES).filter((k) => k !== 'club'));
 
 /** Ambiances de la V1 (dossier sons/), crédits et licences repris tels quels. */
 export const AMBIANCES = Object.freeze([
@@ -108,6 +112,8 @@ export function monterFocus(racine, opts = {}) {
   /** @type {Map<string, HTMLAudioElement>} */
   const sons = new Map();
   let contexte = null;
+  /** La radio de la maison, créée au premier appui sur une musique. */
+  let radio = null, musique = null;
 
   // ------------------------------------------------------------------ structure
   const titre = h('h2', { id: id('titre') }, 'Minuteur de concentration');
@@ -165,14 +171,21 @@ export function monterFocus(racine, opts = {}) {
     h('legend', { class: 'fld-label' }, 'Ambiances sonores'),
     h('p', { class: 'fld-aide' }, 'Rien ne joue tant que vous n’en choisissez pas une. Chaque bouton lance ou arrête son ambiance.'),
     h('div', { class: 'foc-amb-liste' }, ...boutonsAmb),
-    h('div', { class: 'fld' }, h('label', { class: 'fld-label', for: id('volume') }, 'Volume des ambiances'), h('div', { class: 'foc-volume-ligne' }, vol, volSortie)),
+    h('div', { class: 'fld' }, h('label', { class: 'fld-label', for: id('volume') }, 'Volume des ambiances et de la musique'), h('div', { class: 'foc-volume-ligne' }, vol, volSortie)),
     h('label', { class: 'chk chk-case' }, chkFin, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', { class: 'chk-texte' }, 'Arrêter les ambiances à la fin d’un bloc')));
+
+  // Musiques de la maison (compositions originales, jouées par la radio du site, sans fichier)
+  const boutonsMus = MUSIQUES.map((k) => h('button', { type: 'button', class: 'btn btn-secondaire foc-amb', 'aria-pressed': 'false', 'data-musique': k }, DISQUES[k].nom));
+  const musiques = h('fieldset', { class: 'foc-groupe foc-ambiances' },
+    h('legend', { class: 'fld-label' }, 'Musiques de la maison'),
+    h('p', { class: 'fld-aide' }, 'Les morceaux de la radio de la maison : lofi, et ballades au piano et aux cordes. Rien ne joue sans un appui ; un second appui arrête la musique. Le volume est celui des ambiances.'),
+    h('div', { class: 'foc-amb-liste' }, ...boutonsMus));
 
   const credits = h('details', { class: 'foc-credits' }, h('summary', {}, 'Crédits des sons'),
     h('ul', {}, ...AMBIANCES.map((a) => h('li', {}, `${a.titre}${NBSP}: ${a.credit}, ${a.licence}. `, h('a', { class: 'lnk', href: a.url, target: '_blank', rel: 'noopener noreferrer' }, 'Source', h('span', { class: 'kds-masque' }, ` de l’ambiance ${a.titre} (nouvel onglet)`))))));
 
   const cadran = h('div', { class: 'foc-cadran' }, phase, temps, barre, aide, commandes, annonce);
-  const reglages = h('div', { class: 'foc-reglages' }, durees, alertes, ambiances, message, credits);
+  const reglages = h('div', { class: 'foc-reglages' }, durees, alertes, ambiances, musiques, message, credits);
   const section = h('section', { class: 'foc', 'aria-labelledby': id('titre') }, titre, h('div', { class: 'foc-grille' }, cadran, reglages));
   racine.replaceChildren(section);
 
@@ -297,14 +310,29 @@ export function monterFocus(racine, opts = {}) {
     if (!audio) return;
     try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) { /* déjà libéré */ }
   }
-  function arreterSons() { for (const cle of [...sons.keys()]) arreterSon(cle); }
+  function arreterSons() { for (const cle of [...sons.keys()]) arreterSon(cle); arreterMusique(); }
+  function arreterMusique() {
+    musique = null; radio?.arreter();
+    for (const b of boutonsMus) b.setAttribute('aria-pressed', 'false');
+  }
+  boutonsMus.forEach((b, i) => b.addEventListener('click', () => {
+    const k = MUSIQUES[i];
+    if (musique === k) { arreterMusique(); return; }
+    if (!radio) radio = creerRadio(opts.creerContexteAudio ? { creerContexte: opts.creerContexteAudio } : {});
+    radio.volume(volume);
+    if (radio.joue()) radio.changer(k);
+    else if (!radio.lancer(k)) { informer('La musique n’est pas disponible dans ce navigateur.'); return; }
+    musique = k;
+    for (const x of boutonsMus) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+  }));
+
   boutonsAmb.forEach((b, i) => b.addEventListener('click', () => {
     const a = AMBIANCES[i];
     if (sons.has(a.id)) { arreterSon(a.id); return; }
     b.setAttribute('aria-pressed', 'true');
     jouerAmbiance(a);
   }));
-  vol.addEventListener('input', () => { volume = Number(vol.value); for (const au of sons.values()) au.volume = volume; rendre(); });
+  vol.addEventListener('input', () => { volume = Number(vol.value); for (const au of sons.values()) au.volume = volume; radio?.volume(volume); rendre(); });
   chkFin.addEventListener('change', () => { arretFin = chkFin.checked; sauver(); });
 
   function regCarillon(on) {
@@ -338,7 +366,7 @@ export function monterFocus(racine, opts = {}) {
     detruit = true; clearTimeout(minuteur); minuteur = null;
     document.removeEventListener('visibilitychange', surVisible);
     globalThis.removeEventListener('pageshow', avancer); globalThis.removeEventListener('focus', avancer);
-    arreterSons();
+    arreterSons(); radio?.detruire(); radio = null;
     if (contexte) { try { sansRejet(contexte.close()); } catch (e) { /* déjà fermé */ } contexte = null; }
     carillonOn = false; notifOn = false;
     if (section.parentNode === racine) racine.replaceChildren();
