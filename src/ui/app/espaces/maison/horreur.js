@@ -9,13 +9,13 @@ const nuitDe = (m) => m === 'soir' || m === 'nuit';
 /** Petit hasard reproductible. */
 const h32 = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
 
-/** La tension de 0 à 5 : les notes trouvées, la peur (boucles, choix sombres). Rien si l'enquête est close ou pas commencée. */
+/** La tension de 0 à 5 : le chapitre atteint, la peur (fausses pistes, choix sombres). Rien si l'enquête est close ou pas commencée. */
 export function tension(A) {
   if (!A || !A.actif || A.resolu) return 0;
-  return Math.min(5, Math.floor(A.nb / 3) + A.peur);
+  return Math.min(5, (A.ch ?? 0) + (A.nb >= 3 ? 1 : 0) + (A.peur >= 2 ? 1 : 0));
 }
-/** Le compagnon qui disparaît quand la maison est forcée (le premier, dans l'ordre), ou null. Il revient quand tout s'apaise. */
-export const compagnonDisparu = (A, ids) => (tension(A) >= 4 && ids.length ? [...ids].sort()[0] : null);
+/** Le compagnon qui disparaît la nuit où la vitre se fêle (le premier, dans l'ordre), ou null. Il revient quand tout s'apaise. */
+export const compagnonDisparu = (A, ids) => (A && !A.resolu && A.ev?.[7] && ids.length ? [...ids].sort()[0] : null);
 
 // ——— l'entrée dans une pièce : beaucoup d'apparitions ne durent que les premières secondes ———
 let ENTREE = { piece: null, t: 0, n: 0 };
@@ -47,7 +47,7 @@ export function ombresPiece(g, s, t, A) {
     case 'jardin':
       // derrière la palissade : une tête qui dépasse, immobile ; plus tard, deux
       if (nuit && T >= 2) { const x = 40 + Math.floor(h32(n * 13) * 150); g.globalAlpha = 0.95; R(g, x, 64, 6, 7, '#0A080C'); R(g, x + 1, 62, 4, 2, '#0A080C'); g.globalAlpha = 1; if (T >= 4) { R(g, x + 30, 65, 6, 6, '#0A080C'); } }
-      if (T >= 4) { // le panier vide du compagnon, la clochette tombée sur l'engawa
+      if (A.ev?.[7]) { // le panier vide du compagnon, la clochette tombée sur l'engawa
         R(g, 288, 140, 14, 5, '#8A5A36'); R(g, 289, 139, 12, 1, '#B8865A'); R(g, 296, 146, 2, 2, '#E9C46A'); R(g, 297, 145, 1, 1, '#A3302A');
       }
       break;
@@ -78,7 +78,7 @@ export function hantise(g, s, t, A, W, H) {
     // derrière la fenêtre : une ombre qui passe, lentement ; plus tard, deux mains sur la vitre
     if (nuit && T >= 2) { const u = ((tt + n * 17) % 40) / 40; if (u < 0.25) { const x = 165 + (u / 0.25) * 84; g.globalAlpha = 0.55 * Math.sin((u / 0.25) * Math.PI); R(g, x - 5, 40, 10, 60, '#06050A'); R(g, x - 3, 32, 6, 8, '#06050A'); g.globalAlpha = 1; } }
     if (T >= 5 && nuit) { g.globalAlpha = 0.35; for (const x of [190, 214]) { R(g, x, 60, 7, 8, '#2A1A1A'); for (let d = 0; d < 4; d++) R(g, x + d * 2, 54, 1, 6, '#2A1A1A'); } g.globalAlpha = 1; }
-    if (T >= 4) { // la vitre fêlée
+    if (A.ev?.[7]) { // la vitre fêlée (le rendez-vous de la vitre)
       g.globalAlpha = 0.85; g.strokeStyle = '#F2F2F4'; g.lineWidth = 1; g.beginPath();
       for (const [a, l] of [[0.3, 30], [1.4, 26], [2.5, 22], [3.6, 34], [4.7, 18], [5.6, 28]]) { g.moveTo(206, 58); g.lineTo(206 + Math.cos(a) * l, 58 + Math.sin(a) * l * 0.8); }
       g.stroke(); g.globalAlpha = 1;

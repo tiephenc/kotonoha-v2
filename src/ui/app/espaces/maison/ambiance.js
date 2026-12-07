@@ -143,6 +143,8 @@ const TRANSITIONS = new Set(['porte', 'coulisse', 'portillon', 'escalier', 'eche
 
 /* ——— les petits événements des fonds sonores ——— */
 const EVENEMENTS = {
+  /** Le tonnerre, qui roule au loin. */
+  tonnerre(a, s) { const t = a.currentTime + 0.05; souffle(a, s, t, { type: 'lowpass', f: 160, d: 3.4, vol: 0.09, att: 0.4 }); souffle(a, s, t + 0.3, { type: 'lowpass', f: 90, d: 2.6, vol: 0.07, att: 0.6 }); ton(a, s, t, { f: 46, f1: 32, d: 3, vol: 0.05, att: 0.5 }); },
   oiseau(a, s) { const t = a.currentTime + 0.05, base = hasard(2300, 3700), n = 3 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) ton(a, s, t + i * 0.11, { f: base * (1 + (i % 2) * 0.18), f1: base * (1.25 - (i % 2) * 0.2), d: 0.08, vol: 0.022 }); },
   rossignol(a, s) { const t = a.currentTime + 0.05; ton(a, s, t, { f: 1250, f1: 1320, d: 0.8, vol: 0.028 }); for (let i = 0; i < 4; i++) ton(a, s, t + 1 + i * 0.09, { f: 1900 + i * 160, f1: 2500 + i * 120, d: 0.08, vol: 0.022 }); ton(a, s, t + 1.45, { f: 2200, f1: 1500, d: 0.35, vol: 0.025 }); },
   cloche(a, s) { bronze(a, s, a.currentTime + 0.05, 0.03); },
@@ -219,55 +221,78 @@ const EVENEMENTS = {
 };
 
 /* ——— les fonds sonores ——— */
-/** Une nappe : bruit filtré, gain modulé lentement (vent, ruisseau, vagues, rumeur de la ville, foule). */
-function nappe(a, sortie, { type = 'bandpass', f = 500, q = 0.7, vol = 0.03, lfo = 0.07, prof = 0.5 }) {
+/**
+ * Une nappe : bruit filtré, gain modulé lentement (ruisseau, rumeur de la ville, foule ; les vagues, seulement au cap).
+ * `vent` : le vent, pas la mer : des rafales irrégulières (deux oscillations qui ne se recalent jamais) qui font aussi
+ * siffler le filtre, au lieu d'un gonflement lent et régulier, qui s'entend comme un ressac.
+ */
+function nappe(a, sortie, { type = 'bandpass', f = 500, q = 0.7, vol = 0.03, lfo = 0.07, prof = 0.5, vent = false }) {
   const s = bruit(a), fl = a.createBiquadFilter(), gn = a.createGain(), o = a.createOscillator(), og = a.createGain();
   fl.type = type; fl.frequency.value = f; fl.Q.value = q; gn.gain.value = vol;
   o.frequency.value = lfo; og.gain.value = vol * prof; o.connect(og).connect(gn.gain);
   s.connect(fl).connect(gn).connect(sortie); s.start(0, Math.random() * 1.5); o.start();
-  return [s, o];
+  if (!vent) return [s, o];
+  const o2 = a.createOscillator(), og2 = a.createGain(), o3 = a.createOscillator(), og3 = a.createGain();
+  o2.frequency.value = lfo * 2.73; og2.gain.value = vol * prof * 0.6; o2.connect(og2).connect(gn.gain);
+  o3.frequency.value = lfo * 1.61; og3.gain.value = f * 0.35; o3.connect(og3).connect(fl.frequency);
+  o2.start(); o3.start();
+  return [s, o, o2, o3];
 }
+const VENT = (vol, f = 1100) => ({ f, q: 0.9, vol, lfo: 0.23, prof: 0.45, vent: true });
 /** Un bourdonnement de machine (climatiseur, distributeur, néons). */
 function bourdon(a, sortie, f, vol) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.value = vol; o.connect(g).connect(sortie); o.start(); return [o]; }
 
 const DEDANS = { type: 'lowpass', f: 160, q: 0.5, vol: 0.012, lfo: 0.03, prof: 0.3 }; // la rumeur d'une pièce, à peine
 /** Ce qu'on entend dans chaque lieu, selon le moment et la saison : nappes, bourdons, événements [nom, période moyenne (s), fixe]. */
-function programme(lieu, nuit, saison) {
+function programme(lieu, nuit, saison, meteo = 'beau', dehors = false) {
+  const p = programmeLieu(lieu, nuit, saison), m = meteo;
+  if (m === 'beau' || m === 'nuages' || m === 'brume' || !m) return p;
+  const nappes = [...p.nappes], ev = [...p.ev];
+  const pluie = { pluie: 1, orage: 1.4, typhon: 2 }[m];
+  if (pluie) nappes.push({ type: 'highpass', f: dehors ? 1400 : 900, q: 0.4, vol: (dehors ? 0.022 : 0.008) * pluie, lfo: 0.9, prof: 0.15 }, { type: 'lowpass', f: 700, q: 0.4, vol: (dehors ? 0.012 : 0.006) * pluie, lfo: 0.5, prof: 0.15 });
+  if (m === 'orage' || m === 'typhon') ev.push(['tonnerre', m === 'orage' ? 25 : 40]);
+  if (m === 'typhon') nappes.push(VENT(dehors ? 0.05 : 0.016, 700));
+  if (m === 'canicule' && !nuit) ev.push(['semi', 12]);
+  // sous la pluie et la neige, les oiseaux et les cigales se taisent
+  const muets = pluie || m === 'neige' ? new Set(['oiseau', 'rossignol', 'semi', 'grillons', 'corbeau', 'mouette']) : new Set();
+  return { ...p, nappes, ev: ev.filter(([e]) => !muets.has(e)) };
+}
+function programmeLieu(lieu, nuit, saison) {
   const ete = saison === 'ete', hiver = saison === 'hiver', jourEte = ete && !nuit;
   const insectes = nuit && !hiver ? [['grillons', ete ? 9 : 14]] : [];
   switch (lieu) {
     case 'salon': case 'chambre':
-      return { espace: 'piece', nappes: [DEDANS, { type: 'lowpass', f: 260, q: 0.5, vol: nuit ? 0.006 : 0.012, lfo: 0.05, prof: 0.6 }],
+      return { espace: 'piece', nappes: [DEDANS, { type: 'lowpass', f: 260, q: 0.5, vol: nuit ? 0.006 : 0.012, lfo: 0.05, prof: 0.2 }],
         ev: [['grincement', 18], ['grincementGrave', 40], ['voitureLoin', nuit ? 40 : 22], ...(jourEte ? [['semi', 40]] : []), ...(nuit && !hiver ? [['grillons', 20]] : []),
           ...(lieu === 'chambre' && ete ? [['furin', 18]] : []), ...(hiver ? [['vent', 25]] : []), ...(!nuit ? [['oiseau', 30]] : [])] };
     case 'jardin':
-      return { nappes: [{ type: 'highpass', f: 1800, q: 0.4, vol: 0.006, lfo: 1.7, prof: 0.4 }, { f: 2400, q: 1.1, vol: 0.01, lfo: 0.12, prof: 0.6 }, { type: 'lowpass', f: 240, vol: 0.008, lfo: 0.05 }],
+      return { nappes: [{ type: 'highpass', f: 1800, q: 0.4, vol: 0.006, lfo: 1.7, prof: 0.4 }, { f: 2400, q: 1.1, vol: 0.01, lfo: 0.12, prof: 0.3 }, { type: 'lowpass', f: 240, vol: 0.008, lfo: 0.05, prof: 0.2 }],
         ev: [['shishi', 6, true], ...(nuit ? [] : [['oiseau', 8], ['corbeau', 45]]), ...(jourEte ? [['semi', 18]] : []), ...insectes, ...(ete && nuit ? [['grenouille', 22]] : []), ...(ete ? [['furin', 24]] : []), ['voitureLoin', 30]] };
     case 'toit':
-      return { nappes: [{ f: 420, q: 0.5, vol: 0.03, lfo: 0.08, prof: 0.7 }, { type: 'lowpass', f: 190, q: 0.5, vol: 0.035, lfo: 0.04, prof: 0.3 }], bourdons: [[62, 0.004], [124, 0.002]],
+      return { nappes: [VENT(0.02, 800), { type: 'lowpass', f: 190, q: 0.5, vol: 0.035, lfo: 0.04, prof: 0.3 }], bourdons: [[62, 0.004], [124, 0.002]],
         ev: [['trainLoin', 35], ['voitureLoin', 9], ['sirene', 140], ['avionLoin', 80], ...(nuit ? [] : [['corbeau', 40]]), ...(jourEte ? [['semi', 50]] : [])] };
     case 'rue':
-      return { nappes: [{ type: 'lowpass', f: 340, q: 0.5, vol: nuit ? 0.014 : 0.026, lfo: 0.06, prof: 0.5 }, { f: 1400, q: 0.6, vol: nuit ? 0.002 : 0.005, lfo: 0.2, prof: 0.6 }], bourdons: nuit ? [[100, 0.0015]] : [],
+      return { nappes: [{ type: 'lowpass', f: 340, q: 0.5, vol: nuit ? 0.014 : 0.026, lfo: 0.06, prof: 0.25 }, { f: 1400, q: 0.6, vol: nuit ? 0.002 : 0.005, lfo: 0.2, prof: 0.6 }], bourdons: nuit ? [[100, 0.0015]] : [],
         ev: [['voiture', nuit ? 16 : 7], ['passants', nuit ? 30 : 9], ['sonnette', 35], ['fumikiri', 70], ...(nuit ? [] : [['piyo', 45], ['corbeau', 40]]), ...(jourEte ? [['semi', 25]] : []), ...(nuit && !hiver ? [['grillons', 22]] : [])] };
     case 'cinema':
       return { espace: 'salle', nappes: [DEDANS, { f: 1500, q: 2, vol: 0.006, lfo: 24, prof: 0.6 }, { f: 420, q: 1.2, vol: 0.008, lfo: 0.3, prof: 0.8 }], ev: [['popcorn', 25], ['grincement', 50]] };
     case 'bibliotheque':
       return { espace: 'salle', nappes: [DEDANS], ev: [['horloge', 4, true], ['page', 9], ['grincement', 35], ['voitureLoin', 40]] };
     case 'musee':
-      return { espace: 'hall', nappes: [DEDANS, { f: 600, q: 1, vol: 0.004, lfo: 0.2, prof: 0.7 }], ev: [['passantsHall', 8], ['grincementGrave', 60]] };
+      return { espace: 'hall', nappes: [DEDANS, { f: 600, q: 1, vol: 0.003, lfo: 0.05, prof: 0.1 }], ev: [['passantsHall', 8], ['grincementGrave', 60]] };
     case 'gare':
-      return { espace: 'hall', nappes: [{ f: 650, q: 0.9, vol: 0.016, lfo: 0.15, prof: 0.5 }, { type: 'lowpass', f: 150, vol: 0.02, lfo: 0.03 }], ev: [['passantsHall', 4], ['annonce', 45], ['trainQuai', 50], ['depart', 80], ['valise', 25]] };
+      return { espace: 'hall', nappes: [{ f: 650, q: 0.9, vol: 0.016, lfo: 0.15, prof: 0.5 }, { type: 'lowpass', f: 150, vol: 0.02, lfo: 0.03, prof: 0.2 }], ev: [['passantsHall', 4], ['annonce', 45], ['trainQuai', 50], ['depart', 80], ['valise', 25]] };
     case 'aeroport':
-      return { espace: 'hall', nappes: [{ f: 600, q: 0.9, vol: 0.012, lfo: 0.12, prof: 0.5 }, { type: 'lowpass', f: 130, vol: 0.02, lfo: 0.03 }], bourdons: [[120, 0.0015]], ev: [['dingdong', 35], ['valise', 9], ['passantsHall', 6], ['avionLoin', 40]] };
+      return { espace: 'hall', nappes: [{ f: 600, q: 0.9, vol: 0.012, lfo: 0.12, prof: 0.3 }, { type: 'lowpass', f: 130, vol: 0.02, lfo: 0.03, prof: 0.2 }], bourdons: [[120, 0.0015]], ev: [['dingdong', 35], ['valise', 9], ['passantsHall', 6], ['avionLoin', 40]] };
     case 'club':
       return { espace: 'salle', nappes: [{ f: 700, q: 0.8, vol: 0.02, lfo: 0.2, prof: 0.5 }], ev: [['verre', 12]] };
     case 'port':
       return { nappes: [{ type: 'lowpass', f: 520, q: 0.5, vol: 0.06, lfo: 0.11, prof: 0.8 }, { type: 'highpass', f: 2800, q: 0.4, vol: 0.012, lfo: 0.11, prof: 0.9 }],
         ev: [...(nuit ? [['grillons', 14]] : [['mouette', 16]]), ['grincementGrave', 30], ['sonnette', 80]] };
     case 'escale':
-      return { nappes: [{ f: 420, q: 0.5, vol: 0.02, lfo: 0.06, prof: 0.7 }], ev: [...(nuit ? insectes : [['oiseau', 9], ['corbeau', 60]]), ...(jourEte ? [['semi', 30]] : []), ['passants', 25]] };
+      return { nappes: [VENT(0.012)], ev: [...(nuit ? insectes : [['oiseau', 9], ['corbeau', 60]]), ...(jourEte ? [['semi', 30]] : []), ['passants', 25]] };
     default: { // le temple de la forêt et son onsen
-      const nappes = [{ f: 420, q: 0.5, vol: 0.022, lfo: 0.06, prof: 0.7 }, { f: 2400, q: 1.1, vol: lieu === 'onsen' ? 0.012 : 0.016, lfo: 2.3, prof: 0.25 }];
+      const nappes = [VENT(0.016), { f: 2400, q: 1.1, vol: lieu === 'onsen' ? 0.012 : 0.016, lfo: 2.3, prof: 0.25 }];
       if (lieu === 'onsen') nappes.push({ f: 900, q: 0.9, vol: 0.026, lfo: 3.1, prof: 0.2 });
       const ev = nuit ? [['grillons', 9], ['grenouille', 22], ['chouette', 50], ['cloche', 90]]
         : [['oiseau', 7], ['cloche', 80], ...(saison === 'printemps' || ete ? [['rossignol', 30]] : []), ...(ete ? [['semi', 35]] : [])];
@@ -281,13 +306,13 @@ const ESPACES = { piece: [0.5, 4, 0.1], salle: [1.2, 3, 0.18], hall: [2.6, 2.2, 
 let actuel = null;
 export const AMBIANCE = {
   /** Lance (ou garde) le fond sonore d'un lieu. Sans effet s'il joue déjà pour ce lieu et ce moment. */
-  lancer(lieu, { moment = 'jour', saison = 'ete' } = {}) {
-    const nuit = moment === 'soir' || moment === 'nuit', cle = `${lieu}|${nuit}|${saison}`;
+  lancer(lieu, { moment = 'jour', saison = 'ete', meteo = 'beau', dehors = false } = {}) {
+    const nuit = moment === 'soir' || moment === 'nuit', cle = `${lieu}|${nuit}|${saison}|${meteo}`;
     if (actuel?.cle === cle) { ac(); return true; }
     AMBIANCE.arreter();
     const a = ac(); if (!a) return false;
     const sortie = a.createGain(); sortie.gain.setValueAtTime(0, a.currentTime); sortie.gain.linearRampToValueAtTime(1, a.currentTime + 2.5); sortie.connect(MAITRE);
-    const p = programme(lieu, nuit, saison);
+    const p = programme(lieu, nuit, saison, meteo, dehors);
     // la réverbération du lieu : le fond, les pas et les bruits y passent
     let entree = sortie;
     if (p.espace) {

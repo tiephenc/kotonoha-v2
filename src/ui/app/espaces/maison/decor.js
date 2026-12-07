@@ -1,6 +1,7 @@
 // KOTONOHA 2 · outils de peinture communs aux lieux de la maison et du quartier : rectangles, halos, caches, ciels tramés,
 // astres, nuages, reliefs, oiseaux, pétales ou neige qui tombent, houppiers, rayons de soleil ; teintes de lumière et ambiances.
 import { peindre } from './pixel.js';
+import { couvert } from './meteo.js';
 import { MOMENTS, SAISONS_SCENE } from '../detente/scene-pixel.js';
 import { mix, ombre, clair, bruit, hash, trame, motif, degrade, nuage } from './rendu.js';
 
@@ -146,6 +147,7 @@ export function houppier(g, cx, cy, rx, ry, tons, graine = 0, n = 7) {
 }
 /** Rayon de lumière qui tombe d'une fenêtre sur le sol, avec ses poussières. */
 export function rayon(g, f, dx, a, t) {
+  if (couvert()) return; // pas de soleil sous un ciel couvert
   const p = f.h * 0.55, bas = f.y + f.h + p + 52;
   g.save(); g.globalAlpha = a; g.fillStyle = '#FFF2C8';
   g.beginPath(); g.moveTo(f.x, f.y + f.h); g.lineTo(f.x + f.w, f.y + f.h); g.lineTo(f.x + f.w + p * dx, bas); g.lineTo(f.x + p * dx, bas); g.closePath(); g.fill(); g.restore();

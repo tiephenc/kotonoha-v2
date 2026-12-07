@@ -14,6 +14,7 @@ import { PEINTRES, normal } from './lieux.js';
 import { trajetMisEnScene } from './trajets.js';
 import { TRAJETS_NATURE } from './nature.js';
 import { traces, voile } from './archives.js';
+import { dessinerMeteo, cielMeteo, couvert } from './meteo.js';
 import { apparitionTrajet } from './horreur.js';
 import { W, H, GEOMETRIE, borner, destination, chemin, meubleEn, dansObstacle, passageVers, inverse } from './geometrie.js';
 import { creerEclairage } from './lumiere.js';
@@ -216,6 +217,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     const temps = t(), P = PEINTRES[S.piece], sc = { ...S, ondes, musique: S.musique };
     g.clearRect(0, 0, W, H);
     P.ciel(g, sc, temps);
+    cielMeteo(g, sc, temps, W, H);
     gc.clearRect(0, 0, W, H);
     gc.drawImage(fondC, 0, 0);
     P.sol(gc, sc, temps);
@@ -230,12 +232,15 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     liste.sort((a, b) => a.ordre - b.ordre).forEach((x) => x.f());
     // lumière : celle de la pièce, plus celle des objets lumineux posés
     const ecl = P.eclairage(sc, temps), extra = lampesObjets(temps);
-    const def = extra.lampes.length ? { ...ecl.def, lampes: [...(ecl.def.lampes ?? []), ...extra.lampes] } : ecl.def;
-    if (eclairage) eclairage.appliquer(g, calque, def, `${ecl.cle}|${extra.cle}`); else g.drawImage(calque, 0, 0);
+    let def = extra.lampes.length ? { ...ecl.def, lampes: [...(ecl.def.lampes ?? []), ...extra.lampes] } : ecl.def;
+    // ciel couvert : les taches de soleil des fenêtres pâlissent
+    const gris = couvert(); if (gris && def.flaques) def = { ...def, flaques: def.flaques.map((f) => ({ ...f, i: f.i * 0.2 })) };
+    if (eclairage) eclairage.appliquer(g, calque, def, `${ecl.cle}|${extra.cle}|${gris}`); else g.drawImage(calque, 0, 0);
     g.globalCompositeOperation = 'lighter';
     P.reflets(g, sc, temps);
     for (const o of S.objets) lumiereObjet(g, o, posObjet(o), temps);
     g.globalCompositeOperation = 'source-over';
+    dessinerMeteo(g, sc, temps, W, H);
     voile(g, sc, temps, W, H);
     // cœurs, sélection, cible
     for (let i = coeurs.length - 1; i >= 0; i--) {
@@ -425,7 +430,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     }
     const m = c.m;
     if (m.action === 'koi') onde(x, y);
-    allerA(m.acces[0], m.acces[1], () => (m.passage ? franchir(m) : m.coin ? surCoin(m.coin) : surAction(m.action, m)));
+    allerA(m.acces[0], m.acces[1], () => (m.passage ? franchir(m) : m.coin ? surCoin(m.coin, m) : surAction(m.action, m)));
   }
   function onde(x, y) { if (!fige) ondes.push({ x, y, t: t() }); if (ondes.length > 6) ondes.shift(); }
 

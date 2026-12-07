@@ -8,9 +8,11 @@ export const definirKanjiConnus = (ensemble) => { kanjiConnus = ensemble instanc
 
 export const NB = ' ';
 /** Typographie française des textes d'interface : espace insécable avant « : ; ? ! » et à l'intérieur des guillemets. */
-export const fr = (s) => String(s).replace(/ ([:;?!»])/g, NB + '$1').replace(/« /g, '«' + NB);
+// Une valeur absente (null, undefined) ne s'affiche jamais : ni seule, ni glissée dans un gabarit (« ${x} »).
+const SANS_VIDE = /(^|[\s(«·:,])(?:null|undefined|NaN)(?=$|[\s).,»·:;!?])/g;
+export const fr = (s) => (s == null ? '' : String(s)).replace(SANS_VIDE, '$1').replace(/ ([:;?!»])/g, NB + '$1').replace(/« /g, '«' + NB);
 /** Texte de donnée, laissé tel quel. */
-export const brut = (s) => document.createTextNode(String(s));
+export const brut = (s) => document.createTextNode(s == null ? '' : String(s));
 
 const poser = (el, k, v) => {
   if (v === false || v == null) return;

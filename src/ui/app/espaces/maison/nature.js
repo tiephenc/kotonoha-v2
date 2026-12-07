@@ -11,6 +11,7 @@ import {
 } from './decor.js';
 import { moine, obaasan, pecheur, trait } from './pnj.js';
 import { velo } from './quartier.js';
+import { couvert } from './meteo.js';
 
 const BRUME = { matin: '#E4DACB', jour: '#C6D4C8', soir: '#B48A88', nuit: '#2A3052' };
 const ECORCE = ['#8A5638', '#6E4230', '#4E2E20', '#301C14'];
@@ -127,6 +128,7 @@ function volutes(g, x0, w, y, t, { n = 6, h = 30, c = '255,255,255', a = 0.5, la
 }
 /** Rayons de lumière obliques qui tombent des trouées, avec leurs poussières (en « lighter »). */
 function rayons(g, sources, dx, couleur, a, t, bas = H) {
+  if (couvert()) return;
   for (const [k, [x, w]] of sources.entries()) {
     const b = a * (0.7 + 0.3 * Math.sin(t * 0.25 + k * 1.7)), L = bas;
     const gr = g.createLinearGradient(0, 0, 0, L);

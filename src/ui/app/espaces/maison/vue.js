@@ -17,9 +17,10 @@ import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMP
 import { DESTINATIONS } from './voyages.js';
 import { tableauEnquete } from './tableau.js';
 import { compagnonDisparu } from './horreur.js';
-import { LIEUX_NUITS, MANQUEE, nuitIciMaintenant, nuitVive, commencerNuit, suiteNuit, finirNuit, nuitEchue } from './nuits.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, choisirNuit, oublierArchive, recommencerHistoire, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { LIEUX_NUITS, REPOS, nuitIciMaintenant, nuitVive, commencerNuit, suiteNuit, finirNuit, nuitEchue } from './nuits.js';
+import { lireArchive, chercher, noter, rendezVous, choisirEvenement, oublierArchive, recommencerHistoire, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { AMBIANCE } from './ambiance.js';
+import { meteoDe, LIBELLES as METEO_LIB, DEHORS } from './meteo.js';
 import { musiquePour } from './rythmes.js';
 import { creerSalle } from './jeux-maison.js';
 import { ouvrirBoitier, pochetteEl } from './boitier.js';
@@ -176,6 +177,7 @@ export function vue(ctx, r) {
   let s = null;
 
   const momentPiece = () => { const m = momentDe(maintenant()).moment, nuit = document.documentElement.dataset.theme === 'nuit'; return nuit ? (m === 'soir' ? 'soir' : 'nuit') : m === 'nuit' ? 'soir' : m; };
+  const meteoPiece = () => meteoDe(maintenant(), saisonPiece(), document.documentElement.dataset.meteo || null);
   const saisonPiece = () => document.documentElement.dataset.saison || saisonDuMois(new Date(maintenant()).getMonth() + 1);
 
   function etat() {
@@ -203,7 +205,7 @@ export function vue(ctx, r) {
         effet: EFFETS[o.cle] ?? null, lumineux: LUMINEUX.has(o.cle), action: id === 'deco-table' ? 'jouer' : null });
     }
     return {
-      piece, nomPiece: PIECE_ID[piece].nom, moment: momentPiece(), saison: saisonPiece(), avatar: imageDe(s.a),
+      piece, nomPiece: PIECE_ID[piece].nom, moment: momentPiece(), saison: saisonPiece(), meteo: meteoPiece(), avatar: imageDe(s.a),
       compagnons: [...s.comp].filter(([id, p]) => p === piece && id !== compagnonDisparu(s.arch, [...s.comp.keys()])).map(([id]) => ({ id, nom: nomCompagnon(ctx, OBJET[id]), img: COMPAGNONS[OBJET[id].cle] })),
       objets, souvenirs: s.miens.filter((o) => o.type === 'souvenir').map((o) => SOUVENIRS[o.cle]),
       livres: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length, carnets: s.miens.filter((o) => o.type === 'recos').length,
@@ -224,8 +226,8 @@ export function vue(ctx, r) {
   };
   const scene = creerScene({
     lire: lireScene,
-    surCoin: (c) => ouvrir(c),
-    surAction: (action, cible) => agir(action, cible),
+    surCoin: (c, m) => { if (m && secret(m)) return; ouvrir(c); },
+    surAction: (action, cible) => { if (action !== 'indice' && secret(cible)) return; agir(action, cible); },
     surPose: (id, x, y) => enregistrer(() => poser(ctx, OBJET[id], piece, x, y), `${OBJET[id].nom} : déplacé.`),
     surSelection: (id) => { selection = id; rendre(); },
     surAnnonce: dire,
@@ -304,7 +306,7 @@ export function vue(ctx, r) {
   /** L'ambiance sonore du lieu (ville, maison, gare, forêt…), si on ne l'a pas coupée ; plus basse quand la musique joue. */
   function majAmbiance() {
     AMBIANCE.attenuer(musiqueJoue());
-    if (vivant && AMBIANCE.reglage().actif) AMBIANCE.lancer(piece, { moment: momentPiece(), saison: saisonPiece() });
+    if (vivant && AMBIANCE.reglage().actif) AMBIANCE.lancer(piece, { moment: momentPiece(), saison: saisonPiece(), meteo: meteoPiece(), dehors: DEHORS.has(piece) });
     else AMBIANCE.arreter();
     majBoutonSons();
   }
@@ -317,19 +319,49 @@ export function vue(ctx, r) {
   }
   const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
   const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
-  /** Une cachette du décor : on y trouve parfois un vieux papier, noté dans le carnet. */
-  function fouille(m) {
-    const nuit = nuitIci(), r = fouiller(s.arch, m?.id, { nuit, lanterne: LANTERNE });
-    if (!r.texte) return;
+  /* ——— l'enquête du carnet : chaque geste peut faire trouver un papier, à son heure, par son temps ——— */
+  const ici = () => ({ piece, moment: momentPiece(), meteo: meteoPiece(), lanterne: LANTERNE, escale: ESCALE?.lieu ?? null });
+  const PRESSENTIS = new Set(), SIGNALES = new Set();
+  /** Le rappel d'un rendez-vous qui s'ouvre : dit une fois (il reste écrit dans le carnet). */
+  function pressentir(i, delai = 0) {
+    if (PRESSENTIS.has(i)) return; PRESSENTIS.add(i);
+    setTimeout(() => { if (vivant && !nuitVive()) dire(melangeTexte(texteArchives().evenements[i].rappel)); }, delai);
+  }
+  /** Après une note : un chapitre qui s'ouvre, un rendez-vous qui se dessine. */
+  function suivre(avant, chAvant, delai = 5200) {
+    s = etat();
+    const nouveau = s.arch.ch > chAvant;
+    if (nouveau) setTimeout(() => { if (vivant) dire(`Votre carnet s’ouvre sur un nouveau chapitre : ${texteArchives().chapitres[s.arch.ch].titre}.`); }, delai - 1800);
+    const neufs = rendezVous(s.arch).filter((i) => !avant.has(i));
+    if (neufs.length) pressentir(neufs[0], delai + (nouveau ? 4500 : 0));
+  }
+  /** Un papier trouvé : dit, noté dans le carnet. */
+  function trouver(r) {
     dire(melangeTexte(r.texte));
-    if (!r.nouveau) return;
-    const avant = nuitEnAttente(s.arch);
+    const avant = new Set(rendezVous(s.arch)), chAvant = s.arch.ch;
     noter(ctx, s.arch, r.n).then((ok) => {
       if (!ok || !vivant) return;
       rendre();
-      if (nuit) SONS_ARCHIVES.cigales();
-      if (nuitEnAttente(s.arch) >= 0 && nuitEnAttente(s.arch) !== avant) setTimeout(verifierNuit, 2500);
+      if (nuitIci()) SONS_ARCHIVES.cigales();
+      suivre(avant, chAvant);
+      setTimeout(verifierNuit, 2500);
     });
+  }
+  /** Un geste ordinaire (un meuble, un habitant, le paysage) peut faire trouver un papier ; true : le geste est pris. */
+  function secret(m) {
+    if (!m?.id) return false;
+    const r = chercher(s.arch, m.id, ici());
+    if (!r) return false;
+    if (r.nouveau) { trouver(r); return true; }
+    const cle = `${piece}:${m.id}`;
+    if (r.attente && s.arch.actif && !SIGNALES.has(cle)) { SIGNALES.add(cle); setTimeout(() => { if (vivant) dire(melangeTexte(r.texte)); }, 3400); }
+    return false;
+  }
+  /** Une cachette du décor : un vieux papier, ou rien (pas encore, ou plus rien). */
+  function fouille(m) {
+    const r = chercher(s.arch, m?.id, ici());
+    if (!r) { dire('Vous regardez de plus près. Rien ne retient votre attention.'); return; }
+    if (r.nouveau) trouver(r); else dire(melangeTexte(r.texte));
   }
 
   /* ——— voyages : le train et l'avion mènent en escale ; la navette relie la gare et l'aéroport ——— */
@@ -448,15 +480,23 @@ export function vue(ctx, r) {
     setTimeout(verifierNuit, 2500);
     dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale : touchez le nom du lieu, en haut, pour lire son histoire.` : `${PIECE_ID[p].nom}.`);
   }
-  /* ——— les nuits du carnet, vécues sur place (nuits.js) : on les voit, on choisit sur l'image, ou on les laisse passer ——— */
+  /* ——— les rendez-vous du carnet, vécus sur place (nuits.js) : on les voit, on choisit sur l'image, ou on les laisse passer ——— */
+  /** Un rendez-vous manqué se repose un moment avant de revenir. */
+  const REPOS_RDV = new Map();
   function verifierNuit() {
     if (!vivant) return;
     if (nuitEchue()) { manquerNuit(); return; }
     if (nuitVive() || coin || !s.arch.actif || scene.sonde?.().trajet) return;
-    const i = nuitEnAttente(s.arch);
-    if (i >= 0 && nuitIciMaintenant(i, piece, momentPiece())) demarrerNuit(i);
+    const t = performance.now();
+    const i = rendezVous(s.arch).find((j) => !(REPOS_RDV.get(j) > t) && nuitIciMaintenant(j, piece, momentPiece()));
+    if (i !== undefined) demarrerNuit(i);
   }
   const veilleNuits = setInterval(verifierNuit, 3000);
+  // au retour dans la maison, le rendez-vous qu'on attend se rappelle une fois
+  setTimeout(() => { if (vivant && s.arch.actif) { const r = rendezVous(s.arch); if (r.length) pressentir(r[0]); } }, 7000);
+  // le temps change toutes les trois heures : on le relit chaque minute
+  let meteoVue = meteoPiece();
+  const veilleMeteo = setInterval(() => { if (!vivant || meteoPiece() === meteoVue) return; meteoVue = meteoPiece(); rendre(); majAmbiance(); }, 60000);
   function cacherEvt() { evtEl.hidden = true; evtEl.replaceChildren(); evtEl.className = 'mai-evt'; }
   function montrerEvt(classe, ...enfants) {
     evtEl.className = `mai-evt ${classe}`; evtEl.replaceChildren(...enfants); evtEl.hidden = false;
@@ -465,18 +505,20 @@ export function vue(ctx, r) {
   function demarrerNuit(i) {
     const ev = texteArchives().evenements[i], forme = LIEUX_NUITS[i].forme;
     commencerNuit(i); scene.maj();
-    choisirNuit(ctx, s.arch, i, MANQUEE - 1).then((ok) => { if (ok && vivant) s = etat(); });
     if (forme === 'scene') SONS_ARCHIVES.cigales(9);
     if (forme === 'telephone') SONS_ARCHIVES.vibreur();
+    if (forme === 'vitre') SONS_ARCHIVES.choc();
     const choix = h('p', { class: 'mai-evt-choix' }, ev.choix.map((ch, k) => h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': `nuit-${i}-${k}`, on: { click: () => choisirIci(i, k) } }, ch.libelle)));
     const corps = forme === 'telephone'
-      ? [h('p', { class: 'mai-evt-tete' }, h('span', {}, 'Message'), h('span', {}, 'Numéro inconnu')), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix]
+      ? [h('p', { class: 'mai-evt-tete' }, h('span', {}, 'Appel'), h('span', {}, 'Numéro inconnu')), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix]
       : [h('h3', { class: 'mai-evt-titre' }, ev.titre), h('p', { class: 'mai-evt-texte' }, melangeTexte(ev.texte)), choix];
-    setTimeout(() => { if (nuitVive()?.i === i && nuitVive().phase === 'appel') { montrerEvt(`mai-evt-${forme}`, ...corps); dire(`${ev.titre}. ${melangeTexte(ev.texte)}`); annoncePlein.hidden = true; } }, forme === 'scene' ? 3500 : forme === 'lettre' ? 1500 : 600);
+    const classe = forme === 'telephone' || forme === 'lettre' || forme === 'scene' ? forme : 'scene';
+    setTimeout(() => { if (nuitVive()?.i === i && nuitVive().phase === 'appel') { montrerEvt(`mai-evt-${classe}`, ...corps); dire(`${ev.titre}. ${melangeTexte(ev.texte)}`); annoncePlein.hidden = true; } }, forme === 'scene' ? 3500 : forme === 'telephone' ? 600 : 1800);
   }
-  /** La nuit passe sans vous (elle est notée « manquée » dès son début) : elle s'efface, sans rien raconter. */
+  /** Le rendez-vous passe sans vous : rien n'est noté, il reviendra plus tard. */
   function manquerNuit() {
-    if (!nuitVive()) return;
+    const v = nuitVive(); if (!v) return;
+    REPOS_RDV.set(v.i, performance.now() + REPOS);
     finirNuit(); cacherEvt(); if (vivant) rendre();
   }
   const phrases = (t) => melangeTexte(t).split(/(?<=[.!?…»])\s+(?=[A-ZÀ-ÖØ-Þ«])/).filter(Boolean);
@@ -486,32 +528,24 @@ export function vue(ctx, r) {
     const ev = texteArchives().evenements[i], ch = ev.choix[k], v = nuitVive();
     if (!v || v.i !== i || v.phase !== 'appel') return;
     s = etat();
-    if (!(await choisirNuit(ctx, s.arch, i, k, { remplacer: true }))) return;
+    const avant = new Set(rendezVous(s.arch)), chAvant = s.arch.ch;
+    if (!(await choisirEvenement(ctx, s.arch, i, k))) return;
     cacherEvt(); suiteNuit(k); scene.maj();
-    const ph = phrases(ch.suite), fin = (ms) => setTimeout(() => { finirNuit(); if (vivant) rendre(); }, ms);
-    if (i === 0 && k === 0) { finirNuit(); if (!regarderSeance(ch.suite)) raconter(ph); return; }
-    if (i === 0) { // on rentre : les ampoules s'éteignent derrière soi ; à la maison, la latte grince
-      SONS_ARCHIVES.pas(6);
-      dire(ph[0]);
-      setTimeout(() => { finirNuit(); if (!vivant) return; changerPiece('salon'); setTimeout(() => { SONS_ARCHIVES.grincement(3); raconter(ph.slice(1)); }, 1600); }, 4200);
+    const ph = phrases(ch.suite), effet = ch.effet ?? '', ailleurs = effet.startsWith('piece:');
+    if (effet === 'seance') { finirNuit(); rendre(); suivre(avant, chAvant, 36000); if (!regarderSeance(ch.suite)) raconter(ph); return; }
+    if (ailleurs) { const [, p, t] = effet.split(':'); setTimeout(() => { finirNuit(); if (vivant && s.ouvertes.includes(p) && p !== piece) changerPiece(p, t || null); }, 2600); }
+    if (ch.indice !== undefined) { // le papier gagné se lit sur place
+      const d = texteArchives().indices[ch.indice];
+      dire(ph[0] ?? '');
+      setTimeout(() => {
+        if (!vivant) return;
+        montrerEvt('mai-evt-papier', h('h3', { class: 'mai-evt-titre' }, d.titre), ...paragraphes([ch.suite, ...d.long.split('\n')]),
+          h('p', { class: 'mai-evt-choix' }, h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': 'papier-ranger', on: { click: () => { cacherEvt(); if (!ailleurs) finirNuit(); SONS_ARCHIVES.boite(); rendre(); suivre(avant, chAvant, 2600); } } }, 'Ranger dans le carnet')));
+      }, ailleurs ? 3400 : 1200);
       return;
     }
-    if (i === 1 && k === 0) { // la lettre, lue sur place
-      const lettre = texteArchives().indices[ch.indice];
-      montrerEvt('mai-evt-papier', h('h3', { class: 'mai-evt-titre' }, lettre.titre), ...paragraphes(lettre.long.split('\n')),
-        h('p', { class: 'mai-evt-choix' }, h('button', { type: 'button', class: 'mai-evt-btn', 'data-action': 'lettre-ranger', on: { click: () => { cacherEvt(); finirNuit(); dire(melangeTexte(ch.suite)); SONS_ARCHIVES.boite(); rendre(); } } }, 'La ranger dans le carnet')));
-      return;
-    }
-    if (i === 1) { raconter(ph, 2400); fin(6000); return; }
-    if (k === 0) { finirNuit(); if (s.ouvertes.includes('club')) changerPiece('club', 'taxi'); raconter(ph, 4500); rendre(); return; }
-    if (k === 1) { // à pied, par la rue sombre
-      if (piece !== 'rue' && s.ouvertes.includes('rue')) changerPiece('rue');
-      SONS_ARCHIVES.pas(14, 0.5); setTimeout(() => SONS_ARCHIVES.pas(3, 0.5), 7200);
-      raconter(ph.slice(0, 2), 1500, 3000);
-      setTimeout(() => { finirNuit(); if (!vivant) return; if (s.ouvertes.includes('club')) changerPiece('club'); raconter(ph.slice(2), 1800); }, 8500);
-      return;
-    }
-    raconter(ph); finirNuit(); rendre();
+    raconter(ph);
+    setTimeout(() => { if (!ailleurs) finirNuit(); if (vivant) rendre(); suivre(avant, chAvant, 2600); }, Math.max(4000, ph.length * 3800));
   }
   /** Le film de la nuit se regarde au cinéma : on y est emmené, la musique se tait, la séance passe sur l'écran. */
   function regarderSeance(suite) {
@@ -551,7 +585,7 @@ export function vue(ctx, r) {
     if (selection && !s.poses.has(selection)) selection = null;
     scene.maj();
     bourseEl.replaceChildren(porteMonnaieEl(s.b));
-    lieuBtn.textContent = nomLieu(); lieuBtn.setAttribute('aria-label', `${nomLieu()} : en savoir plus sur ce lieu`);
+    { const [kj, mt] = METEO_LIB[meteoPiece()]; lieuBtn.replaceChildren(h('span', { class: 'mai-lieu-nom' }, nomLieu()), h('span', { class: 'mai-lieu-meteo', lang: 'ja' }, ` · ${kj}`), h('span', { class: 'arch-cache' }, `, ${mt} : en savoir plus sur ce lieu`)); lieuBtn.dataset.meteo = meteoPiece(); }
     carnetBtn.hidden = !s.arch.actif; modeEl.hidden = !amenager;
     majBoutonSons();
     tel?.arreter(); tel = null;
@@ -575,7 +609,7 @@ export function vue(ctx, r) {
       case 'bibliotheque': return bibliotheque();
       case 'cinema': return cinema();
       case 'departs': return departs();
-      case 'carnet': return [tableauEnquete({ h, A: s.arch, C: texteArchives(), ml: (t) => melange(fr(t)), racine: () => panneau }), ...carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre })];
+      case 'carnet': return [tableauEnquete({ h, A: s.arch, C: texteArchives(), ml: (t) => melange(fr(t)), racine: () => panneau, rdv: rendezVous(s.arch) }), ...carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre, dire, moment: momentPiece(), t: maintenant() })];
       case 'musique': return musique();
       case 'telescope': return lunette();
       case 'vue': return laVue();
@@ -619,7 +653,7 @@ export function vue(ctx, r) {
   /** Recommencer l'histoire : l'enquête du carnet repart de zéro ; la maison et les achats restent. */
   function relanceHistoire() {
     const titre = h('h3', {}, 'Recommencer l’histoire');
-    const aide = h('p', { class: 'mai-aide' }, 'Relance l’enquête du carnet depuis le début : indices, nuits, choix et fins vues sont effacés. La maison, vos achats, vos leçons et votre XP ne changent pas.');
+    const aide = h('p', { class: 'mai-aide' }, 'Relance l’enquête du carnet depuis le début : notes, rendez-vous, choix et fins vues sont effacés. La maison, vos achats, vos leçons et votre XP ne changent pas.');
     if (!histDemandee) return h('section', { class: 'mai-raz' }, titre, aide,
       h('p', {}, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'histoire-demander', on: { click: () => { histDemandee = true; rendre('[data-action="histoire-annuler"]'); } } }, 'Recommencer l’histoire…')));
     return h('section', { class: 'mai-raz', role: 'group', 'aria-label': 'Confirmer la relance de l’histoire' }, titre,
@@ -902,7 +936,7 @@ export function vue(ctx, r) {
     element: racine,
     fin() {
       fermerFenetre(); clearTimeout(minuteurBulle); salle?.detruire();
-      if (nuitVive()?.phase === 'appel') manquerNuit(); finirNuit(); clearInterval(veilleNuits); vivant = false; arreterSeance(); scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
+      if (nuitVive()?.phase === 'appel') manquerNuit(); finirNuit(); clearInterval(veilleNuits); clearInterval(veilleMeteo); vivant = false; arreterSeance(); scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
       document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);
     },
