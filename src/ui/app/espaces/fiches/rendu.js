@@ -1,11 +1,13 @@
 // KOTONOHA 2 · espace Fiches : faces d'une carte. Carte Anki : champs choisis par son gabarit (lu, jamais exécuté), affichés par
 // `champSur` (HTML du paquet analysé hors document et reconstruit sur liste blanche ; jamais d'innerHTML sur une donnée).
 // Fiche native : invite et lignes de son recto et de son verso, japonais balisé lang="ja" avec ses furigana.
+// Format commun à toutes les fiches (natives et Anki) : le verso commence toujours par On’yomi, Kun’yomi et Traduction, puis
+// Explication s'il y en a une. Les fiches de grammaire n'ont que Traduction et Explication. Un champ sans donnée affiche « — ».
 import { h, brut, jaFurigana, melange } from '../../dom.js';
 import { champSur } from '../../anki-rendu.js';
 import { facesCarte, texteBrut } from '../../../../core/anki.js';
 import { sansFurigana } from '../../../../core/catalogue.js';
-import { ficheDe, FACETTES } from './donnees.js';
+import { ficheDe, FACETTES, kanjiDuCorpus } from './donnees.js';
 
 const JAPONAIS = /[぀-ヿ㐀-鿿]/u;
 
@@ -19,11 +21,13 @@ function champAnki(x, cloze, revele, balise = 'div') {
   return d;
 }
 
+/** Étiquettes du corpus présentées au format des fiches. */
+const ETIQUETTES = { 'Lectures on': 'On’yomi', 'Lectures kun': 'Kun’yomi' };
 /** Une ligne de fiche native : étiquette, texte (japonais avec furigana, anglais balisé, français avec ses passages japonais). */
 function ligne(l) {
   const valeur = l.ja ? jaFurigana(l.texte, 'dd') : l.langue === 'en' ? h('dd', { lang: 'en' }, brut(l.texte)) : h('dd', {}, melange(l.texte));
   if (l.fr) valeur.append(h('span', { class: 'fi-trad' }, brut(l.fr)));
-  return [h('dt', {}, l.etiquette), valeur];
+  return [h('dt', {}, ETIQUETTES[l.etiquette] ?? l.etiquette), valeur];
 }
 const lignes = (liste) => h('dl', { class: 'fi-lignes' }, ...liste.flatMap(ligne));
 
@@ -53,23 +57,102 @@ function partieNative(l, lignesVerso) {
 }
 const partieAnki = (x) => (x.filtre === 'cloze' ? 'essentiel' : NOMS_ANKI.find(([, re]) => re.test(x.nom))?.[0] ?? 'essentiel');
 
-/** Range des éléments par partie ; une seule partie : pas de titre (rien à distinguer). */
-function enParties(elements, partie, rendre) {
+/** Range des éléments par partie ; `debut` (champs du format commun) ouvre « L’essentiel ». Une seule partie : pas de titre. */
+function enParties(elements, partie, rendre, debut = []) {
   const groupes = new Map(PARTIES.map(([k]) => [k, []]));
   for (const e of elements) groupes.get(partie(e)).push(e);
-  const pleines = PARTIES.filter(([k]) => groupes.get(k).length);
-  if (pleines.length < 2) return rendre(elements);
+  const pleines = PARTIES.filter(([k]) => groupes.get(k).length || (k === 'essentiel' && debut.length));
+  const rendu = (xs, k) => { const dl = rendre(xs); if (k === 'essentiel') dl.prepend(...debut); return dl; };
+  if (pleines.length < 2) return rendu(elements, 'essentiel');
   return h('div', { class: 'fi-parties' }, ...pleines.map(([k, titre]) =>
-    h('section', { class: 'fi-partie', 'data-partie': k }, h('h3', { class: 'fi-partie-titre' }, titre), rendre(groupes.get(k)))));
+    h('section', { class: 'fi-partie', 'data-partie': k }, h('h3', { class: 'fi-partie-titre' }, titre), rendu(groupes.get(k), k))));
 }
 
-/** Verso Anki : chaque champ sous son nom, dans sa partie. */
-function versoAnki(liste, cloze) {
-  return enParties(liste, partieAnki, (xs) => h('dl', { class: 'fi-lignes fi-lignes-anki' }, ...xs.flatMap((x) => [h('dt', {}, nomAnki(x.nom)), champAnki(x, cloze, true, 'dd')])));
+/* ——— Format commun : On’yomi, Kun’yomi, Traduction, Explication ——— */
+const KANJI = /[㐀-䶿一-鿿]/gu, UN_KANJI = /[㐀-䶿一-鿿]/u;
+const decoupe = (s) => (Array.isArray(s) ? s : String(s ?? '').split(/[・,、;；]/)).map((t) => String(t).trim()).filter(Boolean);
+/** Lectures on et kun des kanji d'un texte, kanji par kanji, d'après le corpus (liste vide : lecture absente du corpus). */
+function lecturesDesKanji(texte) {
+  const on = [], kun = [];
+  for (const car of new Set(String(texte ?? '').match(KANJI) || [])) {
+    const k = kanjiDuCorpus(car);
+    on.push({ car, lectures: decoupe(k?.on) });
+    kun.push({ car, lectures: decoupe(k?.kun) });
+  }
+  return { on, kun };
 }
-function versoNatif(liste) {
-  const ls = liste.filter(Boolean);
-  return enParties(ls, (l) => partieNative(l, ls), lignes);
+const vide = () => h('dd', { class: 'fi-vide' }, '—', h('span', { class: 'fi-sr' }, ' (non renseigné)'));
+/** Lectures : une seule liste pour un kanji, « 日 : ニチ・ジツ · 本 : ホン » pour un mot de plusieurs kanji (« — » pour un kanji sans lecture). */
+function ddLectures(parKanji) {
+  if (!parKanji.some((x) => x.lectures.length)) return vide();
+  if (parKanji.length === 1) return h('dd', { lang: 'ja' }, parKanji[0].lectures.join('・'));
+  return h('dd', { lang: 'ja' }, ...parKanji.flatMap((x, i) => [i ? ' · ' : '', h('span', { class: 'fi-kanji-lecture' }, `${x.car} : ${x.lectures.join('・') || '—'}`)]));
+}
+const ddTexte = (t, langue) => (t == null || String(t).trim() === '' ? vide() : h('dd', langue === 'en' ? { lang: 'en' } : {}, melange(String(t))));
+const paire = (nom, dd) => [h('dt', { class: 'fi-std' }, nom), dd];
+
+/** Champs du format commun d'une fiche native, et étiquettes du verso qu'ils remplacent. */
+function standardNatif(f) {
+  const d = f.donnees || {};
+  if (f.type === 'grammaire' || (f.type === 'contexte' && d.cible?.genre === 'grammaire')) {
+    const trad = f.type === 'contexte' ? d.phrase?.fr : d.emploi;
+    return { debut: [...paire('Traduction', ddTexte(trad)), ...(d.explication ? paire('Explication', ddTexte(d.explication)) : [])],
+      retire: f.type === 'contexte' ? ['Traduction de la phrase'] : ['Emploi', 'Explication'] };
+  }
+  if (f.type === 'kanji') {
+    const k = kanjiDuCorpus(d.kanji);
+    const on = decoupe(d.on ?? k?.on), kun = decoupe(d.kun ?? k?.kun);
+    return { debut: [...paire('On’yomi', ddLectures([{ car: d.kanji, lectures: on }])),
+      ...paire('Kun’yomi', ddLectures([{ car: d.kanji, lectures: kun }])), ...paire('Traduction', ddTexte(d.sens))],
+    retire: ['Lectures on', 'Lectures kun', 'Sens', 'Sens du kanji'] };
+  }
+  // Vocabulaire et mot en contexte : lectures des kanji du mot ; la traduction est le sens du mot (anglais JMdict s'il n'y en a pas d'autre).
+  const l = lecturesDesKanji(d.expression);
+  return { debut: [...paire('On’yomi', ddLectures(l.on)), ...paire('Kun’yomi', ddLectures(l.kun)),
+    ...paire('Traduction', ddTexte(d.sens, d.langueSens))],
+  retire: d.langueSens === 'en' ? ['Sens', 'Sens (anglais, JMdict)'] : ['Sens'] };
+}
+
+/* Cartes Anki : les champs du format commun se reconnaissent au nom que l'auteur du paquet leur a donné. */
+const CHAMPS_STD = {
+  on: /on.?yomi|音読|^on$|on[ ’'-]?reading|lectures? on/i,
+  kun: /kun.?yomi|訓読|^kun$|kun[ ’'-]?reading|lectures? kun/i,
+  traduction: /meaning|^sens$|sens\b|signification|translation|traduction|english|fran[çc]ais|french|d[ée]finition|gloss/i,
+  explication: /explication|explanation|^notes?$|remarque|comment|mn[ée]mo|astuce|hint|usage/i,
+};
+const PAS_TRADUCTION = /sentence|phrase|exempl|example|例|audio|son\b|sound|image/i;
+function standardAnki(it, f) {
+  const noms = it.modele?.champs || [], champs = it.note.champs || [];
+  const trouve = (cle) => {
+    const i = noms.findIndex((n, k) => CHAMPS_STD[cle].test(n) && texteBrut(champs[k] ?? '') !== '' && (cle !== 'traduction' || !PAS_TRADUCTION.test(n)));
+    return i < 0 ? null : { nom: noms[i], valeur: champs[i] };
+  };
+  const ddChamp = (x) => { const dd = h('dd', {}); if (JAPONAIS.test(texteBrut(x.valeur))) dd.lang = 'ja'; dd.append(champSur(x.valeur, {})); return dd; };
+  const on = trouve('on'), kun = trouve('kun'), expl = trouve('explication');
+  // Champ du mot : le premier qui porte des kanji, hors phrases d'exemple. Sans champ de traduction nommé : le premier champ sans japonais.
+  const utiles = noms.map((n, k) => ({ nom: n, valeur: champs[k] ?? '', brut: texteBrut(champs[k] ?? '') })).filter((x) => x.brut !== '' && !PAS_TRADUCTION.test(x.nom) && !/^[\d\s.,:-]*$/.test(x.brut));
+  const trad = trouve('traduction') ?? utiles.find((x) => !JAPONAIS.test(x.brut) && !CHAMPS_STD.explication.test(x.nom) && !/tag|[ée]tiquette|index|rank|ordre|order|level|niveau|jlpt|source|pos$|part of speech/i.test(x.nom)) ?? null;
+  const mot = utiles.find((x) => UN_KANJI.test(x.brut));
+  // Sans champ de lectures : celles des kanji du mot, d'après le corpus.
+  const l = (!on || !kun) ? lecturesDesKanji(mot?.brut) : null;
+  const debut = [
+    ...paire('On’yomi', on ? ddChamp(on) : ddLectures(l.on)),
+    ...paire('Kun’yomi', kun ? ddChamp(kun) : ddLectures(l.kun)),
+    ...paire('Traduction', trad ? ddChamp(trad) : vide()),
+    ...(expl ? paire('Explication', ddChamp(expl)) : []),
+  ];
+  return { debut, retire: [on, kun, trad, expl].filter(Boolean).map((x) => x.nom) };
+}
+
+/** Verso Anki : le format commun, puis chaque autre champ sous son nom, dans sa partie. */
+function versoAnki(it, f) {
+  const std = standardAnki(it, f), reste = f.verso.filter((x) => x.filtre === 'cloze' || !std.retire.includes(x.nom));
+  return enParties(reste, partieAnki, (xs) => h('dl', { class: 'fi-lignes fi-lignes-anki' }, ...xs.flatMap((x) => [h('dt', {}, nomAnki(x.nom)), champAnki(x, f.cloze, true, 'dd')])), std.debut);
+}
+function versoNatif(fiche) {
+  const std = standardNatif(fiche);
+  const ls = fiche.verso.lignes.filter((l) => l && !std.retire.includes(l.etiquette));
+  return enParties(ls, (l) => partieNative(l, fiche.verso.lignes), lignes, std.debut);
 }
 
 /**
@@ -80,10 +163,10 @@ function versoNatif(liste) {
 export function faces(carte) {
   if (carte.source === 'anki') {
     const it = carte.item, f = facesCarte(it.note, it.modele, it.carte.ord);
-    return { invite: null, recto: faceAnki(f.recto, f.cloze, false), verso: () => versoAnki(f.verso, f.cloze), reponseRemplaceRecto: !!f.cloze };
+    return { invite: null, recto: faceAnki(f.recto, f.cloze, false), verso: () => versoAnki(it, f), reponseRemplaceRecto: !!f.cloze };
   }
   const f = ficheDe(carte);
-  return { invite: f.recto.invite, recto: lignes(f.recto.lignes), verso: () => versoNatif(f.verso.lignes), reponseRemplaceRecto: false };
+  return { invite: f.recto.invite, recto: lignes(f.recto.lignes), verso: () => versoNatif(f), reponseRemplaceRecto: false };
 }
 
 /** Texte court d'une carte (listes du navigateur) : recto sans balises ni furigana. */

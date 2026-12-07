@@ -26,6 +26,7 @@ export const DRAPEAUX = Object.freeze(['Aucun', 'Rouge', 'Orange', 'Vert', 'Bleu
 export async function charger(ctx) {
   const j = ctx.journal, A = ankiDe(ctx);
   if (!ctx._fichesNatives && ctx.cat) ctx._fichesNatives = construireFiches(ctx.cat);
+  if (ctx._fichesNatives) indexerKanji(ctx._fichesNatives.kanjis);
   let corpus = null, erreurAnki = null;
   try { corpus = (await A.vide()) ? null : await A.corpus(); } catch (e) { erreurAnki = e; }
   const n = j.ops.length, c = ctx._fichesCartes;
@@ -65,6 +66,17 @@ export function paquets(D) {
   }
   return out;
 }
+
+/* Kanji du corpus par caractère (lectures on et kun, sens) : les fiches en tirent leurs champs On’yomi et Kun’yomi, y compris pour
+   un mot de vocabulaire ou une carte Anki dont le paquet n’a pas ces champs. */
+let kanjiParCaractere = new Map(), kanjiIndexes = null;
+function indexerKanji(kanjis) {
+  if (kanjis === kanjiIndexes) return;
+  kanjiIndexes = kanjis;
+  kanjiParCaractere = new Map((kanjis || []).map((k) => [k.car, k]));
+}
+/** Kanji du corpus pour un caractère, ou null. */
+export const kanjiDuCorpus = (car) => kanjiParCaractere.get(car) ?? null;
 
 /** Fiche native à présenter pour une carte (plusieurs fiches peuvent exercer la même facette) : rotation stable selon les révisions. */
 export const ficheDe = (carte) => (carte.fiches ? carte.fiches[(carte.etat.repetitions || 0) % carte.fiches.length] : null);

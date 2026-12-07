@@ -6,7 +6,7 @@
 //   gardées d'une version à l'autre.
 // - Seules les requêtes GET de la portée de l'application sont servies : comptes, synchronisation et services distants passent
 //   toujours par le réseau. Les données de l'apprenant (IndexedDB) ne sont jamais concernées.
-const VERSION = '2ab4b28e10aa';
+const VERSION = '4cffacdb6501';
 const CACHE = `k2v2-${VERSION}`;
 const SONS = 'k2v2-sons';
 const POLICES = 'k2v2-polices';
