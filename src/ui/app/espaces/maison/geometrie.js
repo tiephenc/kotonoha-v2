@@ -8,7 +8,7 @@ export const W = 384, H = 216;
  * point d'ancrage en bas au centre ; plafond : en haut au centre, `y` fixe) ; `obstacles` = ellipses où l'on ne marche pas ;
  * `meubles` = éléments fixes que l'on touche (zone, point d'accès, coin, action ou passage). Un passage (escalier, échelle, trappe,
  * porte) mène à une autre pièce : `vers` (la pièce), `entree` (le passage par lequel on y arrive), `sortie` (le point où l'avatar
- * disparaît, hors du sol) et `sens` (haut, bas, porte, train, taxi ou avion : la transition entre les deux pièces).
+ * disparaît, hors du sol) et `sens` (haut, bas, porte, train, taxi, avion, bus ou vélo : la transition entre les deux pièces).
  * Un passage à `choix` (train, avion) demande d'abord la destination ; un passage `retour` (escale) ramène là d'où l'on vient (gare ou aéroport).
  */
 export const GEOMETRIE = Object.freeze({
@@ -74,6 +74,9 @@ export const GEOMETRIE = Object.freeze({
       { id: 'avis-poteau', nom: 'Le poteau électrique', x: 144, y: 62, w: 14, h: 24, acces: [152, 166], action: 'indice' },
       { id: 'porte-maison', nom: 'La maison', x: 10, y: 92, w: 40, h: 62, acces: [30, 166], passage: { vers: 'salon', entree: 'porte-entree', sortie: [30, 152], sens: 'porte' } },
       { id: 'porte-cinema', nom: 'Le cinéma', x: 84, y: 98, w: 44, h: 56, acces: [106, 166], passage: { vers: 'cinema', entree: 'porte-rue', sortie: [106, 152], sens: 'porte' } },
+      { id: 'velo', nom: 'Le vélo rouge : partir au cap', x: 156, y: 136, w: 22, h: 20, acces: [168, 166], passage: { vers: 'port', entree: 'velo-retour', sortie: [168, 152], sens: 'velo' } },
+      { id: 'vieux', nom: 'Le vieil homme de l’arrêt de bus', x: 236, y: 132, w: 14, h: 26, acces: [246, 168], action: 'pnj' },
+      { id: 'arret-bus', nom: 'L’arrêt du bus de montagne', x: 222, y: 96, w: 14, h: 60, acces: [230, 166], passage: { vers: 'foret', entree: 'bus-retour', sortie: [230, 152], sens: 'bus' } },
       { id: 'porte-bibliotheque', nom: 'La bibliothèque', x: 174, y: 98, w: 38, h: 56, acces: [193, 166], passage: { vers: 'bibliotheque', entree: 'porte-rue', sortie: [193, 152], sens: 'porte' } },
       { id: 'porte-musee', nom: 'Le musée', x: 254, y: 98, w: 40, h: 56, acces: [274, 166], passage: { vers: 'musee', entree: 'porte-rue', sortie: [274, 152], sens: 'porte' } },
       { id: 'escalier-gare', nom: 'La gare', x: 320, y: 88, w: 62, h: 68, acces: [350, 166], passage: { vers: 'gare', entree: 'sortie-gare', sortie: [352, 152], sens: 'bas' } },
@@ -151,6 +154,49 @@ export const GEOMETRIE = Object.freeze({
       { id: 'taxi-retour', nom: 'Sortie : taxi pour rentrer', x: 4, y: 76, w: 38, h: 82, acces: [26, 168], passage: { vers: 'rue', entree: 'taxi', sortie: [22, 156], sens: 'taxi' } },
       { id: 'dj', nom: 'Platines du DJ', x: 140, y: 86, w: 104, h: 64, acces: [192, 166], action: 'dj' },
       { id: 'bar', nom: 'Le bar', x: 300, y: 92, w: 80, h: 62, acces: [330, 168], action: 'bar' },
+    ],
+  },
+  // ——— Excursions : le temple de la forêt (bus), son onsen, le port du cap (vélo) ———
+  foret: {
+    sol: { x0: 8, x1: 376, y0: 158, y1: 210 },
+    surfaces: {},
+    obstacles: [],
+    meubles: [
+      { id: 'ema', nom: 'Le portique aux ema', x: 96, y: 106, w: 38, h: 40, acces: [114, 166], action: 'indice' },
+      { id: 'omikuji', nom: 'Le coffret des oracles', x: 258, y: 112, w: 20, h: 24, acces: [268, 166], action: 'omikuji' },
+      { id: 'jizo', nom: 'Les trois jizō', x: 346, y: 140, w: 38, h: 22, acces: [362, 170], action: 'jizo' },
+      { id: 'cerf', nom: 'Une biche', x: 262, y: 140, w: 30, h: 28, acces: [250, 174], action: 'cerf' },
+      { id: 'moine', nom: 'Le moine', x: 96, y: 146, w: 36, h: 28, acces: [136, 178], action: 'pnj' },
+      { id: 'cloche', nom: 'La cloche du temple', x: 18, y: 36, w: 78, h: 94, acces: [58, 166], action: 'cloche' },
+      { id: 'chozuya', nom: 'Le bassin d’ablutions', x: 312, y: 124, w: 34, h: 30, acces: [328, 166], action: 'chozuya' },
+      { id: 'hondo', nom: 'Le pavillon principal', x: 150, y: 28, w: 152, h: 108, acces: [226, 162], action: 'priere' },
+      { id: 'bus-retour', nom: 'L’arrêt du bus : redescendre en ville', x: 0, y: 92, w: 22, h: 66, acces: [16, 166], passage: { vers: 'rue', entree: 'arret-bus', sortie: [8, 154], sens: 'bus' } },
+      { id: 'sentier-onsen', nom: 'Le sentier de l’onsen, derrière le grand cèdre', x: 340, y: 20, w: 44, h: 118, acces: [366, 166], passage: { vers: 'onsen', entree: 'sentier-temple', sortie: [380, 154], sens: 'porte' } },
+    ],
+  },
+  onsen: {
+    sol: { x0: 8, x1: 376, y0: 152, y1: 210 },
+    surfaces: {},
+    obstacles: [{ cx: 190, cy: 178, rx: 100, ry: 23 }],
+    meubles: [
+      { id: 'saru', nom: 'Le singe des neiges', x: 254, y: 164, w: 24, h: 18, acces: [300, 196], action: 'saru' },
+      { id: 'lait', nom: 'Les bouteilles de lait au café', x: 300, y: 110, w: 22, h: 20, acces: [310, 160], action: 'lait' },
+      { id: 'obaasan', nom: 'La vieille dame du banc', x: 318, y: 104, w: 24, h: 34, acces: [332, 160], action: 'pnj' },
+      { id: 'bain', nom: 'Le bain en plein air', x: 96, y: 158, w: 190, h: 40, acces: [190, 204], action: 'bain' },
+      { id: 'sentier-temple', nom: 'Le portillon : retour au temple', x: 12, y: 90, w: 36, h: 62, acces: [30, 160], passage: { vers: 'foret', entree: 'sentier-onsen', sortie: [29, 148], sens: 'porte' } },
+    ],
+  },
+  port: {
+    sol: { x0: 8, x1: 376, y0: 158, y1: 210 },
+    surfaces: {},
+    obstacles: [{ cx: 309, cy: 170, rx: 20, ry: 7 }, { cx: 353, cy: 192, rx: 24, ry: 6 }],
+    meubles: [
+      { id: 'autel-jetee', nom: 'Le petit autel de la jetée', x: 8, y: 126, w: 30, h: 28, acces: [24, 166], action: 'indice' },
+      { id: 'chat-port', nom: 'Le chat des casiers', x: 296, y: 142, w: 20, h: 10, acces: [282, 168], action: 'chat' },
+      { id: 'pecheur', nom: 'Le pêcheur', x: 186, y: 112, w: 40, h: 42, acces: [200, 166], action: 'pnj' },
+      { id: 'velo-retour', nom: 'Le vélo : rentrer en ville', x: 228, y: 150, w: 34, h: 24, acces: [246, 182], passage: { vers: 'rue', entree: 'velo', sortie: [246, 214], sens: 'velo' } },
+      { id: 'phare', nom: 'Le phare du cap', x: 310, y: 0, w: 32, h: 74, acces: [326, 166], action: 'phare' },
+      { id: 'bateau', nom: 'Le bateau de pêche', x: 40, y: 100, w: 90, h: 50, acces: [90, 166], action: 'bateau' },
     ],
   },
   // ——— L'escale (le lieu change selon la destination choisie) ———

@@ -227,7 +227,8 @@ const FONDS = Object.freeze({
 
 /**
  * Pièces et lieux. Le salon et la chambre sont ouverts ; le jardin et le toit s'ouvrent avec une clé achetée en voyage. Le quartier
- * (`zone`) s'ouvre par la porte d'entrée ; `acces` : on y va en train ou en taxi ; `coin` : le coin ouvert en y arrivant par la liste.
+ * (`zone`) s'ouvre par la porte d'entrée ; les excursions partent de la rue (bus de montagne, vélo) ; `acces` : on y va en train,
+ * en taxi, en bus ou à vélo ; `coin` : le coin ouvert en y arrivant par la liste.
  */
 export const PIECES = Object.freeze([
   { id: 'salon', nom: 'Le salon', resume: 'Tatamis, étagère aux souvenirs, bibliothèque et coin cinéma.' },
@@ -241,6 +242,9 @@ export const PIECES = Object.freeze([
   { id: 'gare', nom: 'La gare', zone: 'quartier', coin: 'departs', resume: 'Les trains pour Kamakura, Hakone, Nikkō, et la navette de l’aéroport.' },
   { id: 'aeroport', nom: 'L’aéroport', zone: 'quartier', coin: 'departs', acces: 'train', resume: 'Les vols vers les étapes atteintes du voyage.' },
   { id: 'club', nom: 'La boîte de nuit', zone: 'quartier', acces: 'taxi', resume: 'On y va en taxi : piste lumineuse, boule à facettes et platines.' },
+  { id: 'foret', nom: 'Le temple de la forêt', zone: 'excursion', acces: 'bus', coin: 'vue', resume: 'Au bout du bus de montagne : un vieux temple sous les cèdres, sa cloche, ses lanternes de pierre et ses biches.' },
+  { id: 'onsen', nom: 'L’onsen du temple', zone: 'excursion', acces: 'bus', coin: 'vue', resume: 'Derrière le grand cèdre, un bain chaud en plein air, sous un érable.' },
+  { id: 'port', nom: 'Le port du cap', zone: 'excursion', acces: 'velo', coin: 'vue', resume: 'À vélo par la route de la mer : le quai, les bateaux de pêche et le phare.' },
   { id: 'escale', nom: 'L’escale', zone: 'escale', coin: 'vue', resume: 'Le lieu où le train ou l’avion vous a déposé.' },
 ]);
 /** Pièces de la maison elle-même (où l'on pose ses objets et où vivent les compagnons). */

@@ -8,6 +8,7 @@ import {
   R, img, halo, normal, nuitOuSoir, enCache, CHAUD, ROSE, BLANC, TELE, BOUGIE, AMBIANT_DEDANS, AMBIANT_DEHORS,
   fondCiel, astres, nuages, oiseaux, chute, FEUILLAGE, houppier, horizon,
 } from './decor.js';
+import { vieux } from './pnj.js';
 
 // ——— Petite fonte 3 × 5 (enseignes, tableaux des départs) ———
 /** Glyphes 3 × 5, ligne par ligne (« # » allumé). */
@@ -130,7 +131,7 @@ function taxi(g, x, y) {
   R(g, x + 4, y + 26, 82, 2, 'rgba(10,8,14,0.35)');
 }
 /** Bicyclette garée (mamachari), panier à l'avant. */
-function velo(g, x, y) {
+export function velo(g, x, y) {
   const c = '#C0342A';
   for (const rx of [x + 4, x + 18]) motif(g, rx - 5, y - 10, 11, 11, (px, py) => { const d = Math.hypot(px - rx, py - y + 5); return d > 4.6 && d < 5.6 ? '#2F2A26' : d < 1 ? '#8C8C96' : null; });
   for (let i = 0; i < 14; i++) R(g, x + 4 + i, y - 5 - Math.round(i * 0.35), 1, 1, c);
@@ -200,6 +201,10 @@ const rue = {
     motif(g, 176, 104, 36, 50, (px, py) => { const lx = px - 176, ly = py - 104; if (lx < 2 || lx > 33 || ly < 2 || lx === 17 || lx === 18) return '#4A4E58'; return nuit ? trame(['#FFE8B0', '#F0C878'], ly / 50, px, py) : (lx + ly) % 16 < 3 ? '#E0ECF2' : trame(['#9CB8CC', '#6E8CA4'], ly / 50, px, py); });
     R(g, 214, 132, 12, 22, '#2C4A7E'); R(g, 214, 132, 12, 1, '#4E72A8'); R(g, 216, 136, 8, 2, '#1A1630');
     velo(g, 160, 154);
+    // ——— l'arrêt du bus de montagne ———
+    R(g, 229, 108, 2, 46, '#8C9098'); R(g, 229, 108, 1, 46, '#C9CDD4'); R(g, 225, 152, 10, 3, '#7E8490');
+    motif(g, 223, 97, 15, 13, (px, py) => { const d = (px - 230) ** 2 + (py - 103.5) ** 2; return d > 44 ? null : d > 30 ? '#2E6A8A' : '#F4F6F8'; });
+    R(g, 227, 102, 7, 1, '#2E6A8A'); R(g, 227, 104, 7, 1, '#2E6A8A'); R(g, 226, 114, 9, 11, '#F4F6F8'); for (let y = 116; y < 124; y += 2) R(g, 227, y, 7, 1, '#8C9098');
     // ——— le musée ———
     const PIERRE = '#D9D2C2';
     motif(g, 238, 56, 76, 98, (px, py) => { const ly = py - 56; if (ly % 12 === 11) return ombre(PIERRE, 0.12); return hash(px >> 2, py >> 1) > 0.85 ? ombre(PIERRE, 0.06) : PIERRE; });
@@ -254,6 +259,8 @@ const rue = {
     // chat qui dort sur le distributeur
     R(g, 60, 106, 9, 4, '#D9762E'); R(g, 66, 104, 4, 3, '#D9762E'); R(g, 66, 104, 1, 1, '#8E4A16'); R(g, 69, 104, 1, 1, '#8E4A16');
     const q = t ? Math.round(Math.sin(t * 2) * 2) : 0; R(g, 58, 108 + q, 3, 1, '#D9762E'); R(g, 57, 109 + q, 1, 2, '#D9762E');
+    // le vieil homme qui attend le bus de la montagne
+    vieux(g, 243, 157, t);
     chute(g, normal(s).saison, 0, 0, W, TROTTOIR + 30, t, 18);
   },
   eclairage(s, t) {

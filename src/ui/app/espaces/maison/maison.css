@@ -152,7 +152,7 @@ a.mai-piece-lien:hover { background: var(--color-surface-2); }
 
 /* ——— Plein écran de la pièce (API Fullscreen, ou figure fixée sur tout l'écran quand elle manque) ——— */
 .mai-piece figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.mai-plein-btn { min-height: 44px; }
+.mai-plein-btn, .mai-sons-btn { min-height: 44px; }
 .mai-annonce-plein { display: none; }
 .mai-piece:fullscreen, .mai-piece.mai-plein { display: flex; flex-direction: column; justify-content: center; margin: 0; border: 0; border-radius: 0; background: #0E0B16; }
 .mai-piece.mai-plein { position: fixed; inset: 0; z-index: 1000; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

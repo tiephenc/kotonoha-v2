@@ -6,11 +6,13 @@
 // Lumière : la pièce (avatar, objets, compagnons compris) est éclairée par lumiere.js selon l'heure, les lampes de la pièce et
 // les objets lumineux posés. Passages : l'avatar monte l'escalier, grimpe à l'échelle ou passe la porte, s'efface, et la pièce
 // suivante arrive en glissant (escalier, échelle, trappe) ou par un iris (porte), puis l'avatar entre par le passage d'en face.
-// Trajets : en train, en taxi ou en avion, la vue du voyage (fenêtre, pare-brise, hublot) s'intercale entre les deux lieux.
+// Trajets : en train, en taxi, en avion, en bus ou à vélo, la vue du voyage (fenêtre, pare-brise, hublot, guidon) s'intercale
+// entre les deux lieux.
 import { taille, PALETTE } from './pixel.js';
 import { marcher, pattes, miroir } from './avatar.js';
 import { PEINTRES, normal } from './lieux.js';
 import { trajet } from './voyages.js';
+import { trajetNature, TRAJETS_NATURE } from './nature.js';
 import { traces, voile } from './archives.js';
 import { W, H, GEOMETRIE, borner, destination, chemin, meubleEn, dansObstacle, passageVers, inverse } from './geometrie.js';
 import { creerEclairage } from './lumiere.js';
@@ -19,7 +21,7 @@ import { relief } from './rendu.js';
 /** Position de l'avatar par pièce, gardée tant que la page reste ouverte. */
 const POSITIONS = new Map();
 const VITESSE = 64, VITESSE_COMPAGNON = 30, DUREE_GLISSE = 900, DUREE_IRIS = 1000, DUREE_TRAJET = 2800;
-const TRAJETS = new Set(['train', 'taxi', 'avion']);
+const TRAJETS = new Set(['train', 'taxi', 'avion', ...TRAJETS_NATURE]);
 
 const CACHE = new WeakMap();
 /** Image en pixels → canvas à l'échelle e, avec relief (lumière par le haut, ombre en bas, contour sélectif), en cache. */
@@ -275,7 +277,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       if (p < a) iris(trans.snap, trans.de, 1 - p / a);
       else if (p > 1 - a) iris(neuve, trans.vers, (p - 1 + a) / a);
       else {
-        trajet(g, trans.sens, normal(S).moment, (performance.now() - trans.debut) / 1000);
+        (TRAJETS_NATURE.includes(trans.sens) ? trajetNature : trajet)(g, trans.sens, normal(S).moment, (performance.now() - trans.debut) / 1000);
         const f = Math.min(1, (p - a) / 0.08, (1 - a - p) / 0.08);
         if (f < 1) { g.fillStyle = `rgba(14,11,22,${(1 - f).toFixed(3)})`; g.fillRect(0, 0, W, H); }
       }

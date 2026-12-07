@@ -15,7 +15,9 @@ import { saisonDuMois } from '../../theme.js';
 import { svgPixel } from './pixel.js';
 import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
 import { DESTINATIONS } from './voyages.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, panneau as carnetArchives, bizarre, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { AMBIANCE } from './ambiance.js';
+import { REPLIQUES, SALUTS } from './pnj.js';
 import { COMPAGNONS, PEAUX, CHEVEUX } from './avatar.js';
 import { SOUVENIRS } from './images.js';
 import { GEOMETRIE } from './geometrie.js';
@@ -46,7 +48,7 @@ const COINS = Object.freeze([
   { id: 'carnet', titre: 'Carnet' },
 ]);
 /** Groupes de la liste des lieux. */
-const GROUPES = Object.freeze([['maison', 'La maison', (p) => !p.zone], ['quartier', 'Le quartier', (p) => p.zone === 'quartier'], ['escale', 'En escale', (p) => p.zone === 'escale']]);
+const GROUPES = Object.freeze([['maison', 'La maison', (p) => !p.zone], ['quartier', 'Le quartier', (p) => p.zone === 'quartier'], ['excursion', 'Excursions', (p) => p.zone === 'excursion'], ['escale', 'En escale', (p) => p.zone === 'escale']]);
 /** Mots japonais affichés pour chaque transport. */
 const TRANSPORT = Object.freeze({ train: '電車{でんしゃ}', avion: '飛行機{ひこうき}' });
 const COIN = Object.fromEntries(COINS.map((c) => [c.id, c]));
@@ -78,6 +80,12 @@ const VUES = Object.freeze({
     mots: [['電車{でんしゃ}', 'train'], ['ホーム', 'quai'], ['切符{きっぷ}', 'billet'], ['出発{しゅっぱつ}', 'départ']] },
   aeroport: { titre: 'L’aéroport', texte: ['Derrière la baie vitrée, les avions roulent vers la piste. Le tableau des vols annonce les étapes lointaines du voyage que vous avez atteintes.'],
     mots: [['空港{くうこう}', 'aéroport'], ['飛行機{ひこうき}', 'avion'], ['搭乗口{とうじょうぐち}', 'porte d’embarquement'], ['便{びん}', 'vol']] },
+  foret: { titre: 'Le temple de la forêt', texte: ['Au bout de la ligne du bus de montagne, un vieux temple bouddhique dort sous les cèdres. Une allée de dalles moussues y mène, entre deux lanternes de pierre. À gauche, le clocher et sa grosse cloche de bronze ; à droite, le bassin d’ablutions, trois petits jizō et le grand cèdre, si vieux qu’on l’a ceint, comme aux sanctuaires voisins, d’une corde de paille.', 'Le matin, la brume traîne au ras de la mousse et la lumière tombe en rayons entre les troncs ; le soir, on allume les lanternes. Derrière le grand cèdre, un sentier mène à l’onsen.'],
+    mots: [['お寺{てら}', 'temple bouddhique'], ['杉{すぎ}', 'cèdre du Japon'], ['苔{こけ}', 'mousse'], ['鐘{かね}', 'cloche'], ['絵馬{えま}', 'ex-voto de bois'], ['おみくじ', 'oracle tiré au sort']] },
+  onsen: { titre: 'L’onsen du temple', texte: ['Un bain en plein air, 露天風呂{ろてんぶろ}, au milieu des rochers, sous un érable qui rougit à l’automne. La source chaude coule d’un bambou ; un singe des neiges vient souvent s’y prélasser.', 'On se lave avant d’entrer dans l’eau, on n’y trempe pas la petite serviette, et l’on boit un lait au café en sortant.'],
+    mots: [['温泉{おんせん}', 'source chaude, bain thermal'], ['露天風呂{ろてんぶろ}', 'bain en plein air'], ['湯気{ゆげ}', 'vapeur'], ['紅葉{もみじ}', 'érable, feuillage rouge d’automne'], ['猿{さる}', 'singe']] },
+  port: { titre: 'Le port du cap', texte: ['À vélo par la route du bord de mer, on arrive au petit port du cap : un quai, des casiers et des filets, un bateau de pêche aux fanions colorés, une longue jetée de pierre. Sur la falaise, le phare blanc et la maison du gardien.', 'La nuit, le feu du phare balaie la mer ; au pied de la jetée, il y a un petit autel de bois.'],
+    mots: [['港{みなと}', 'port'], ['灯台{とうだい}', 'phare'], ['漁師{りょうし}', 'pêcheur'], ['防波堤{ぼうはてい}', 'jetée, brise-lames'], ['自転車{じてんしゃ}', 'vélo']] },
   club: { titre: 'La boîte de nuit', texte: ['On y vient en taxi. Sur la piste, les dalles s’allument au rythme de la musique, la boule à facettes tourne et le DJ enchaîne les disques. Au bar, on ne sert que des boissons sans alcool.'],
     mots: [['クラブ', 'boîte de nuit'], ['踊{おど}る', 'danser'], ['音楽{おんがく}', 'musique'], ['夜{よる}', 'nuit']] },
 });
@@ -89,6 +97,12 @@ const TABLEAUX = Object.freeze({
   'tableau-vagues': 'Étoffe aux vagues : le motif seigaiha (青海波), « vagues de la mer bleue », souhaite une paix qui dure.',
 });
 const hasard = (l) => l[Math.floor(Math.random() * l.length)];
+const OMIKUJI = [['大吉', 'grande chance', 'Ce que vous révisez aujourd’hui restera.'], ['中吉', 'chance moyenne', 'Un petit pas chaque jour vaut mieux qu’un grand bond.'],
+  ['小吉', 'petite chance', 'Relisez vos erreurs : elles vous mènent loin.'], ['吉', 'chance', 'Un mot nouveau vous attend au détour d’une page.'], ['末吉', 'chance à venir', 'Patience : la récompense viendra plus tard.']];
+/** Le moment où l'on a sonné la cloche du temple (horloge de la page) ; les sons de la nature, coupés ou non. */
+let CLOCHE = 0, SONS_NATURE = true;
+/** Le temple et son onsen se touchent : on passe de l'un à l'autre à pied. */
+const ZONE_TEMPLE = new Set(['foret', 'onsen']);
 
 // ——— Musique : elle continue d'une pièce à l'autre, et s'arrête quand on quitte la maison ———
 const SON = { radio: null, disque: DISQUE_PAR_DEFAUT };
@@ -159,7 +173,7 @@ export function vue(ctx, r) {
       // quartier : un DVD par œuvre des carnets du cinéma ; un livre par conte, fiche ou œuvre des carnets de la bibliothèque
       dvd: carnetsDe('cinema').filter((o) => s.a_moi(o)).reduce((n, o) => n + o.recos.length, 0),
       lectures: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length + carnetsDe('bibliotheque').filter((o) => s.a_moi(o)).reduce((n, o) => n + o.recos.length, 0),
-      escale: ESCALE,
+      escale: ESCALE, cloche: CLOCHE,
       retour: ESCALE?.par === 'avion' ? { vers: 'aeroport', entree: 'embarquement', sens: 'avion' } : { vers: 'gare', entree: 'train', sens: 'train' },
       departs: [...destinations('train').filter((d) => d.ouverte).map((d) => d.tableau), 'AIRPORT'],
       archive: s.arch.actif ? s.arch : null,
@@ -207,11 +221,46 @@ export function vue(ctx, r) {
         scene.maj(); if (coin === 'musique') rendre();
         break;
       case 'bar': { const [ja, fr2] = hasard(COCKTAILS); dire(`Au bar, sans alcool : ${fr2} (${ja}).`); break; }
+      // ——— excursions ———
+      case 'cloche':
+        CLOCHE = performance.now(); majAmbiance(); if (SONS_NATURE) AMBIANCE.cloche();
+        dire(etrange('cloche') ?? 'Vous tirez la corde, la poutre part : la grosse cloche, 梵鐘 (bonshō), résonne longtemps sous les cèdres.');
+        break;
+      case 'priere': dire('Vous déposez une pièce dans le tronc, vous joignez les mains (合掌, gasshō) et vous inclinez la tête. Au temple, on prie en silence.'); break;
+      case 'chozuya': dire('Au bassin d’ablutions (手水舎, chōzuya) : la louche dans la main droite, on rince la main gauche ; on change de main, on rince la droite ; puis on verse un peu d’eau dans la paume gauche pour se rincer la bouche, sans toucher la louche.'); break;
+      case 'omikuji': { const [ja, sens, conseil] = hasard(OMIKUJI); dire(etrange('omikuji') ?? `Vous tirez un oracle (おみくじ, omikuji) : ${ja}, « ${sens} ». ${conseil}`); break; }
+      case 'jizo': dire('Trois petits jizō moussus, un bavoir rouge au cou, veillent sur les voyageurs et les enfants. Leurs moulinets tournent au vent.'); break;
+      case 'cerf': dire('La biche lève la tête, vous regarde un long moment, puis se remet à brouter. Autour des vieux temples, les cerfs (鹿, shika) sont chez eux.'); break;
+      case 'saru': dire('Le singe ouvre un œil, puis le referme. Il ne partagera pas son bain.'); break;
+      case 'bain': dire(etrange('bain') ?? 'Vous vous lavez d’abord, puis vous entrez doucement dans l’eau chaude. 気持ちいい (kimochi ii) : « que c’est bon ». La vapeur monte vers l’érable.'); break;
+      case 'lait': dire(etrange('lait') ?? 'Une bouteille de lait au café (コーヒー牛乳, kōhī gyūnyū), bien fraîche : on la boit d’un trait, la main sur la hanche. C’est la tradition, après le bain.'); break;
+      case 'chat': dire(nuitIci() ? 'Le chat dort sur les casiers, roulé en boule, au clair de lune.' : 'Le chat des casiers s’étire, bâille, et se rendort au soleil.'); break;
+      case 'phare': dire('Le phare du cap, 灯台 (tōdai). Toute la nuit, son feu tourne pour guider les bateaux.'); break;
+      case 'bateau': dire('Un petit bateau de pêche ; ses fanions claquent au vent. Entre pêcheurs, on se souhaite 大漁 (tairyō), une belle pêche.'); break;
+      case 'pnj': parler(cible?.id); break;
       default: break;
     }
   }
 
   const nuitIci = () => ['soir', 'nuit'].includes(momentPiece());
+  /** Un habitant parle : sa réplique ordinaire, ou autre chose quand on cherche. */
+  function parler(id) {
+    const qui = id === 'obaasan' || id === 'moine' || id === 'pecheur' || id === 'vieux' ? id : null;
+    if (!qui) return;
+    const autre = parole(s.arch, qui, nuitIci());
+    dire(melangeTexte(autre ?? `${SALUTS[momentPiece()] ?? ''} ${hasard(REPLIQUES[qui])}`));
+  }
+  /** L'ambiance sonore des excursions : elle joue dans la forêt, à l'onsen et au cap, si on ne l'a pas coupée. */
+  function majAmbiance() {
+    if (vivant && SONS_NATURE && PIECE_ID[piece].zone === 'excursion') AMBIANCE.lancer(piece, { moment: momentPiece(), saison: saisonPiece() });
+    else AMBIANCE.arreter();
+    majBoutonSons();
+  }
+  function majBoutonSons() {
+    sons.hidden = PIECE_ID[piece].zone !== 'excursion';
+    sons.textContent = SONS_NATURE ? 'Couper les sons de la nature' : 'Sons de la nature';
+    sons.setAttribute('aria-pressed', SONS_NATURE ? 'true' : 'false');
+  }
   const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
   const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
   /** Une cachette du décor : on y trouve parfois un vieux papier, noté dans le carnet. */
@@ -244,6 +293,8 @@ export function vue(ctx, r) {
     changerPiece('aeroport', 'train');
   }
 
+  const sons = h('button', { type: 'button', class: 'btn btn-secondaire mai-sons-btn', 'data-action': 'sons-nature', 'aria-pressed': 'true', hidden: true,
+    on: { click: () => { SONS_NATURE = !SONS_NATURE; majAmbiance(); dire(SONS_NATURE ? 'Les sons de la nature reprennent.' : 'Les sons de la nature sont coupés.'); } } }, 'Couper les sons de la nature');
   /* ——— plein écran ——— */
   const plein = h('button', { type: 'button', class: 'btn btn-secondaire mai-plein-btn', 'data-action': 'plein-ecran', 'aria-pressed': 'false', on: { click: () => basculerPlein() } }, 'Plein écran');
   const estPlein = () => elementPlein() === figure || figure.classList.contains('mai-plein');
@@ -272,9 +323,12 @@ export function vue(ctx, r) {
   document.addEventListener('keydown', surEchap);
 
   const figure = h('figure', { class: 'mai-piece' }, scene.element, annoncePlein,
-    h('figcaption', {}, h('span', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, une porte, un escalier, le train ou le taxi pour changer de lieu, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les listes ci-dessous.'), ' ', plein));
+    h('figcaption', {}, h('span', {}, 'Touchez le sol pour marcher, un meuble ou un objet pour l’ouvrir, une porte, un escalier, le train, le taxi, le bus ou le vélo pour changer de lieu, votre avatar pour la garde-robe. Au clavier, sur l’image : flèches pour marcher, Entrée pour ouvrir le meuble le plus proche. Tout se fait aussi avec les listes ci-dessous.'), ' ', plein, ' ', sons));
+  // les navigateurs ne jouent un son qu'après un geste : l'ambiance démarre au premier toucher de la scène
+  figure.addEventListener('pointerdown', () => majAmbiance(), { passive: true });
+  figure.addEventListener('keydown', () => majAmbiance());
   racine.append(h('h1', { tabindex: '-1' }, 'La maison'),
-    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Par la porte d’entrée, le quartier : cinéma, bibliothèque, musée, boîte de nuit, et la gare d’où partent les trains et la navette de l’aéroport. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
+    h('p', { class: 'chapeau' }, 'Votre maison, en pixel art : elle suit l’heure et la saison du site. Promenez-vous de pièce en pièce, habillez votre avatar, posez et déplacez vos objets, écoutez un disque ou regardez Tokyo du toit. Par la porte d’entrée, le quartier : cinéma, bibliothèque, musée, boîte de nuit, et la gare d’où partent les trains et la navette de l’aéroport ; de la rue, le bus monte au vieux temple de la forêt et à son onsen, et un vélo mène au port du cap. Les objets se trouvent dans les échoppes du voyage, avec les 文 (mon) gagnés en étudiant ; d’autres se gagnent avec les trophées.'),
     bourseEl, navPieces, figure, annonce, navCoins, panneau);
 
   const adresse = () => `${hashPour('maison', piece)}/${coin}`;
@@ -290,13 +344,13 @@ export function vue(ctx, r) {
     if (p === piece || !s.ouvertes.includes(p) || (p === 'escale' && !ESCALE)) return;
     if (!parPassage) {
       const t = trajet ?? (p === 'escale' ? ESCALE.par : PIECE_ID[p].acces ?? PIECE_ID[piece].acces ?? (piece === 'escale' ? ESCALE.par : null));
-      if (t) scene.trajet(t);
+      if (t && !(ZONE_TEMPLE.has(p) && ZONE_TEMPLE.has(piece))) scene.trajet(t);
     }
     const quitte = piece;
     piece = p; selection = null;
     if (quitte === 'escale') ESCALE = null;
     if (p === 'escale' && coin !== 'vue' && coin !== 'departs') coin = 'vue';
-    majAdresse(); rendre();
+    majAdresse(); rendre(); majAmbiance();
     dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale.` : `${PIECE_ID[p].nom}.`);
   }
   function ouvrir(c, depuisScene = false) {
@@ -342,7 +396,7 @@ export function vue(ctx, r) {
     if (selection && !s.poses.has(selection)) selection = null;
     scene.maj();
     bourseEl.replaceChildren(porteMonnaieEl(s.b));
-    majNav();
+    majNav(); majBoutonSons();
     tel?.arreter(); tel = null;
     panneau.replaceChildren(h('h2', { id: 'mai-titre-coin', class: 'mai-titre' }, COIN[coin].titre), ...contenu(coin).flat(Infinity).filter(Boolean));
     for (const k of m.ouverts) { const d = panneau.querySelector(`details[data-cle="${k}"]`); if (d) d.open = true; }
@@ -593,7 +647,7 @@ export function vue(ctx, r) {
     titre: `${COIN[coin].titre} · ${PIECE_ID[piece].nom} · La maison`,
     element: racine,
     fin() {
-      vivant = false; scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter();
+      vivant = false; scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
       document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);
     },
