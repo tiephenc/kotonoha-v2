@@ -108,7 +108,7 @@ let DERNIERE = null;
 /** Oublie la fin affichée et les réponses en cours (remise à zéro de la maison). */
 export function oublierArchive() { DERNIERE = null; for (const k of Object.keys(REPONSES)) delete REPONSES[k]; }
 /** @param o {{ ctx, A, h, para : (lignes) => <p>[], ml : (texte) => nœuds (furigana), rendre, dire }} */
-export function panneau({ ctx, A, h, para, ml, rendre, dire }) {
+export function panneau({ ctx, A, h, para, ml, rendre, dire, seance = null }) {
   const C = contenu(), out = [];
   if (DERNIERE) {
     const f = C.fins[DERNIERE.fin];
@@ -124,7 +124,7 @@ export function panneau({ ctx, A, h, para, ml, rendre, dire }) {
     const ev = C.evenements[i];
     out.push(h('section', { class: 'mai-carnet mai-arch-nuit', 'data-nuit': String(i) }, h('h3', {}, ev.titre), para([ev.texte]),
       h('p', {}, ev.choix.map((ch, k) => [h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': `nuit-${i}-${k}`,
-        on: { click: async () => { if (await choisirNuit(ctx, A, i, k)) { dire(ch.suite); SONS.boite(); rendre(); } } } }, ch.libelle), ' ']))));
+        on: { click: async () => { if (!(await choisirNuit(ctx, A, i, k))) return; if (i === SEANCE.nuit && k === SEANCE.choix && seance?.(ch.suite)) return; dire(ch.suite); SONS.boite(); rendre(); } } }, ch.libelle), ' ']))));
   }
   // les nuits passées
   const passees = A.choix.map((k, j) => (k ? [C.evenements[j], C.evenements[j].choix[k - 1]] : null)).filter(Boolean);
@@ -212,8 +212,125 @@ export function traces(g, s, t) {
   }
 }
 
-/** Par-dessus la pièce : le crépuscule qui rougit, la nuit qui épaissit, et le fondu d'une fin. */
+// ——— La séance : un choix de la première nuit se joue sur l'écran du cinéma ———
+/** Le choix qui se regarde (nuit, choix) ; le texte de sa suite sert de sous-titres, phrase après phrase. */
+export const SEANCE = Object.freeze({ nuit: 0, choix: 0 });
+const DUREE_SEANCE = 34, QUAND = [0.5, 5, 12.2, 14, 18, 22.5, 28.5];
+let SEANCE_DEBUT = 0, minuteurs = [];
+const reduitMvt = () => document.documentElement.dataset.mouvement === 'reduit' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+export const seanceEnCours = () => SEANCE_DEBUT > 0 && (performance.now() - SEANCE_DEBUT) / 1000 < DUREE_SEANCE;
+/** Les phrases d'un texte (pour les sous-titres). */
+export const phrasesSeance = (t) => String(t).split(/(?<=[.!?…])\s+/).filter(Boolean);
+export function arreterSeance() { for (const m of minuteurs) { clearTimeout(m); clearInterval(m); } minuteurs = []; SEANCE_DEBUT = 0; SONS.arreter(); }
+/** Lance la séance : sous-titres dits au fil du film, image redessinée même en mouvement réduit (la boucle y est figée). */
+export function lancerSeance(suite, { dire, redessiner }) {
+  arreterSeance();
+  SEANCE_DEBUT = performance.now();
+  const ph = phrasesSeance(suite);
+  ph.forEach((p, k) => minuteurs.push(setTimeout(() => dire(p), (QUAND[Math.min(k, QUAND.length - 1)] + Math.max(0, k - QUAND.length + 1) * 3) * 1000)));
+  minuteurs.push(setTimeout(() => SONS.projecteur(20), 2000), setTimeout(() => SONS.boite(1), 28500));
+  const tic = setInterval(() => { redessiner(); if (!seanceEnCours()) { clearInterval(tic); SEANCE_DEBUT = 0; redessiner(); } }, reduitMvt() ? 250 : 1000);
+  minuteurs.push(tic);
+}
+/** Petit hasard reproductible (grain de la pellicule). */
+const h32 = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
+function seanceDessin(g, W, H) {
+  if (!seanceEnCours()) return;
+  const e = (performance.now() - SEANCE_DEBUT) / 1000, fixe = reduitMvt();
+  const lin = (a, b) => Math.max(0, Math.min(1, (e - a) / (b - a)));
+  // la toile du cinéma (pixels de la pièce) ; le film se dessine sur 204 × 92, mis à l'échelle de la toile
+  const X = 98, Y = 16, TL = 190, TH = 84, L = 204, HT = 92;
+  g.save();
+  const noir = Math.min(lin(0, 2.5), 1 - lin(26.5, 30));
+  if (noir > 0) { g.globalAlpha = noir * 0.8; g.fillStyle = '#05040A'; g.fillRect(0, 0, W, H); }
+  // le faisceau du projecteur, de la cabine à l'écran
+  const lum = Math.min(lin(2, 3), 1 - lin(26, 27));
+  if (lum > 0) { g.globalAlpha = lum * 0.07; g.fillStyle = '#FFF0D2'; g.beginPath(); g.moveTo(371, 5); g.lineTo(X, Y); g.lineTo(X, Y + TH); g.lineTo(375, 7); g.closePath(); g.fill(); }
+  g.globalAlpha = 1;
+  g.beginPath(); g.rect(X, Y, TL, TH); g.clip(); g.translate(X, Y); g.scale(TL / L, TH / HT);
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const t = fixe ? 8 : e;
+  function mer(t) {
+    const ciel = ['#2C3460', '#3C3E6A', '#5A4670', '#7E5272', '#A65E68', '#CC7462', '#E4925E', '#F0B070'];
+    ciel.forEach((c, i) => r(0, i * 6.5, L, 7, c));
+    r(150, 40, 18, 9, '#F6D08A'); r(152, 38, 14, 2, '#F6D08A');
+    const merC = ['#1E2E52', '#22365C', '#284066', '#2E4A70', '#335276', '#38597C'];
+    merC.forEach((c, i) => r(0, 50 + i * 7, L, 7, c));
+    for (let k = 0; k < 10; k++) r(154 + (k % 3) * 3, 52 + k * 4, 10 - (k % 3) * 2, 1, '#E8B070');
+    for (let i = 0; i < 46; i++) { const x = (i * 37 + t * (3 + (i % 3))) % (L + 6) - 4, y = 52 + ((i * 13) % 39); r(x, y, 3 + (i % 2), 1, i % 4 ? '#5A7898' : '#8AA6C0'); }
+    // le phare et son rocher
+    r(168, 50, 36, 6, '#1E1A22'); r(174, 46, 26, 5, '#26222A');
+    for (let k = 0; k < 6; k++) r(184 - (k > 3 ? 0 : 0), 22 + k * 4, 6, 4, k % 2 ? '#F2ECE0' : '#A3302A');
+    r(183, 18, 8, 4, '#2A2A30'); r(185, 19, 4, 2, '#FFE6A0'); r(182, 17, 10, 1, '#1A1A20');
+    const fa = fixe ? 0.5 : 0.5 + 0.5 * Math.cos(t * 1.1);
+    if (fa > 0.05) { g.globalAlpha = 0.28 * fa; g.fillStyle = '#FFF2C0'; g.beginPath(); g.moveTo(187, 20); g.lineTo(60, 8); g.lineTo(60, 30); g.closePath(); g.fill(); g.globalAlpha = 1; }
+    // la barque
+    const bx = 24 + Math.min(70, (t - 4) * 5), by = 64 + (fixe ? 0 : Math.round(Math.sin(t * 1.6)));
+    r(bx, by, 16, 2, '#3A2416'); r(bx + 2, by + 2, 12, 1, '#2A1A10'); r(bx + 7, by - 11, 1, 11, '#2A1A10');
+    for (let k = 0; k < 9; k++) r(bx + 8, by - 10 + k, Math.max(1, 6 - Math.floor(k / 1.6)), 1, '#ECE2CB');
+    r(bx - 1, by + 3, 18, 1, '#4E6888');
+  }
+  function jetee(t) {
+    ['#06080F', '#080B16', '#0A0E1C', '#0D1222', '#101628', '#12192C'].forEach((c, i) => r(0, i * 8.5, L, 9, c));
+    for (let i = 0; i < 18; i++) r(h32(i * 7 + 3) * L, h32(i * 11 + 5) * 44, 1, 1, i % 3 ? '#8A90A8' : '#D8DCE8');
+    r(0, 50, L, HT - 50, '#05070C');
+    for (let i = 0; i < 30; i++) { const x = (i * 29 + t * 2) % L, y = 52 + ((i * 17) % 38); r(x, y, 2, 1, '#141A2A'); }
+    const vx = 102, vy = 50;
+    for (let y = vy; y < HT; y++) { const w = 4 + (y - vy) * 2.7; r(vx - w / 2, y, w, 1, (y - vy) % 4 < 2 ? '#2A2018' : '#33281E'); }
+    // les lanternes, de part et d'autre
+    [54, 59, 66, 76, 90].forEach((y, i) => {
+      const w = 4 + (y - vy) * 2.7, taille = 1 + Math.floor(i / 1.5), vac = fixe ? 1 : 0.85 + 0.15 * Math.sin(t * 2.3 + i * 1.7);
+      for (const cote of [-1, 1]) {
+        const x = vx + cote * (w / 2 + 1) - (cote < 0 ? taille : 0);
+        r(x + taille / 2 - 0.5, y - taille * 4, 1, taille * 4, '#1A140E');
+        const lx = x + taille / 2, ly = y - taille * 5;
+        g.globalAlpha = 0.08 * vac; g.fillStyle = '#FF9A3A'; g.beginPath(); g.arc(lx, ly, taille * 3.2, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 0.16 * vac; g.beginPath(); g.arc(lx, ly, taille * 1.8, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = vac; r(x, y - taille * 6, taille + 1, taille * 2, '#FFB24A'); r(x, y - taille * 6, taille + 1, 1, '#FFE2A0');
+        // le reflet tremble dans l'eau, à l'extérieur de la jetée
+        const rx = x + cote * (taille * 2 + 3);
+        for (let k = 0; k < 5; k++) { g.globalAlpha = (0.3 - k * 0.05) * vac; r(rx + (fixe ? 0 : Math.round(Math.sin(t * 2 + k + i))), y + 2 + k * (taille + 1), taille + 1, 1, '#FF9A3A'); }
+        g.globalAlpha = 1;
+      }
+    });
+    // au bout de la jetée
+    r(vx - 4, vy - 9, 3, 9, '#000000'); r(vx - 4, vy - 11, 3, 2, '#000000');
+    r(vx + 1, vy - 10, 3, 10, '#000000'); r(vx + 1, vy - 12, 3, 2, '#000000');
+  }
+  if (e < 2) r(0, 0, L, HT, '#0A0910');
+  else if (e < 4) { // l'amorce
+    r(0, 0, L, HT, '#8A8478'); g.strokeStyle = '#2A2620'; g.lineWidth = 1; g.beginPath(); g.arc(L / 2, HT / 2, 30, 0, Math.PI * 2); g.stroke();
+    const a = ((e - 2) % (2 / 3)) / (2 / 3); g.globalAlpha = 0.35; g.fillStyle = '#2A2620'; g.beginPath(); g.moveTo(L / 2, HT / 2); g.arc(L / 2, HT / 2, 29, -Math.PI / 2, -Math.PI / 2 + a * Math.PI * 2); g.closePath(); g.fill(); g.globalAlpha = 1;
+    r(L / 2, 6, 1, HT - 12, '#2A2620'); r(16, HT / 2, L - 32, 1, '#2A2620');
+  } else if (e < 12) mer(t);
+  else if (e < 13.2) { // l'image saute : le cadre glisse d'une image à l'autre
+    const off = fixe ? HT / 2 : ((e - 12) / 1.2) * (HT + 4);
+    g.save(); g.translate(0, -off); mer(12); r(0, HT, L, 4, '#000000'); g.translate(0, HT + 4); jetee(13); g.restore();
+  } else if (e < 22) jetee(fixe ? 16 : e);
+  else if (e < 26.5) { // l'image se fige, puis brûle
+    jetee(22);
+    const k = lin(22.4, 25.6), R0 = k * 130, cx = L / 2 + 8, cy = HT / 2 - 4;
+    if (R0 > 0) for (const [d, c] of [[6, '#3A1A08'], [3, '#C8641E'], [0, '#F6F0E0']]) { g.fillStyle = c; g.beginPath(); g.arc(cx, cy, R0 + d * (1 - k * 0.5), 0, Math.PI * 2); g.fill(); }
+    if (e > 26) { g.globalAlpha = lin(26, 26.5); r(0, 0, L, HT, '#0A0910'); g.globalAlpha = 1; }
+  } else { g.globalAlpha = 1 - lin(27, 29.5); r(0, 0, L, HT, '#0A0910'); g.globalAlpha = 1; }
+  // le grain de la pellicule (quelques points, une rayure)
+  if (e > 2 && e < 26) {
+    const img = fixe ? 1 : Math.floor(e * 12);
+    for (let i = 0; i < 26; i++) { g.globalAlpha = 0.18; r(h32(img * 97 + i) * L, h32(img * 131 + i * 7) * HT, 1, 1, i % 2 ? '#FFFFFF' : '#000000'); }
+    g.globalAlpha = 0.16; r((Math.floor(e / 1.7) * 53) % L, 0, 1, HT, '#E8E0D0'); g.globalAlpha = 1;
+  }
+  g.restore();
+  // la fin : le fauteuil F13 rabattu, éclairé par la salle qui se rallume
+  if (e > 28.5) {
+    g.save(); g.globalAlpha = Math.min(1, lin(28.5, 30)) * (1 - lin(32.5, 34));
+    g.fillStyle = '#2A0E10'; g.fillRect(136, 201, 12, 3); g.fillStyle = '#8E2A26'; g.fillRect(136, 195, 12, 5); g.fillStyle = '#B04038'; g.fillRect(136, 195, 12, 1);
+    g.restore();
+  }
+}
+
+/** Par-dessus la pièce : la séance, le crépuscule qui rougit, la nuit qui épaissit, et le fondu d'une fin. */
 export function voile(g, s, t, W, H) {
+  if (s.piece === 'cinema') seanceDessin(g, W, H);
   const A = s.archive; if (!A || A.resolu) return;
   const choc = CHOC ? (Date.now() - CHOC) / 1000 : 99;
   if (choc < 3.2) {
@@ -277,6 +394,19 @@ export const SONS = {
       t += pas; if (i > 9) pas *= 1.12;
     });
     setTimeout(() => { out.disconnect(); actifs.delete(out); }, (t - a.currentTime + 2) * 1000);
+  },
+  /** Le projecteur : un ronronnement grave, le claquement régulier de la pellicule. */
+  projecteur(duree = 20) {
+    const a = ac(); if (!a) return; const out = sortie(a, 0.05), t = a.currentTime + 0.05;
+    const n = a.createBufferSource(), buf = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    n.buffer = buf; n.loop = true;
+    const bp = a.createBiquadFilter(), am = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 2; lfo.frequency.value = 24; lg.gain.value = 0.4; am.gain.value = 0.6;
+    lfo.connect(lg).connect(am.gain); n.connect(bp).connect(am).connect(out);
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.05, t + 1); out.gain.setValueAtTime(0.05, t + duree - 1); out.gain.linearRampToValueAtTime(0, t + duree);
+    n.start(t); lfo.start(t); n.stop(t + duree + 0.1); lfo.stop(t + duree + 0.1);
+    setTimeout(() => { out.disconnect(); actifs.delete(out); }, (duree + 1) * 1000);
   },
   /** Un coup sourd, et une nappe qui monte puis se tait. */
   choc() {

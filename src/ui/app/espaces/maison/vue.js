@@ -15,7 +15,7 @@ import { saisonDuMois } from '../../theme.js';
 import { svgPixel } from './pixel.js';
 import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
 import { DESTINATIONS } from './voyages.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, oublierArchive, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, oublierArchive, lancerSeance, arreterSeance, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { AMBIANCE } from './ambiance.js';
 import { musiquePour } from './rythmes.js';
 import { creerSalle } from './jeux-maison.js';
@@ -433,12 +433,21 @@ export function vue(ctx, r) {
       if (t && !(ZONE_TEMPLE.has(p) && ZONE_TEMPLE.has(piece))) { scene.trajet(t); AMBIANCE.effet(t); }
     }
     const quitte = piece;
+    if (quitte === 'cinema') arreterSeance();
     piece = p; selection = null;
     if (quitte === 'escale') ESCALE = null;
     fermerFenetre();
     suivreLieu();
     majAdresse(); rendre(); majAmbiance();
     dire(p === 'escale' ? `${LIEU[ESCALE.lieu].name}, en escale : touchez le nom du lieu, en haut, pour lire son histoire.` : `${PIECE_ID[p].nom}.`);
+  }
+  /** Le film de la nuit se regarde au cinéma : on y est emmené, la musique se tait, la séance passe sur l'écran. */
+  function regarderSeance(suite) {
+    if (!s.ouvertes.includes('cinema')) return false;
+    arreterMusique();
+    if (piece !== 'cinema') changerPiece('cinema'); else fermerFenetre();
+    setTimeout(() => { if (vivant && piece === 'cinema') lancerSeance(suite, { dire: (t) => dire(melangeTexte(t)), redessiner: () => scene.maj() }); }, 1200);
+    return true;
   }
   /** Ouvre la fenêtre du jeu sur un coin (ou change d'onglet si elle est déjà ouverte). */
   function ouvrir(c) {
@@ -494,7 +503,7 @@ export function vue(ctx, r) {
       case 'bibliotheque': return bibliotheque();
       case 'cinema': return cinema();
       case 'departs': return departs();
-      case 'carnet': return carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre, dire });
+      case 'carnet': return carnetArchives({ ctx, A: s.arch, h, para: paragraphes, ml: (t) => melange(fr(t)), rendre, dire, seance: regarderSeance });
       case 'musique': return musique();
       case 'telescope': return lunette();
       case 'vue': return laVue();
@@ -805,7 +814,7 @@ export function vue(ctx, r) {
     element: racine,
     fin() {
       fermerFenetre(); clearTimeout(minuteurBulle); salle?.detruire();
-      vivant = false; scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
+      vivant = false; arreterSeance(); scene.arreter(); tel?.arreter(); quitterPlein(); SONS_ARCHIVES.arreter(); AMBIANCE.arreter();
       document.removeEventListener('fullscreenchange', surPleinChange); document.removeEventListener('webkitfullscreenchange', surPleinChange); document.removeEventListener('keydown', surEchap);
       setTimeout(() => { if (!String(location.hash).startsWith('#/maison')) arreterMusique(); }, 0);
     },
