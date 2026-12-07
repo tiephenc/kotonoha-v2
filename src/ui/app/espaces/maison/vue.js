@@ -106,7 +106,7 @@ const hasard = (l) => l[Math.floor(Math.random() * l.length)];
 const OMIKUJI = [['大吉', 'grande chance', 'Ce que vous révisez aujourd’hui restera.'], ['中吉', 'chance moyenne', 'Un petit pas chaque jour vaut mieux qu’un grand bond.'],
   ['小吉', 'petite chance', 'Relisez vos erreurs : elles vous mènent loin.'], ['吉', 'chance', 'Un mot nouveau vous attend au détour d’une page.'], ['末吉', 'chance à venir', 'Patience : la récompense viendra plus tard.']];
 /** Le moment où l'on a sonné la cloche du temple (horloge de la page) ; les sons de la nature, coupés ou non. */
-let CLOCHE = 0, SONS_NATURE = true;
+let CLOCHE = 0;
 /** Le temple et son onsen se touchent : on passe de l'un à l'autre à pied. */
 const ZONE_TEMPLE = new Set(['foret', 'onsen']);
 
@@ -116,9 +116,9 @@ const musiqueJoue = () => !!SON.radio?.joue();
 function lancerMusique(disque = SON.disque) {
   SON.disque = disque;
   if (!SON.radio) SON.radio = creerRadio();
-  return SON.radio.lancer(disque);
+  const ok = SON.radio.lancer(disque); AMBIANCE.attenuer(ok); return ok;
 }
-const arreterMusique = () => SON.radio?.arreter();
+const arreterMusique = () => { SON.radio?.arreter(); AMBIANCE.attenuer(false); };
 let LANTERNE = true;
 /** L'escale en cours ({ lieu, par : 'train' | 'avion' }), le temps de la visite ; null hors escale. */
 let ESCALE = null;
@@ -198,7 +198,8 @@ export function vue(ctx, r) {
     surPose: (id, x, y) => enregistrer(() => poser(ctx, OBJET[id], piece, x, y), `${OBJET[id].nom} : déplacé.`),
     surSelection: (id) => { selection = id; rendre(); },
     surAnnonce: dire,
-    surPassage: (vers) => changerPiece(vers, null, true),
+    surPassage: (vers, m, p) => { AMBIANCE.passage(m, p?.sens); changerPiece(vers, null, true); },
+    surPas: (x) => AMBIANCE.pas(piece, x),
   });
 
   function agir(action, cible) {
@@ -210,10 +211,10 @@ export function vue(ctx, r) {
         else dire(lancerMusique() ? `Musique : ${DISQUES[SON.disque].nom}.` : 'Le son n’est pas disponible sur cet appareil.');
         scene.maj(); if (coin === 'musique') rendre();
         break;
-      case 'futon': dire(etrange('futon') ?? 'Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
-      case 'koi': dire(etrange('koi') ?? 'Des ronds dans l’eau : les carpes approchent.'); break;
-      case 'lanterne': LANTERNE = !LANTERNE; dire(LANTERNE ? 'La lanterne de pierre s’allume.' : 'La lanterne de pierre s’éteint.'); scene.maj(); break;
-      case 'distributeur': { const [ja, fr2] = hasard(BOISSONS); dire(etrange('distributeur') ?? `Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
+      case 'futon': AMBIANCE.effet('futon'); dire(etrange('futon') ?? 'Le futon est encore tiède. Une petite sieste, puis on s’y remet ?'); break;
+      case 'koi': AMBIANCE.effet('koi'); dire(etrange('koi') ?? 'Des ronds dans l’eau : les carpes approchent.'); break;
+      case 'lanterne': AMBIANCE.effet('lanterne'); LANTERNE = !LANTERNE; dire(LANTERNE ? 'La lanterne de pierre s’allume.' : 'La lanterne de pierre s’éteint.'); scene.maj(); break;
+      case 'distributeur': AMBIANCE.effet('distributeur'); { const [ja, fr2] = hasard(BOISSONS); dire(etrange('distributeur') ?? `Gatan ! Le distributeur fait tomber ${fr2} (${ja}).`); break; }
       case 'ferme': {
         const p = PIECES.find((x) => x.id === cible?.passage?.vers), cle = p && OBJET[p.cle];
         const ville = cle ? villeDe(cle) : '';
@@ -222,32 +223,32 @@ export function vue(ctx, r) {
       }
       case 'citerne': dire('Le vieux château d’eau du toit ronronne doucement.'); break;
       case 'depart': ouvrir('departs'); break;
-      case 'popcorn': dire(etrange('popcorn') ?? 'Le pop-corn crépite dans sa cuve : ポップコーン, salé ou caramel.'); break;
+      case 'popcorn': AMBIANCE.effet('popcorn'); dire(etrange('popcorn') ?? 'Le pop-corn crépite dans sa cuve : ポップコーン, salé ou caramel.'); break;
       case 'indice': fouille(cible); break;
-      case 'lecture': dire('Une place libre à la table de lecture, sous la lampe verte.'); ouvrir('bibliotheque'); break;
+      case 'lecture': AMBIANCE.effet('page'); dire('Une place libre à la table de lecture, sous la lampe verte.'); ouvrir('bibliotheque'); break;
       case 'tableau': dire(TABLEAUX[cible?.id] ?? 'Une œuvre du musée.'); break;
       case 'dj':
         if (musiqueJoue() && SON.disque === 'club') { arreterMusique(); dire('Le DJ coupe le son : la piste reprend son souffle.'); }
         else dire(lancerMusique('club') ? `Le DJ lance un disque : ${DISQUES.club.nom}.` : 'Le son n’est pas disponible sur cet appareil.');
         scene.maj(); if (coin === 'musique') rendre();
         break;
-      case 'bar': { const [ja, fr2] = hasard(COCKTAILS); dire(`Au bar, sans alcool : ${fr2} (${ja}).`); break; }
+      case 'bar': AMBIANCE.effet('verre'); { const [ja, fr2] = hasard(COCKTAILS); dire(`Au bar, sans alcool : ${fr2} (${ja}).`); break; }
       // ——— excursions ———
       case 'cloche':
-        CLOCHE = performance.now(); majAmbiance(); if (SONS_NATURE) AMBIANCE.cloche();
+        CLOCHE = performance.now(); majAmbiance(); AMBIANCE.cloche();
         dire(etrange('cloche') ?? 'Vous tirez la corde, la poutre part : la grosse cloche, 梵鐘 (bonshō), résonne longtemps sous les cèdres.');
         break;
-      case 'priere': dire('Vous déposez une pièce dans le tronc, vous joignez les mains (合掌, gasshō) et vous inclinez la tête. Au temple, on prie en silence.'); break;
-      case 'chozuya': dire('Au bassin d’ablutions (手水舎, chōzuya) : la louche dans la main droite, on rince la main gauche ; on change de main, on rince la droite ; puis on verse un peu d’eau dans la paume gauche pour se rincer la bouche, sans toucher la louche.'); break;
-      case 'omikuji': { const [ja, sens, conseil] = hasard(OMIKUJI); dire(etrange('omikuji') ?? `Vous tirez un oracle (おみくじ, omikuji) : ${ja}, « ${sens} ». ${conseil}`); break; }
+      case 'priere': AMBIANCE.effet('piece'); dire('Vous déposez une pièce dans le tronc, vous joignez les mains (合掌, gasshō) et vous inclinez la tête. Au temple, on prie en silence.'); break;
+      case 'chozuya': AMBIANCE.effet('eau'); dire('Au bassin d’ablutions (手水舎, chōzuya) : la louche dans la main droite, on rince la main gauche ; on change de main, on rince la droite ; puis on verse un peu d’eau dans la paume gauche pour se rincer la bouche, sans toucher la louche.'); break;
+      case 'omikuji': AMBIANCE.effet('omikuji'); { const [ja, sens, conseil] = hasard(OMIKUJI); dire(etrange('omikuji') ?? `Vous tirez un oracle (おみくじ, omikuji) : ${ja}, « ${sens} ». ${conseil}`); break; }
       case 'jizo': dire('Trois petits jizō moussus, un bavoir rouge au cou, veillent sur les voyageurs et les enfants. Leurs moulinets tournent au vent.'); break;
       case 'cerf': dire('La biche lève la tête, vous regarde un long moment, puis se remet à brouter. Autour des vieux temples, les cerfs (鹿, shika) sont chez eux.'); break;
       case 'saru': dire('Le singe ouvre un œil, puis le referme. Il ne partagera pas son bain.'); break;
-      case 'bain': dire(etrange('bain') ?? 'Vous vous lavez d’abord, puis vous entrez doucement dans l’eau chaude. 気持ちいい (kimochi ii) : « que c’est bon ». La vapeur monte vers l’érable.'); break;
-      case 'lait': dire(etrange('lait') ?? 'Une bouteille de lait au café (コーヒー牛乳, kōhī gyūnyū), bien fraîche : on la boit d’un trait, la main sur la hanche. C’est la tradition, après le bain.'); break;
+      case 'bain': AMBIANCE.effet('bain'); dire(etrange('bain') ?? 'Vous vous lavez d’abord, puis vous entrez doucement dans l’eau chaude. 気持ちいい (kimochi ii) : « que c’est bon ». La vapeur monte vers l’érable.'); break;
+      case 'lait': AMBIANCE.effet('verre'); dire(etrange('lait') ?? 'Une bouteille de lait au café (コーヒー牛乳, kōhī gyūnyū), bien fraîche : on la boit d’un trait, la main sur la hanche. C’est la tradition, après le bain.'); break;
       case 'chat': dire(nuitIci() ? 'Le chat dort sur les casiers, roulé en boule, au clair de lune.' : 'Le chat des casiers s’étire, bâille, et se rendort au soleil.'); break;
-      case 'phare': dire('Le phare du cap, 灯台 (tōdai). Toute la nuit, son feu tourne pour guider les bateaux.'); break;
-      case 'bateau': dire('Un petit bateau de pêche ; ses fanions claquent au vent. Entre pêcheurs, on se souhaite 大漁 (tairyō), une belle pêche.'); break;
+      case 'phare': AMBIANCE.effet('corne'); dire('Le phare du cap, 灯台 (tōdai). Toute la nuit, son feu tourne pour guider les bateaux.'); break;
+      case 'bateau': AMBIANCE.effet('coque'); dire('Un petit bateau de pêche ; ses fanions claquent au vent. Entre pêcheurs, on se souhaite 大漁 (tairyō), une belle pêche.'); break;
       case 'pnj': parler(cible?.id); break;
       default: break;
     }
@@ -261,16 +262,18 @@ export function vue(ctx, r) {
     const autre = parole(s.arch, qui, nuitIci());
     dire(melangeTexte(autre ?? `${SALUTS[momentPiece()] ?? ''} ${hasard(REPLIQUES[qui])}`));
   }
-  /** L'ambiance sonore des excursions : elle joue dans la forêt, à l'onsen et au cap, si on ne l'a pas coupée. */
+  /** L'ambiance sonore du lieu (ville, maison, gare, forêt…), si on ne l'a pas coupée ; plus basse quand la musique joue. */
   function majAmbiance() {
-    if (vivant && SONS_NATURE && PIECE_ID[piece].zone === 'excursion') AMBIANCE.lancer(piece, { moment: momentPiece(), saison: saisonPiece() });
+    AMBIANCE.attenuer(musiqueJoue());
+    if (vivant && AMBIANCE.reglage().actif) AMBIANCE.lancer(piece, { moment: momentPiece(), saison: saisonPiece() });
     else AMBIANCE.arreter();
     majBoutonSons();
   }
   function majBoutonSons() {
-    sons.hidden = PIECE_ID[piece].zone !== 'excursion';
-    sons.textContent = SONS_NATURE ? 'Couper les sons de la nature' : 'Sons de la nature';
-    sons.setAttribute('aria-pressed', SONS_NATURE ? 'true' : 'false');
+    const { actif, volume } = AMBIANCE.reglage();
+    sons.textContent = actif ? 'Couper les sons d’ambiance' : 'Sons d’ambiance';
+    sons.setAttribute('aria-pressed', actif ? 'true' : 'false');
+    volumeSons.value = String(Math.round(volume * 100)); volumeSons.disabled = !actif;
   }
   const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
   const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
@@ -306,8 +309,10 @@ export function vue(ctx, r) {
     changerPiece('aeroport', 'train');
   }
 
-  const sons = h('button', { type: 'button', class: 'btn btn-secondaire mai-sons-btn', 'data-action': 'sons-nature', 'aria-pressed': 'true', hidden: true,
-    on: { click: () => { SONS_NATURE = !SONS_NATURE; majAmbiance(); dire(SONS_NATURE ? 'Les sons de la nature reprennent.' : 'Les sons de la nature sont coupés.'); } } }, 'Couper les sons de la nature');
+  const sons = h('button', { type: 'button', class: 'btn btn-secondaire mai-sons-btn', 'data-action': 'sons-ambiance', 'aria-pressed': 'true',
+    on: { click: () => { const actif = !AMBIANCE.reglage().actif; AMBIANCE.regler({ actif }); majAmbiance(); dire(actif ? 'Les sons d’ambiance reprennent.' : 'Les sons d’ambiance sont coupés.'); } } }, 'Couper les sons d’ambiance');
+  const volumeSons = h('input', { type: 'range', min: '0', max: '100', step: '5', id: 'mai-volume-sons', 'data-action': 'volume-ambiance',
+    on: { input: (e) => AMBIANCE.regler({ volume: Number(e.target.value) / 100 }) } });
   /* ——— plein écran ——— */
   /** Un bouton de l'interface du jeu : un signe, et un libellé (masqué à l'œil sur petit écran, toujours lu). */
   const boutonJeu = (props, signe, texte) => h('button', { type: 'button', class: 'mai-jeu-btn', ...props },
@@ -386,7 +391,7 @@ export function vue(ctx, r) {
     if (p === piece || !s.ouvertes.includes(p) || (p === 'escale' && !ESCALE)) return;
     if (!parPassage) {
       const t = trajet ?? (p === 'escale' ? ESCALE.par : PIECE_ID[p].acces ?? PIECE_ID[piece].acces ?? (piece === 'escale' ? ESCALE.par : null));
-      if (t && !(ZONE_TEMPLE.has(p) && ZONE_TEMPLE.has(piece))) scene.trajet(t);
+      if (t && !(ZONE_TEMPLE.has(p) && ZONE_TEMPLE.has(piece))) { scene.trajet(t); AMBIANCE.effet(t); }
     }
     const quitte = piece;
     piece = p; selection = null;
@@ -469,11 +474,14 @@ export function vue(ctx, r) {
       choses.length ? [h('h3', {}, 'Ici'), h('ul', { class: 'mai-autour' }, choses.map(ligne))] : null,
       passages.length ? [h('h3', {}, 'Pour aller ailleurs'), h('ul', { class: 'mai-autour' }, passages.map(ligne))] : null];
   }
-  /** Les réglages : sons de la nature, et comment on joue. */
+  /** Les réglages : sons d'ambiance, et comment on joue. */
   function reglages() {
+    majBoutonSons();
     return [
       h('h3', {}, 'Son'),
-      PIECE_ID[piece].zone === 'excursion' ? h('p', {}, sons) : [sons, h('p', { class: 'mai-aide' }, 'Les sons de la nature jouent pendant les excursions : au temple de la forêt, à l’onsen et au port du cap.')],
+      h('p', {}, sons),
+      h('p', { class: 'mai-volume' }, h('label', { for: 'mai-volume-sons' }, 'Volume des ambiances'), volumeSons),
+      h('p', { class: 'mai-aide' }, 'Chaque lieu a ses bruits : la rue et ses voitures, le parquet qui craque, la gare, la forêt… et vos pas changent selon le sol. Le réglage est gardé sur cet appareil.'),
       h('p', { class: 'mai-aide' }, 'La musique se choisit dans l’onglet « Musique » ; les instruments posés dans les pièces la lancent aussi.'),
       h('h3', {}, 'Comment jouer'),
       h('ul', { class: 'mai-commandes' },

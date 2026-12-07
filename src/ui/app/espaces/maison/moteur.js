@@ -71,7 +71,7 @@ const dedans = (b, x, y, marge = 0) => x >= b.x - marge && x < b.x + b.w + marge
  * @param {{lire: () => any, surCoin: (coin: string) => void, surAction: (action: string, cible: any) => void,
  *   surPose: (id: string, x: number, y: number) => void, surSelection: (id: string|null) => void, surAnnonce: (texte: string) => void}} o
  */
-export function creerScene({ lire, surCoin, surAction, surPose, surSelection, surAnnonce, surPassage = () => {} }) {
+export function creerScene({ lire, surCoin, surAction, surPose, surSelection, surAnnonce, surPassage = () => {}, surPas = () => {} }) {
   const cv = toile(W, H);
   cv.className = 'mai-toile';
   cv.tabIndex = 0;
@@ -143,7 +143,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     const partir = () => {
       const ancienne = S.piece;
       attendue = { id: p.entree, sens: p.sens, de: { x: p.sortie[0], y: p.sortie[1] } };
-      surPassage(p.vers, m);
+      surPassage(p.vers, m, p);
       if (S.piece === ancienne) { attendue = null; placerAvatar(); }
     };
     if (fige) { partir(); return; }
@@ -347,7 +347,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
       const c = cheminAv[0], dx = c.x - av.x, dy = c.y - av.y, d = Math.hypot(dx, dy), pas = VITESSE * dt;
       if (d <= pas) { av = { x: c.x, y: c.y }; cheminAv.shift(); }
       else av = { x: av.x + (dx / d) * pas, y: av.y + (dy / d) * pas };
-      tPas += dt; if (tPas > 0.14) { tPas = 0; phase++; }
+      tPas += dt; if (tPas > 0.14) { tPas = 0; phase++; if (phase % 2 === 0) surPas(av.x / W); }
       if (!cheminAv.length) { if (passage?.mode !== 'sortie') { POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); marquer(); } const a = arrivee; arrivee = null; a?.(); }
     }
     const sol = geo().sol, temps = t();

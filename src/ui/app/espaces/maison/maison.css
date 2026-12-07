@@ -200,3 +200,5 @@ html.mai-plein-actif, html.mai-plein-actif body { overflow: hidden; }
 .mai-jeu-outils .mon-bourse-aide { display: none; }
 .mai-jeu-outils .mon-grand, .mai-jeu-outils .mon { font-size: inherit; color: inherit; }
 .mai-jeu-outils .mon img, .mai-jeu-outils .mon svg { width: 1em; height: 1em; }
+.mai-volume { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.mai-volume input[type="range"] { flex: 1 1 10rem; min-height: 44px; accent-color: var(--color-action); }
