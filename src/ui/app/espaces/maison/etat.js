@@ -3,7 +3,7 @@
 // à soi (achat effacé par une restauration, objet retiré) ou une pièce fermée revient au défaut.
 // Valeurs du journal : minuscules, chiffres, « . _ - », 32 caractères au plus. Une pose s'écrit donc « piece.x.y » (ou « aucun »).
 import { lirePref, reglerPref } from '../../../../app/etude.js';
-import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat, AUCUN } from '../../../../core/boutique.js';
+import { porteMonnaie, possede, choixValide, sujetAchat, verifierAchat, AUCUN, monGagnes, PREFIXE_ACHAT, SUJET_REMISE } from '../../../../core/boutique.js';
 import { bilanCourant, trophesAtteints } from '../../jeu.js';
 import { OBJETS, OBJET, PIECES, PIECE_ID, RECOMPENSES, surfaceDe } from './catalogue.js';
 import { imageAvatar, COMPAGNONS, PEAUX, CHEVEUX, teinteValide } from './avatar.js';
@@ -140,6 +140,27 @@ export async function acheter(ctx, item, ouvert) {
   if (!v.ok) return v;
   const res = await reglerPref(ctx.journal, sujetAchat(item.id), item.prix);
   return { ok: true, res };
+}
+
+/** Ce que la maison garde sur cet appareil hors du journal (parties des jeux, noms des compagnons) ; le réglage du son reste. */
+const CLES_LOCALES = ['kotonoha.maison.enquete', 'kotonoha.maison.quiz', 'kotonoha.maison.kingyo', 'kotonoha.maison.noms'];
+/**
+ * Remet la maison à zéro : bourse vide (les pièces gagnées jusqu'ici sont mises de côté), achats annulés, objets, avatar,
+ * compagnons, archives et parties des jeux effacés. L'apprentissage (leçons, révisions, XP, niveau) n'est pas touché.
+ * La remise s'écrit en premier : une écriture interrompue ne rend jamais de pièces.
+ * @returns {Promise<{saved: boolean}>} le dernier résultat d'écriture (saved: false au premier refus)
+ */
+export async function reinitialiserMaison(ctx) {
+  const prefs = ctx.journal.view.prefs, val = (k) => prefs[k]?.v;
+  const ecritures = [[SUJET_REMISE, monGagnes(xpTotale(ctx))]];
+  for (const k of Object.keys(prefs)) {
+    if (k.startsWith(PREFIXE_ACHAT) && val(k) !== 0) ecritures.push([k, 0]);
+    else if (k.startsWith('maison.') && k !== SUJET_REMISE && val(k) !== null) ecritures.push([k, null]);
+  }
+  let res = { saved: true };
+  for (const [k, v] of ecritures) { res = await reglerPref(ctx.journal, k, v); if (!res.saved) return res; }
+  for (const k of CLES_LOCALES) { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } }
+  return res;
 }
 
 const nf = (n) => n.toLocaleString('fr-FR');

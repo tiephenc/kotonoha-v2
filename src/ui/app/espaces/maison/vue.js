@@ -15,11 +15,12 @@ import { saisonDuMois } from '../../theme.js';
 import { svgPixel } from './pixel.js';
 import { OBJETS, OBJET, ECHOPPES, TYPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, SURFACES, EFFETS, surfaceDe } from './catalogue.js';
 import { DESTINATIONS } from './voyages.js';
-import { lireArchive, fouiller, noter, nuitEnAttente, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
+import { lireArchive, fouiller, noter, nuitEnAttente, oublierArchive, panneau as carnetArchives, bizarre, parole, SONS as SONS_ARCHIVES, contenu as texteArchives } from './archives.js';
 import { AMBIANCE } from './ambiance.js';
 import { musiquePour } from './rythmes.js';
 import { creerSalle } from './jeux-maison.js';
 import { ouvrirBoitier, pochetteEl } from './boitier.js';
+import { ouvrirLivre } from './livre.js';
 import { mouvementReduit } from '../../../pause-jeux.js';
 import { REPLIQUES, SALUTS } from './pnj.js';
 import { COMPAGNONS, PEAUX, CHEVEUX } from './avatar.js';
@@ -27,7 +28,7 @@ import { SOUVENIRS } from './images.js';
 import { GEOMETRIE } from './geometrie.js';
 import {
   bourse, debloquesDe, possedes, piecesOuvertes, avatarDe, imageDe, imageObjet, posesDe, poser, ranger, compagnonsDe, placerCompagnon, nomCompagnon, nommerCompagnon, nettoyerNom,
-  sujetAvatar, reglerPref, AUCUN,
+  sujetAvatar, reglerPref, AUCUN, reinitialiserMaison,
 } from './etat.js';
 import { creerScene } from './moteur.js';
 import { telescope } from './telescope.js';
@@ -148,7 +149,7 @@ export function vue(ctx, r) {
   const coinDemande = PIECE_ID[args[0]] ? args[1] : args[0];
   // `coin` : la fenêtre ouverte par-dessus la scène (null : aucune) ; une adresse avec un coin l'ouvre à l'arrivée
   let coin = COIN[coinDemande] ? coinDemande : null, ongletSac = 'garde-robe';
-  let amenager = false, selection = null, vivant = true, tel = null, salle = null, fermerB3 = null;
+  let amenager = false, selection = null, vivant = true, tel = null, salle = null, fermerB3 = null, razDemandee = false;
   const maintenant = () => (ctx.maintenant ? ctx.maintenant() : Date.now());
   const racine = h('div', { class: 'vue vue-maison' });
   const panneau = h('section', { class: 'mai-panneau' });
@@ -392,7 +393,7 @@ export function vue(ctx, r) {
     h('div', { class: 'mai-fen-tete' }, titreFen,
       h('button', { type: 'button', class: 'mai-fen-fermer', 'data-action': 'fermer', 'aria-label': 'Fermer la fenêtre', on: { click: () => fermerFenetre() } }, '×')),
     ongletsEl, panneau);
-  fenetre.addEventListener('close', () => { coin = null; tel?.arreter(); tel = null; salle?.pause(); fermerB3?.(); fermerB3 = null; majAdresse(); });
+  fenetre.addEventListener('close', () => { coin = null; tel?.arreter(); tel = null; salle?.pause(); fermerB3?.(); fermerB3 = null; razDemandee = false; majAdresse(); });
   // Échap ferme d'abord la vue en 3D d'un DVD ou d'un livre, puis la fenêtre
   fenetre.addEventListener('cancel', (e) => { if (fenetre.querySelector('.b3-voile')) { e.preventDefault(); fermerB3?.(); fermerB3 = null; } });
   fenetre.addEventListener('click', (e) => { if (e.target === fenetre) fermerFenetre(); }); // un clic hors de la fenêtre la ferme
@@ -520,7 +521,24 @@ export function vue(ctx, r) {
         h('li', {}, 'Pour changer de lieu, prenez une porte, un escalier, l’échelle, le toboggan, le train, le taxi, le bus ou le vélo. Certains passages sont bien cachés.'),
         h('li', {}, 'Touchez votre avatar pour ouvrir la garde-robe ; le nom du lieu, en haut à gauche, pour en savoir plus.'),
         h('li', {}, 'Au clavier, sur l’image : les flèches pour marcher, Entrée pour utiliser ce qui est le plus proche. « Autour » liste tout ce qu’on peut toucher ici.'),
-        h('li', {}, 'Le plein écran se règle avec le bouton ⛶ ; Échap ferme une fenêtre.'))];
+        h('li', {}, 'Le plein écran se règle avec le bouton ⛶ ; Échap ferme une fenêtre.')),
+      remiseAZero()];
+  }
+
+  /** Recommencer la maison : bourse à zéro, achats, objets, avatar, compagnons, archives et jeux effacés ; l'apprentissage reste. */
+  function remiseAZero() {
+    const titre = h('h3', {}, 'Recommencer la maison');
+    const aide = h('p', { class: 'mai-aide' }, 'Remet votre bourse à 0 mon et efface ce que vous avez fait dans la maison : achats, objets posés, avatar, compagnons, carnet des archives et parties des jeux. Vos leçons, révisions, XP et niveau ne changent pas ; les pièces se regagnent en étudiant.');
+    if (!razDemandee) return h('section', { class: 'mai-raz' }, titre, aide,
+      h('p', {}, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'raz-demander', on: { click: () => { razDemandee = true; rendre('[data-action="raz-annuler"]'); } } }, 'Recommencer la maison…')));
+    return h('section', { class: 'mai-raz', role: 'group', 'aria-label': 'Confirmer la remise à zéro' }, titre,
+      h('p', { class: 'mai-raz-alerte' }, h('strong', {}, 'Tout effacer ? '), 'La maison repart de zéro. Ce n’est pas réversible, sauf en restaurant une sauvegarde faite avant.'),
+      h('p', {},
+        h('button', { type: 'button', class: 'btn btn-principal', 'data-action': 'raz-confirmer', on: { click: async () => {
+          razDemandee = false; salle?.detruire(); salle = null; oublierArchive();
+          await enregistrer(() => reinitialiserMaison(ctx), 'La maison repart de zéro : bourse vide, carnets et objets effacés.', '[data-action="raz-demander"]');
+        } } }, 'Oui, tout effacer'), ' ',
+        h('button', { type: 'button', class: 'btn btn-secondaire', 'data-action': 'raz-annuler', on: { click: () => { razDemandee = false; rendre('[data-action="raz-demander"]'); } } }, 'Annuler')));
   }
 
   /* ——— écritures ——— */
@@ -650,11 +668,12 @@ export function vue(ctx, r) {
   /** Le DVD ou le livre en 3D, par-dessus la fenêtre ; le focus revient à sa vignette (retrouvée après un nouveau rendu). */
   function voir3d(oeuvre, sorte, action) {
     fermerB3?.();
-    fermerB3 = ouvrirBoitier({ h, jaFurigana, hote: fenetre, oeuvre, sorte, reduit: mouvementReduit, dire, son: (n) => AMBIANCE.effet(n),
-      retour: { focus: () => racine.querySelector(`[data-action="${action}"]`)?.focus() } });
+    const commun = { h, jaFurigana, hote: fenetre, oeuvre, reduit: mouvementReduit, dire, son: (n) => AMBIANCE.effet(n),
+      retour: { focus: () => racine.querySelector(`[data-action="${action}"]`)?.focus() } };
+    fermerB3 = sorte === 'dvd' ? ouvrirBoitier(commun) : ouvrirLivre({ ...commun, ecrire: (t) => melange(fr(t)) });
   }
   const vignette = (oeuvre, sorte, action) => h('button', { type: 'button', class: 'b3-vignette', 'data-action': action,
-    'aria-label': `Voir ${sorte === 'dvd' ? 'le DVD' : 'le livre'} « ${oeuvre.titre} » en 3D`, on: { click: () => voir3d(oeuvre, sorte, action) } }, pochetteEl(h, oeuvre.titre, oeuvre.type));
+    'aria-label': sorte === 'dvd' ? `Voir le DVD « ${oeuvre.titre} » en 3D` : `Lire le livre « ${oeuvre.titre} »`, on: { click: () => voir3d(oeuvre, sorte, action) } }, pochetteEl(h, oeuvre.titre, oeuvre.type));
   function carnet(o, dvd) {
     const clins = RECOMPENSES.filter((x) => x.film === o.id);
     return h('section', { class: dvd ? 'mai-carnet mai-carnet-dvd' : 'mai-carnet', 'data-carnet': o.id }, h('h3', {}, o.nom),
@@ -674,7 +693,7 @@ export function vue(ctx, r) {
     return [h('p', { class: 'mai-aide' }, 'Des contes et des fiches culture, en français, avec les mots japonais utiles ; au rayon manga et romans, les carnets de lectures conseillées. Rien de tout cela n’est nécessaire pour le JLPT : c’est pour le plaisir.'),
       h('h3', {}, 'Contes et fiches culture'),
       miens.length ? h('ul', { class: 'mai-livres' }, miens.map((o) => h('li', { class: 'mai-reco-ligne' },
-        vignette({ titre: o.nom, ja: o.ja, genre: TYPES[o.type].nom, type: o.type, resume: o.resume }, 'livre', `b3-${o.id}`),
+        vignette({ titre: o.nom, ja: o.ja, genre: TYPES[o.type].nom, type: o.type, resume: o.resume, texte: o.texte, mots: o.mots }, 'livre', `b3-${o.id}`),
         h('details', { class: 'mai-livre', 'data-livre': o.id, 'data-cle': o.id },
         h('summary', {}, h('span', { class: 'mai-livre-type' }, TYPES[o.type].nom), ' ', h('span', { class: 'mai-livre-titre' }, titreObjet(o))),
         h('div', { class: 'mai-lecture' }, paragraphes(o.texte), vocabulaire(o.mots)))))) : vide('Les rayons attendent leurs premiers livres.'),

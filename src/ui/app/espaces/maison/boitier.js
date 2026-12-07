@@ -1,5 +1,5 @@
-// KOTONOHA 2 · le DVD ou le livre en 3D (cinéma et bibliothèque de la maison). On le tourne à la souris, au doigt ou aux flèches ;
-// on ouvre le boîtier (ou la couverture) ; on touche le disque : il tourne, et le lecteur lance la bande-annonce (YouTube, chargé
+// KOTONOHA 2 · le DVD en 3D (cinéma de la maison ; les livres, eux, se lisent dans livre.js). On le tourne à la souris, au doigt
+// ou aux flèches ; on ouvre le boîtier ; on touche le disque : il tourne, et le lecteur lance la bande-annonce (YouTube, chargé
 // seulement après ce geste) avec, toujours, un résumé et la page Wikipédia de l'œuvre. Rendu en CSS 3D (aucun style en ligne :
 // les angles passent par des propriétés CSS posées avec le CSSOM). Mouvement réduit : pas d'animation, on bascule directement.
 import { PL, PH, peindrePochette } from './pochettes.js';
@@ -14,54 +14,60 @@ export function pochetteEl(h, titre, type = '', classe = 'b3-toile') {
   return c;
 }
 
+/** L'affiche : l'image en pixel art et, par-dessus, le texte d'une affiche (auteur, titre japonais vertical, titre, année). */
+export function afficheEl(h, oeuvre, classe = 'b3-affiche') {
+  const jaNu = (oeuvre.ja ?? '').replace(/{[^}]*}/g, '');
+  return h('div', { class: classe }, pochetteEl(h, oeuvre.titre, oeuvre.type),
+    oeuvre.auteur ? h('span', { class: 'aff-credit' }, oeuvre.auteur) : null,
+    jaNu ? h('span', { class: 'aff-ja', lang: 'ja' }, jaNu) : null,
+    h('span', { class: 'aff-bas' }, h('span', { class: 'aff-titre' }, oeuvre.titre), [oeuvre.genre, oeuvre.annee].some(Boolean) ? h('span', { class: 'aff-annee' }, [oeuvre.genre, oeuvre.annee].filter(Boolean).join(' · ')) : null));
+}
+
 /**
- * Ouvre la visionneuse par-dessus `hote` (la fenêtre du jeu). `oeuvre` : { titre, ja?, auteur?, annee?, genre?, type? } ;
- * `sorte` : 'dvd' | 'livre'. Rend une fonction qui la ferme.
- * @param {{ h: Function, jaFurigana: Function, hote: HTMLElement, oeuvre: any, sorte: 'dvd'|'livre', reduit: () => boolean, dire: (t: string) => void, son?: (n: string) => void, retour?: HTMLElement|null }} o
+ * Ouvre la visionneuse par-dessus `hote` (la fenêtre du jeu). `oeuvre` : { titre, ja?, auteur?, annee?, genre?, type? }.
+ * Rend une fonction qui la ferme.
+ * @param {{ h: Function, jaFurigana: Function, hote: HTMLElement, oeuvre: any, reduit: () => boolean, dire: (t: string) => void, son?: (n: string) => void, retour?: HTMLElement|null }} o
  */
-export function ouvrirBoitier({ h, jaFurigana, hote, oeuvre, sorte, reduit, dire, son, retour = null }) {
-  const dvd = sorte === 'dvd', ba = dvd ? BANDES_ANNONCES[oeuvre.titre] : null;
+export function ouvrirBoitier({ h, jaFurigana, hote, oeuvre, reduit, dire, son, retour = null }) {
+  const ba = BANDES_ANNONCES[oeuvre.titre];
   let rx = 8, ry = -28, ouvert = false, lance = false, glisse = null;
   const meta = [oeuvre.genre, oeuvre.auteur, oeuvre.annee].filter(Boolean).join(' · ');
   const titreJa = oeuvre.ja ? jaFurigana(oeuvre.ja, 'span', { class: 'b3-ja' }) : null;
 
-  const objet = h('div', { class: `b3-objet ${dvd ? 'b3-dvd' : 'b3-livre'}`, tabindex: '0', role: 'img',
-    'aria-label': `${dvd ? 'Le DVD' : 'Le livre'} « ${oeuvre.titre} », en 3D. Flèches : le tourner ; Entrée : ${dvd ? 'ouvrir le boîtier' : 'ouvrir la couverture'}.` });
+  const objet = h('div', { class: 'b3-objet b3-dvd', tabindex: '0', role: 'img',
+    'aria-label': `Le DVD « ${oeuvre.titre} », en 3D. Flèches : le tourner ; Entrée : ouvrir le boîtier.` });
   const majAngles = () => { objet.style.setProperty('--rx', `${rx}deg`); objet.style.setProperty('--ry', `${ry}deg`); };
 
-  const recto = h('div', { class: 'b3-face b3-recto' }, pochetteEl(h, oeuvre.titre, oeuvre.type),
-    h('span', { class: 'b3-bandeau' }, h('span', { class: 'b3-bandeau-titre' }, oeuvre.titre), titreJa ? [' ', titreJa.cloneNode(true)] : null));
-  const verso = h('div', { class: 'b3-face b3-verso' }, h('p', { class: 'b3-petit' }, dvd ? 'Livret' : 'Page de garde'),
-    h('p', { class: 'b3-verso-titre' }, oeuvre.titre), meta ? h('p', { class: 'b3-petit' }, meta) : null,
-    !dvd && oeuvre.resume ? h('p', { class: 'b3-petit' }, oeuvre.resume) : null);
+  const recto = h('div', { class: 'b3-face b3-recto' }, afficheEl(h, oeuvre));
+  const verso = h('div', { class: 'b3-face b3-verso' }, h('p', { class: 'b3-petit' }, 'Livret'),
+    h('p', { class: 'b3-verso-titre' }, oeuvre.titre), meta ? h('p', { class: 'b3-petit' }, meta) : null);
   const porte = h('div', { class: 'b3-porte' }, recto, verso);
-  const disque = dvd ? h('button', { type: 'button', class: 'b3-disque', 'data-action': 'b3-disque', 'aria-label': `Lancer le disque « ${oeuvre.titre} »`, on: { click: () => lancer() } },
-    h('span', { class: 'b3-disque-art' }, pochetteEl(h, oeuvre.titre, oeuvre.type, 'b3-toile b3-toile-disque')), h('span', { class: 'b3-disque-trou', 'aria-hidden': 'true' })) : null;
-  const interieur = h('div', { class: 'b3-face b3-interieur' }, dvd ? [h('span', { class: 'b3-plateau', 'aria-hidden': 'true' }), disque]
-    : h('div', { class: 'b3-page' }, h('p', { class: 'b3-verso-titre' }, oeuvre.titre), titreJa ? titreJa.cloneNode(true) : null, meta ? h('p', { class: 'b3-petit' }, meta) : null));
+  const disque = h('button', { type: 'button', class: 'b3-disque', 'data-action': 'b3-disque', 'aria-label': `Lancer le disque « ${oeuvre.titre} »`, on: { click: () => lancer() } },
+    h('span', { class: 'b3-disque-art' }, pochetteEl(h, oeuvre.titre, oeuvre.type, 'b3-toile b3-toile-disque')), h('span', { class: 'b3-disque-trou', 'aria-hidden': 'true' }));
+  const interieur = h('div', { class: 'b3-face b3-interieur' }, h('span', { class: 'b3-plateau', 'aria-hidden': 'true' }), disque);
   const dos = h('div', { class: 'b3-face b3-dos' }, h('p', { class: 'b3-dos-titre' }, oeuvre.titre),
-    h('p', { class: 'b3-petit' }, ba?.resume ?? oeuvre.resume ?? oeuvre.pourquoi ?? ''), meta ? h('p', { class: 'b3-petit' }, meta) : null);
+    h('p', { class: 'b3-dos-texte' }, ba?.resume ?? oeuvre.resume ?? oeuvre.pourquoi ?? ''), meta ? h('p', { class: 'b3-petit' }, meta) : null);
   const tranche = h('div', { class: 'b3-face b3-tranche' }, h('span', {}, oeuvre.titre));
   objet.append(dos, interieur, porte, tranche, h('div', { class: 'b3-face b3-cote' }), h('div', { class: 'b3-face b3-haut' }), h('div', { class: 'b3-face b3-bas' }));
   majAngles();
 
-  const bOuvrir = h('button', { type: 'button', class: 'btn btn-principal', 'data-action': 'b3-ouvrir', on: { click: () => basculer() } }, dvd ? 'Ouvrir le boîtier' : 'Ouvrir la couverture');
+  const bOuvrir = h('button', { type: 'button', class: 'btn btn-principal', 'data-action': 'b3-ouvrir', on: { click: () => basculer() } }, 'Ouvrir le boîtier');
   const lecteur = h('section', { class: 'b3-lecteur', 'aria-label': 'Lecteur', hidden: true });
   const fermerBtn = h('button', { type: 'button', class: 'mai-fen-fermer', 'data-action': 'b3-fermer', 'aria-label': 'Fermer la vue en 3D', on: { click: () => fermer() } }, '×');
-  const voile = h('div', { class: `b3-voile${reduit() ? ' b3-reduit' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': `${dvd ? 'DVD' : 'Livre'} : ${oeuvre.titre}` },
+  const voile = h('div', { class: `b3-voile${reduit() ? ' b3-reduit' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': `DVD : ${oeuvre.titre}` },
     h('div', { class: 'b3-tete' }, h('h3', { class: 'b3-titre' }, oeuvre.titre, titreJa ? [' · ', titreJa] : null), fermerBtn),
     h('div', { class: 'b3-scene' }, objet),
-    h('p', { class: 'b3-aide' }, dvd ? 'Faites-le tourner du doigt ou aux flèches, ouvrez le boîtier, puis touchez le disque.' : 'Faites-le tourner du doigt ou aux flèches, ouvrez la couverture.'),
+    h('p', { class: 'b3-aide' }, 'Faites-le tourner du doigt ou aux flèches (le résumé est au dos), ouvrez le boîtier, puis touchez le disque.'),
     h('div', { class: 'b3-actions' }, bOuvrir),
     lecteur);
 
   function basculer() {
     ouvert = !ouvert; objet.classList.toggle('ouvert', ouvert);
     if (ouvert && Math.abs(ry) > 40) { ry = -12; rx = 6; majAngles(); }
-    bOuvrir.textContent = ouvert ? (dvd ? 'Refermer le boîtier' : 'Refermer la couverture') : (dvd ? 'Ouvrir le boîtier' : 'Ouvrir la couverture');
-    son?.(dvd ? 'coulisse' : 'page');
-    dire(ouvert ? (dvd ? 'Le boîtier s’ouvre : le disque est là.' : 'La couverture s’ouvre.') : 'Refermé.');
-    if (ouvert && dvd) disque.focus();
+    bOuvrir.textContent = ouvert ? 'Refermer le boîtier' : 'Ouvrir le boîtier';
+    son?.('coulisse');
+    dire(ouvert ? 'Le boîtier s’ouvre : le disque est là.' : 'Refermé.');
+    if (ouvert) disque.focus();
   }
   function lancer() {
     if (!ouvert || lance) return;

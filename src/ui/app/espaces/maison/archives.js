@@ -105,6 +105,8 @@ export function parole(A, id, nuit) {
 // ——— Le carnet (panneau) ———
 const REPONSES = {};
 let DERNIERE = null;
+/** Oublie la fin affichée et les réponses en cours (remise à zéro de la maison). */
+export function oublierArchive() { DERNIERE = null; for (const k of Object.keys(REPONSES)) delete REPONSES[k]; }
 /** @param o {{ ctx, A, h, para : (lignes) => <p>[], ml : (texte) => nœuds (furigana), rendre, dire }} */
 export function panneau({ ctx, A, h, para, ml, rendre, dire }) {
   const C = contenu(), out = [];
