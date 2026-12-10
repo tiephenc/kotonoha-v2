@@ -292,7 +292,7 @@ ul.barre-actions { list-style: none; padding-left: 0; }
 .liste-erreurs > li > p { margin: 0; }
 
 /* En-tête mobile : marque et état de l'appareil sur une ligne, navigation sur une seule ligne défilante en dessous. */
-@media (max-width: 720px) {
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) {
   .entete-rangee { gap: 0 var(--space-3); padding-block: var(--space-1) 0; }
   .marque { order: 1; }
   .entete .sync-zone { order: 2; }
@@ -322,3 +322,12 @@ html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
 .test-competences caption { text-align: left; font-weight: 700; padding-bottom: var(--space-2); }
 .test-competences th, .test-competences td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: var(--border-hair) solid var(--color-border); }
 .prolonger .lieux-liste { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+
+/* Format application : pas de surbrillance grise au toucher, pas de délai de double toucher, taille de texte respectée en paysage ;
+   dans l'application installée, pas de rebond qui tire toute la page ni de menu contextuel sur les onglets. */
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+:where(a, button, input, select, textarea, label, summary, [role="button"]) { touch-action: manipulation; }
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+  .entete nav { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}

@@ -26,7 +26,7 @@ export function etiquetteModule(m, modules) {
 }
 
 /** Espaces chargés à la demande (src/ui/app/espaces/registre.js) ; adresse `#/<espace>[/<segment>…]`. */
-export const ESPACES = Object.freeze(['carte', 'foret', 'defi', 'fiches', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'maison', 'jeux', 'profil', 'apropos', 'quetes']);
+export const ESPACES = Object.freeze(['carte', 'foret', 'defi', 'fiches', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'histoire', 'maison', 'jeux', 'profil', 'apropos', 'quetes']);
 /** Adresses de la V1 sans équivalent direct, ramenées à l'espace de la V2 qui les remplace. */
 export const ADRESSES_V1 = Object.freeze({ aujourdhui: '#/', entrainer: '#/revision', labo: '#/ecoute', ecrire: '#/kanji', lecture: '#/lire', redaction: '#/atelier', conversation: '#/atelier',
   paquets: '#/anki', chemin: '#/parcours', 'detente-jeux': '#/jeux', detente: '#/maison', soutenir: '#/apropos/soutenir', mentions: '#/apropos/mentions', export: '#/reglages' });

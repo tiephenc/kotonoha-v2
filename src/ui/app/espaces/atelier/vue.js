@@ -83,7 +83,7 @@ function hub(ctx) {
         h('p', { class: 'aide-courte' }, 'Une situation, des répliques à écouter, puis votre réponse à comparer avec des modèles commentés.'),
         ...scenes)),
     h('section', { class: 'atelier-bloc', 'aria-labelledby': 'atelier-pt' }, h('h2', { id: 'atelier-pt' }, 'Mes productions'), etat, prods, corbeille));
-  return { titre: 'Atelier · KOTONOHA', element, maj: () => { charger().catch(() => {}); } };
+  return { titre: 'Atelier', element, maj: () => { charger().catch(() => {}); } };
 }
 
 export function vue(ctx, r) {

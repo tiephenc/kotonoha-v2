@@ -112,7 +112,7 @@ function hub(ctx) {
         h('h2', { id: 'lire-ct' }, 'Textes du parcours'),
         casier.length ? casier : h('p', { class: 'aide-courte' }, 'Aucun texte de lecture dans le catalogue.'))),
     h('section', { class: 'lire-bloc', 'aria-labelledby': 'lire-wt' }, h('h2', { id: 'lire-wt' }, 'Mes mots'), etatMots, listeMots));
-  return { titre: 'Lire · KOTONOHA', element, maj: () => { jeu.maj(); charger().catch(() => {}); } };
+  return { titre: 'Lire', element, maj: () => { jeu.maj(); charger().catch(() => {}); } };
 }
 
 export function vue(ctx, r) {

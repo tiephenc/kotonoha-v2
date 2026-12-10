@@ -176,8 +176,9 @@ main { padding-top: calc(var(--space-7) + 4px); }
 /* ——— Pied : l'engawa ——— */
 .pied { margin-top: var(--space-7); padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bois-clair) 16%, var(--color-bg)); border-top: 3px solid var(--bois-moyen); color: var(--color-text-2); }
 
-/* ——— Mobile (iPhone) : poutre compacte en haut, onglets en barre de bois fixe en bas, zone sûre respectée ——— */
-@media (max-width: 720px) {
+/* ——— Format application (téléphone, téléphone en paysage, tablette tactile) : poutre compacte en haut, onglets en barre de bois fixe en bas,
+   zone sûre respectée. La même condition est reprise dans app.css, cadre.css et visage-v1.css. ——— */
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) {
   .entete-rangee { min-height: 56px; flex-wrap: nowrap; padding-top: env(safe-area-inset-top); }
   .marque { font-size: 19px; }
   .entete nav:not(.sous-nav) { position: fixed; z-index: var(--z-sticky); left: 0; right: 0; bottom: 0; order: 3; overflow: visible; background: var(--grain), var(--teinture-2); border-top: 3px solid var(--bois-moyen); box-shadow: 0 -8px 18px -10px rgba(30, 15, 5, .7); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -188,6 +189,8 @@ main { padding-top: calc(var(--space-7) + 4px); }
   .nav a[aria-current="page"]::after { inset: -3px 3px 0; border-radius: 0 0 3px 3px; }
   body { padding-bottom: calc(61px + env(safe-area-inset-bottom)); }
   .note-pile { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 720px) {
   main { padding-top: var(--space-6); }
   .tete-noren { grid-template-columns: 1fr; padding-bottom: 64px; margin-inline: calc(-1 * var(--space-4)); border-radius: 0; }
   .tete-noren::before { left: 0; right: 0; border-radius: 0; }

@@ -136,8 +136,8 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
 .pied { background: transparent; border-top: 1px solid var(--v1-line-2); color: var(--color-text-2); font-size: 12.5px; margin-top: calc(var(--space-8) + 120px); }
 .pied::before { height: 130px; background: var(--v1-jardin) center bottom / 100% 100% no-repeat; left: max(16px, calc(50% - 574px)); right: max(16px, calc(50% - 574px)); bottom: calc(100% + 36px); }
 
-/* ——— Mobile : barre d'onglets teinte en bas, idéogrammes, onglet courant en garance ——— */
-@media (max-width: 720px) {
+/* ——— Format application : barre d'onglets teinte en bas, idéogrammes, onglet courant en garance (même condition que monde.css) ——— */
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) {
   .entete { position: relative; }
   .entete-rangee { min-height: 56px; align-items: center; }
   .marque [lang="ja"] { font-size: 21px; }
@@ -150,6 +150,31 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
   .nav a[aria-current="page"] { --focus-color: var(--color-on-action); }
   .nav a[aria-current="page"]::after { inset: -3px 0 0; background: var(--color-action); border-radius: 0; box-shadow: none; }
   .sous-nav { margin-top: 10px; }
+}
+/* Tablette tactile : place pour l'idéogramme et le libellé côte à côte, en texte lisible. */
+@media (min-width: 721px) and (max-width: 1023px), (pointer: coarse) and (min-width: 721px) and (max-width: 1100px) {
+  .nav a { flex-direction: row; gap: 8px; font-size: 14px; }
+  .nav a::before { font-size: 19px; }
+}
+/* Téléphone en paysage : barre du bas basse (idéogramme et libellé côte à côte), pour laisser la hauteur au contenu. */
+@media (pointer: coarse) and (max-height: 540px) {
+  .nav a { flex-direction: row; gap: 6px; min-height: 44px; padding: 0 4px; font-size: 12px; }
+  .nav a::before { font-size: 16px; }
+  body { padding-bottom: calc(47px + env(safe-area-inset-bottom)); }
+  .note-pile { bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .sous-nav { margin-top: 4px; }
+  main { padding-top: var(--space-4); }
+}
+/* Fenêtre moyenne à la souris (1 024 à 1 279 px) : en-tête sur une seule ligne (onglets resserrés, état de synchronisation réduit à son
+   icône, son libellé restant lu par les lecteurs d'écran). */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav a { padding: 0 8px; }
+  .entete .sync-libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .entete-rangee { column-gap: 12px; }
+  .btn-jeu { width: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .btn-jeu-t, .btn-jeu-serie { display: none; }
+}
+@media (max-width: 720px) {
   .pied::before { height: 96px; bottom: calc(100% + 20px); left: 0; right: 0; }
   .pied { margin-top: calc(var(--space-8) + 80px); }
 }

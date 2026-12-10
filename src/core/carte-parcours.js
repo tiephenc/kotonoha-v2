@@ -3,6 +3,15 @@
 // de chaque leçon. Ces liens guident, ils ne verrouillent rien : l'apprenant entre où il veut. Les contrastes de nuance de la V1
 // (calcul textuel sur les notes de grammaire) ne sont pas repris : trop fragiles pour être présentés comme des faits.
 
+import { LEVELS } from './statut-niveau.js';
+
+const rangNiveau = (n) => { const i = LEVELS.indexOf(n); return i < 0 ? LEVELS.length : i; };
+/**
+ * Ordre du parcours entre niveaux : N5 d'abord, puis N4… N1 ; dans un niveau, le numéro de leçon. Le numéro seul ne suffit pas :
+ * les leçons N5 (rédigées pour la version 2) portent les numéros 211 à 225, après tout le corpus N4-N2 de la V1.
+ */
+export const ordreParcours = (a, b) => rangNiveau(a.niveau) - rangNiveau(b.niveau) || a.numero - b.numero;
+
 /** Leçons du niveau, dans l'ordre du parcours. */
 export const leconsDuNiveau = (lecons, niveau) => lecons.filter((l) => l.niveau === niveau).sort((a, b) => a.numero - b.numero);
 

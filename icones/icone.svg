@@ -1,32 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>KOTONOHA · 言の葉</title>
+  <!-- Emblème « soleil 言の葉 » de l'ouverture (src/ui/app/ouverture-logo.js) : soleil garance, anneaux, feuille rayée. -->
   <defs>
-    <radialGradient id="halo" cx="50%" cy="52%" r="50%">
-      <stop offset="0" stop-color="#F3B65A" stop-opacity=".55"/>
-      <stop offset=".55" stop-color="#C8642F" stop-opacity=".18"/>
-      <stop offset="1" stop-color="#3B2416" stop-opacity="0"/>
+    <radialGradient id="fond" cx=".5" cy=".45" r=".7">
+      <stop offset="0" stop-color="#211915"/>
+      <stop offset="1" stop-color="#0D0A08"/>
     </radialGradient>
-    <linearGradient id="bois" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4A2C1A"/>
-      <stop offset="1" stop-color="#2A180E"/>
-    </linearGradient>
-    <linearGradient id="papier" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8E2620"/>
-      <stop offset=".5" stop-color="#C2402F"/>
-      <stop offset="1" stop-color="#8E2620"/>
-    </linearGradient>
+    <clipPath id="clip-feuille"><path d="M56 207C56 115 110 63 204 53C198 147 148 201 56 207Z"/></clipPath>
   </defs>
-  <rect width="512" height="512" fill="url(#bois)"/>
-  <g stroke="#5A3622" stroke-width="3" opacity=".55" fill="none">
-    <path d="M0 96c120 10 260-14 512 4M0 214c150 12 300-10 512 2M0 330c140 8 280-12 512 6M0 440c160 10 320-8 512 4"/>
-  </g>
-  <circle cx="256" cy="270" r="230" fill="url(#halo)"/>
-  <g transform="translate(256 268)">
-    <path d="M0-196v26" stroke="#1C110A" stroke-width="10" stroke-linecap="round"/>
-    <rect x="-62" y="-172" width="124" height="30" rx="8" fill="#1C110A"/>
-    <path d="M-86-140Q0-166 86-140Q150 0 86 140Q0 166-86 140Q-150 0-86-140Z" fill="url(#papier)"/>
-    <path d="M-108-74h216M-122 0h244M-108 74h216" stroke="#6E1C17" stroke-width="5" opacity=".55"/>
-    <text x="0" y="40" text-anchor="middle" font-family="'Shippori Mincho B1','Yu Mincho','Hiragino Mincho ProN',serif" font-weight="800" font-size="132" fill="#F7F0E0">言</text>
-    <rect x="-62" y="142" width="124" height="30" rx="8" fill="#1C110A"/>
-    <path d="M0 172v22" stroke="#1C110A" stroke-width="8" stroke-linecap="round"/>
+  <rect width="512" height="512" rx="116" fill="url(#fond)"/>
+  <g id="feuille">
+   <g transform="translate(256 256) scale(1.62) translate(-130 -130)">
+    <g fill="none" stroke-width="8">
+      <circle cx="130" cy="130" r="108" stroke="#F7F0E0"/>
+      <circle cx="130" cy="130" r="96" stroke="#F2C14E"/>
+      <circle cx="130" cy="130" r="84" stroke="#E8A33D"/>
+      <circle cx="130" cy="130" r="72" stroke="#D9542B"/>
+    </g>
+    <circle cx="130" cy="130" r="60" fill="#A3302A"/>
+    <path d="M58 205L38 230" stroke="#F7F0E0" stroke-width="9" stroke-linecap="round"/>
+    <path d="M56 207C56 115 110 63 204 53C198 147 148 201 56 207Z" fill="#F7F0E0" stroke="#F7F0E0" stroke-width="5" stroke-linejoin="round"/>
+    <g clip-path="url(#clip-feuille)" stroke-linecap="round">
+      <!-- icône : deux raies seulement (k = ±21), plus lisibles en petit que les quatre de l'animation -->
+      <path d="M30.3 200L200 30.3M60 229.7L229.7 60" stroke="#0D0A08" stroke-width="7"/>
+      <path d="M45.15 214.85L214.85 45.15" stroke="#A3302A" stroke-width="6"/>
+    </g>
+   </g>
   </g>
 </svg>

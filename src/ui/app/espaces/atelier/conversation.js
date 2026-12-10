@@ -154,5 +154,5 @@ export function vueScene(ctx, id) {
     h('section', { class: 'scene-bloc', 'aria-labelledby': 'scene-seances-t' }, h('h2', { id: 'scene-seances-t' }, 'Mes séances'), seances,
       h('p', { class: 'aide-courte' }, 'Aucun correcteur n’est connecté : la comparaison se fait avec les réponses modèles de KOTONOHA, et vos réponses restent dans votre journal personnel.')));
   rendreTour(); majVoix();
-  return { titre: `${scene.t} · Atelier · KOTONOHA`, element, fin: () => { arret(); ecoute?.stop?.(); stop(); }, maj: () => { majSeances().catch(() => {}); } };
+  return { titre: `${scene.t} · Atelier`, element, fin: () => { arret(); ecoute?.stop?.(); stop(); }, maj: () => { majSeances().catch(() => {}); } };
 }

@@ -1,0 +1,82 @@
+/* KOTONOHA 2 · ouverture animée (ouverture.js). Néon des années 70 sur noir, lignes de balayage cathodiques, retards par --d. */
+
+/* Avant que le rideau soit posé (theme-tot.js → ouverture.js) : écran noir, rien de la page. */
+html[data-ouverture] body { background: #0D0A08; }
+html[data-ouverture] body > * { visibility: hidden; }
+html:has(> body > .ouv) { overflow: hidden; }
+
+.ouv {
+  position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center;
+  background: var(--noir, #0D0A08); color: #F7F0E0; overflow: hidden; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+/* vignette et lignes de balayage */
+.ouv::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .65) 100%); }
+.ouv::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-linear-gradient(to bottom, rgba(255, 240, 220, .045) 0 1px, transparent 1px 3px); }
+
+.ouv-scene { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 3vw, 40px); padding: 24px;
+  animation: ouv-vacille .7s steps(1) 2.55s both; }
+.ouv-embleme { width: min(34vmin, 240px); height: auto; flex: none; overflow: visible; }
+.ouv-mot { width: min(52vw, 600px); height: auto; overflow: visible; }
+@media (orientation: portrait) {
+  .ouv-scene { flex-direction: column; }
+  .ouv-embleme { width: min(56vw, 260px); }
+  .ouv-mot { width: min(84vw, 520px); }
+}
+
+/* éléments du logo */
+.ouv * { animation-fill-mode: both; }
+.ouv-anneau { fill: none; stroke-width: 8; transform-box: view-box; transform-origin: 130px 130px;
+  animation: ouv-anneau 1s cubic-bezier(.2, .7, .2, 1) var(--d) both; }
+.ouv-soleil { transform-box: view-box; transform-origin: 130px 130px; animation: ouv-allume .55s ease-out var(--d) both; }
+.ouv-feuille-trait { fill: none; stroke: #F7F0E0; stroke-width: 5; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ouv-trace .45s cubic-bezier(.3, .6, .2, 1) var(--d) both; }
+.ouv-tige { fill: none; stroke: #F7F0E0; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ouv-trace .3s ease-out var(--d) both; }
+.ouv-feuille-fond { animation: ouv-remplit .35s ease-out var(--d) both; }
+.ouv-raie { stroke: #0D0A08; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ouv-trace .4s cubic-bezier(.3, .6, .2, 1) var(--d) both; }
+.ouv-nervure { stroke: #A3302A; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ouv-trace .45s cubic-bezier(.3, .6, .2, 1) var(--d) both; }
+.ouv-lettre { fill: none; stroke: #F7F0E0; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: ouv-trace .42s ease-out var(--d) both, ouv-flash 1s ease-out var(--d) both; }
+.ouv-filet { stroke: #F7F0E0; stroke-width: 4; stroke-linecap: round; transform-box: fill-box; transform-origin: center;
+  animation: ouv-filet .5s cubic-bezier(.2, .8, .2, 1) var(--d) both; }
+.ouv-jp { fill: #F7F0E0; font: 700 30px "Shippori Mincho B1", "Yu Mincho", serif; letter-spacing: 6px;
+  animation: ouv-allume .5s ease-out var(--d) both; }
+
+/* boutons : discrets, lisibles, cibles de 44 px */
+.ouv-actions { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between;
+  gap: 12px; padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); z-index: 1;
+  animation: ouv-allume .4s ease-out .6s both; }
+.ouv-btn { min-height: 44px; min-width: 44px; padding: 0 18px; border: 1px solid rgba(247, 240, 224, .45); border-radius: 999px;
+  background: rgba(13, 10, 8, .6); color: #F7F0E0; font: 600 15px "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; }
+.ouv-btn-passer { margin-left: auto; }
+.ouv-btn:hover { border-color: #F2C14E; color: #FFE07A; }
+.ouv-btn:focus-visible { outline: 3px solid #F2C14E; outline-offset: 3px; }
+
+/* sortie : le néon s'éteint, le rideau s'efface sur la page */
+.ouv-fin { animation: ouv-sortie .5s ease-in forwards; pointer-events: none; }
+.ouv-fin .ouv-scene { animation: ouv-recul .5s ease-in forwards; }
+
+@keyframes ouv-anneau { 0% { opacity: 0; transform: scale(.25); } 35% { opacity: 1; } 100% { opacity: 1; transform: scale(1); } }
+@keyframes ouv-allume { 0% { opacity: 0; } 40% { opacity: .55; } 55% { opacity: .2; } 100% { opacity: 1; } }
+@keyframes ouv-trace { to { stroke-dashoffset: 0; } }
+@keyframes ouv-remplit { 0% { opacity: 0; fill: #FFE07A; } 60% { opacity: 1; fill: #FFE07A; } 100% { opacity: 1; fill: #F7F0E0; } }
+@keyframes ouv-flash { 0%, 45% { stroke: #FFE07A; } 100% { stroke: #F7F0E0; } }
+@keyframes ouv-filet { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes ouv-vacille { 0% { opacity: 1; } 15% { opacity: .82; } 25% { opacity: 1; } 55% { opacity: .9; } 65%, 100% { opacity: 1; } }
+@keyframes ouv-sortie { to { opacity: 0; } }
+@keyframes ouv-recul { to { transform: scale(1.04); filter: brightness(1.6); } }
+
+/* mouvement réduit : logo fixe, simple fondu d'entrée et de sortie */
+.ouv-reduite .ouv-scene, .ouv-reduite .ouv-scene * { animation: none !important; stroke-dashoffset: 0 !important; transform: none; }
+.ouv-reduite .ouv-scene { animation: ouv-fondu .3s ease-out both !important; }
+.ouv-reduite.ouv-fin .ouv-scene { animation: none !important; }
+@keyframes ouv-fondu { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ouv-scene, .ouv-scene * { animation: none !important; stroke-dashoffset: 0 !important; transform: none; }
+}

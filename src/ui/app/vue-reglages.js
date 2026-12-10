@@ -16,6 +16,7 @@ import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
 import { carteInstallation } from './installation.js';
 import { choixFurigana } from './choix-furigana.js';
+import { jouerOuverture, ouvertureActive, reglerOuverture } from './ouverture.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -32,6 +33,13 @@ export function vueReglages(ctx) {
   const swFur = choixFurigana(ctx, 'reg-furigana'); // trois états : tous, selon mon niveau, aucun
   const swVoix = bascule('reg-voix', 'Synthèse vocale', 'voix.active', true, ['Synthèse vocale activée.', 'Synthèse vocale désactivée.']);
   const swPerso = bascule('reg-etude-perso', 'Étude personnelle', 'etude.personnel', ETUDE_PERSO_DEFAUT, ['Étude personnelle activée.', 'Étude personnelle désactivée.']);
+  // Ouverture animée : réglage propre à l'appareil (lu avant l'ouverture du journal par theme-tot.js).
+  const swOuv = interrupteur('reg-ouverture', 'Ouverture animée au lancement', ouvertureActive(), (on) => {
+    if (reglerOuverture(on)) ctx.notifier(on ? 'L’ouverture se jouera au prochain lancement.' : 'L’ouverture animée est désactivée sur cet appareil.', 'succes');
+    else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swOuv.regler(!on); }
+  });
+  const btnOuv = bouton('Revoir l’ouverture', 'btn-secondaire', () => jouerOuverture({ son: true }));
+  btnOuv.id = 'reg-revoir-ouverture';
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
   const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
@@ -226,10 +234,12 @@ export function vueReglages(ctx) {
     h('section', { class: 'carte', 'aria-labelledby': 'reg-aff' }, h('h2', { id: 'reg-aff' }, 'Affichage'),
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
-      choixTheme, choixSaison),
+      choixTheme, choixSaison,
+      h('p', { class: 'aide-courte' }, 'L’ouverture animée se joue une fois à chaque lancement. Revue d’ici, elle est accompagnée de sa musique.'), swOuv.element,
+      h('p', {}, btnOuv)),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
-      h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de KOTONOHA V1, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels, ne sont jamais notés ni utilisés en examen blanc, et leur niveau n’est pas certifié.`), swPerso.element),
+      h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de KOTONOHA V1, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels et leur niveau n’est pas certifié. Les examens d’entraînement puisent aussi dans le corpus de la V1 : ce ne sont pas des épreuves officielles du JLPT.`), swPerso.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-anki' }, h('h2', { id: 'reg-anki' }, 'Fiches Anki'),
       h('p', {}, 'Importer votre collection Anki avec sa progression (cartes maîtrisées, en cours, échéances, historique), puis la réviser ici. Les fiches importées font partie de la sauvegarde.'),

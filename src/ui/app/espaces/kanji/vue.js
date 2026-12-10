@@ -154,7 +154,7 @@ export function vue(ctx, r) {
     const idx = index(), j = jour();
     const dispo = NIVEAUX.filter((n) => D.liste.some((k) => k.niveau === n));
     if (!dispo.length) { corps.replaceChildren(note({ type: 'info', texte: 'Aucun kanji à parcourir pour l’instant.' })); return; }
-    const choisi = dispo.includes((args[1] ?? '').toUpperCase()) ? args[1].toUpperCase() : dispo.includes('N4') ? 'N4' : dispo[0];
+    const choisi = dispo.includes((args[1] ?? '').toUpperCase()) ? args[1].toUpperCase() : dispo[0]; // premier niveau du parcours (N5)
     const lecons = [...D.parLecon.values()].filter((l) => l.niveau === choisi);
     const nbNiveau = D.liste.filter((k) => k.niveau === choisi).length;
     corps.replaceChildren(

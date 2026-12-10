@@ -1,20 +1,102 @@
 {
-  "name": "KOTONOHA · 言の葉",
-  "short_name": "KOTONOHA",
-  "description": "Préparation gratuite au JLPT en français, du N5 au N1.",
-  "lang": "fr",
-  "dir": "ltr",
-  "start_url": "./",
-  "scope": "./",
-  "id": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "background_color": "#2A180E",
-  "theme_color": "#5E331C",
-  "categories": ["education"],
-  "icons": [
-    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-masquable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ "name": "KOTONOHA · 言の葉",
+ "short_name": "KOTONOHA",
+ "description": "Préparation gratuite au JLPT en français, du N5 au N1.",
+ "lang": "fr",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "id": "./",
+ "display": "standalone",
+ "display_override": [
+  "standalone",
+  "minimal-ui"
+ ],
+ "orientation": "any",
+ "background_color": "#0D0A08",
+ "theme_color": "#5E331C",
+ "categories": [
+  "education"
+ ],
+ "icons": [
+  {
+   "src": "icones/icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icones/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icones/icone-masquable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "launch_handler": {
+  "client_mode": [
+   "navigate-existing",
+   "auto"
   ]
+ },
+ "prefer_related_applications": false,
+ "shortcuts": [
+  {
+   "name": "Séance du jour",
+   "short_name": "Séance",
+   "url": "./#/",
+   "description": "Reprendre la séance du jour",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Réviser",
+   "short_name": "Réviser",
+   "url": "./#/revision",
+   "description": "Les révisions espacées à faire",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Vocabulaire",
+   "short_name": "Vocabulaire",
+   "url": "./#/vocab",
+   "description": "Apprendre et réviser des mots",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Histoire du Japon",
+   "short_name": "Histoire",
+   "url": "./#/histoire",
+   "description": "Lire un chapitre d’histoire",
+   "icons": [
+    {
+     "src": "icones/icone-192.png",
+     "sizes": "192x192",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
 }

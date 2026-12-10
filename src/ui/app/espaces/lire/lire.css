@@ -114,3 +114,6 @@
 .vue-lire .lire-autre .lire-version-pre { border: 1px solid var(--color-border-strong); padding: var(--space-3); }
 
 html[data-mouvement="reduit"] .vue-lire * { scroll-behavior: auto; }
+
+/* Cible tactile : lien « Corbeille » à 44 px au toucher. */
+@media (pointer: coarse) { #lire-corbeille { display: inline-flex; align-items: center; min-height: 44px; } }

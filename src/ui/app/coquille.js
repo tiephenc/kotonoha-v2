@@ -92,14 +92,21 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   }
   ctx.journal = journal;
   ctx.docs = documents(journal);
-  // Stockage persistant (07 §17.8) : demandé dès qu'il existe une progression à protéger, sans bloquer le démarrage.
-  if (journal.ops?.length) requestPersist().catch(() => {});
+  // Stockage persistant (07 §17.8) : demandé dès qu'il existe une progression à protéger, sans bloquer le démarrage ; pour un
+  // apprenant neuf, dès sa première écriture enregistrée (et non à sa deuxième visite seulement). Une seule demande par visite.
+  let persistDemande = false;
+  const demanderPersist = () => { if (persistDemande) return; persistDemande = true; requestPersist().catch(() => {}); };
+  if (journal.ops?.length) demanderPersist();
+  else { const fin = journal.on((ev) => { if (ev.type === 'saved') { fin(); demanderPersist(); } }); }
   ctx.prefs = () => journal.view.prefs;
   const appliquerPrefs = () => {
     const modeFur = modeFurigana(lirePref(journal, 'affichage.furigana', true));
     html.dataset.furigana = attributFurigana(modeFur);
     if (modeFur === 'niveau' && ctx.cat) definirKanjiConnus(kanjiConnus(ctx.cat.lecons(), journal.view.prefs)); else definirKanjiConnus(null);
-    if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
+    const reduit = !!lirePref(journal, 'mouvement.reduit', false);
+    if (reduit) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
+    // recopie pour theme-tot.js, qui règle l'ouverture animée avant l'ouverture du journal
+    try { if (reduit) localStorage.setItem('kotonoha2.mouvement', 'reduit'); else localStorage.removeItem('kotonoha2.mouvement'); } catch { /* stockage refusé */ }
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
     appliquerSaison(lirePref(journal, 'affichage.saison', SAISON_DEFAUT));
   };

@@ -5,8 +5,8 @@
 <!-- Politique de sécurité du contenu : tout vient de l'origine ; aucun script ni style inline ; réseau limité aux services Firebase prévus
      (infra/remote-firestore.js : Firestore ; infra/auth.js : identitytoolkit et securetoken). `frame-ancestors` n'existe pas en balise meta : seul un en-tête HTTP
      du serveur d'hébergement peut le poser (GitHub Pages n'en offre pas), voir LISEZMOI §11. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#5E331C" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1B2640" media="(prefers-color-scheme: dark)">
 <meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveaux N5 à N1).">
@@ -29,8 +29,10 @@
 <link rel="stylesheet" href="src/ui/app/monde.css">
 <link rel="stylesheet" href="src/ui/app/visage-v1.css" data-visage>
 <link rel="stylesheet" href="src/ui/app/saisons.css" data-saisons>
+<link rel="stylesheet" href="src/ui/app/ouverture.css">
 <script src="src/ui/composants.js" defer></script>
 <script src="src/ui/composants-2.js" defer></script>
+<script type="module" src="src/ui/app/ouverture.js"></script>
 <script type="module" src="src/ui/app/amorce.js"></script>
 </head>
 <body>

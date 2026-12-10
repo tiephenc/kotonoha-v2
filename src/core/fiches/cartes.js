@@ -11,6 +11,7 @@
 // le sujet a été révisé en fiche (réponse `g` ou remise à neuf) ; sinon, si la consolidation l'ordonnance, celle de la consolidation
 // (au jour près) ; sinon celle du moteur. La consolidation lit la même règle : un sujet n'a jamais deux échéances.
 import { consolidate, scheduled } from '../consolidation.js';
+import { ordreParcours } from '../carte-parcours.js';
 import { texteBrut, presetDuPaquet } from '../anki.js';
 import {
   FAMILLES, familleDeFacette, optionsNatives, reglagesDepuisJournal, reglagesEffectifs, gestionDepuisJournal, evenementsParSujet,
@@ -105,7 +106,10 @@ function textesFiche(f) {
  */
 export function cartesNatives(fiches, derived, { fuseau = fuseauLocal, dayOf, facets = null } = {}) {
   const parSujet = new Map();
-  for (const f of fiches) (parSujet.get(f.sujet) || parSujet.set(f.sujet, []).get(f.sujet)).push(f);
+  // La position (ordre d'introduction des nouvelles) suit l'ordre du parcours, N5 d'abord ; le tri est stable dans une leçon.
+  // Elle n'est jamais enregistrée : la changer ne touche ni aux sujets ni au journal.
+  const rangee = [...fiches].sort((a, b) => ordreParcours({ niveau: a.niveau, numero: a.lecon ?? 0 }, { niveau: b.niveau, numero: b.lecon ?? 0 }));
+  for (const f of rangee) (parSujet.get(f.sujet) || parSujet.set(f.sujet, []).get(f.sujet)).push(f);
   const evts = evenementsParSujet(derived, (s) => parSujet.has(s));
   const reglages = reglagesDepuisJournal(derived), gestion = gestionDepuisJournal(derived);
   const jourDe = dayOf || ((t) => Math.floor((t + valeurFuseau(fuseau, t) * 60000) / 864e5));

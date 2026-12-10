@@ -168,3 +168,6 @@
 /* La nuit, le washi moucheté s'efface au profit d'un papier uni sombre */
 :root[data-theme="nuit"] .vue-kanji .kj-fiche-texte, :root[data-theme="nuit"] .vue-kanji .kj-tuile { background: var(--color-surface); }
 :root[data-theme="nuit"] .vue-kanji .kj-feuille { background: #2A2118; }
+
+/* Cible tactile : les liens de niveau du tableau (N5, N4…) font 44 px de haut au toucher. */
+@media (pointer: coarse) { .kj-table th a.lnk, .kj-table td a.lnk { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } }

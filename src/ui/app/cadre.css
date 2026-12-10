@@ -22,7 +22,7 @@
   .btn-focus:not(.en-cours) { width: 44px; padding: 0; justify-content: center; }
   .btn-focus:not(.en-cours) .btn-focus-texte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
-@media (max-width: 720px) {
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) {
   .cadre-outils { order: 2; gap: 6px; }
   .cadre-outils + #btn-recherche { margin-inline-start: 6px; }
   #btn-recherche { order: 2; }
@@ -47,7 +47,7 @@
 .focus-pastille-renard .kit { width: 38px; height: auto; margin-top: 3px; }
 .focus-pastille small { display: block; font: 700 11px / 1.1 var(--font-title); opacity: .9; }
 .focus-pastille b { display: block; font: 400 21px / 1 var(--font-latin-display, var(--font-monumental)); font-variant-numeric: tabular-nums; }
-@media (max-width: 720px) { .focus-pastille { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); right: 12px; } }
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) { .focus-pastille { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); right: 12px; } }
 @media print { .focus-pastille, .cadre-outils { display: none; } }
 
 /* ——— Poses du renard (V1 app/fox.js) : objets et inclinaisons, sans animation en boucle ajoutée ——— */
@@ -129,6 +129,7 @@
 .bv-opt-texte small { font-size: 13px; line-height: 1.4; color: var(--color-text-2); }
 .bv-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .bv-pied { margin: 0; }
+.bv-pied a { display: inline-flex; align-items: center; min-height: 24px; } /* WCAG 2.2, 2.5.8 : cible de 24 px au moins */
 @media (max-width: 720px) { .bienvenue { margin-inline: calc(-1 * var(--space-4, 16px)); } }
 
 /* ——— Recherche : un mot ou un point de grammaire, avec sa lecture et son sens ——— */
@@ -172,7 +173,7 @@
 .btn-jeu-t { display: grid; gap: 4px; min-width: 52px; }
 .btn-jeu-serie { display: inline-flex; align-items: center; gap: 2px; color: var(--color-text-muted, inherit); font-variant-numeric: tabular-nums; }
 .btn-jeu-serie.allumee span { color: var(--v1-lamp); }
-@media (max-width: 720px) {
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) {
   .btn-jeu { padding: 0 8px 0 5px; gap: 6px; }
   .btn-jeu-t { min-width: 0; }
   .btn-jeu-t .jeu-jauge { display: none; }
@@ -200,5 +201,5 @@
 .focus-bulle-fermer:hover { background: var(--color-surface-2); color: var(--color-text); }
 .focus-bulle-fermer:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 0; }
 .focus-bulle-pied { margin: 0; padding: 0 var(--space-4) var(--space-4); font: var(--type-meta, 400 14px / 1.5 var(--font-body)); }
-@media (max-width: 720px) { .focus-bulle { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 170px); } }
+@media (max-width: 1023px), (pointer: coarse) and (max-width: 1100px), (pointer: coarse) and (max-height: 540px) { .focus-bulle { right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: calc(100vh - 170px); } }
 @media print { .focus-bulle { display: none; } }

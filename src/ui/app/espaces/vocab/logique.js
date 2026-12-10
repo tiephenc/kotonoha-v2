@@ -5,6 +5,7 @@
 // affiché en anglais et signalé comme tel.
 import { parseFacet, scheduled } from '../../../../core/consolidation.js';
 import { permutation, rng } from '../../../../core/melange.js';
+import { ordreParcours } from '../../../../core/carte-parcours.js';
 
 export const ESPACE_ID = 'vocab';
 /** Identifiant d'un mot dans le journal : `vocab:<id du mot>` (id du mot : jeton court, utilisable dans une adresse). */
@@ -70,7 +71,7 @@ export function romajiVersKana(texte) {
 // ——— Construction des mots ———
 /**
  * @typedef {{ id: string, mot: string, lecture: string, sens: string, langue: 'fr'|'en', sensEn: string|null, pos: string|null, kanji: boolean,
- *   lecons: number[], listes: {id: string, rang: number}[], sensN: string, lectureN: string, motN: string }} Mot
+ *   lecons: number[], listes: {id: string, rang: number}[], sensN: string, lectureN: string, motN: string, rangParcours: number }} Mot
  */
 /**
  * Mots des leçons (vocabulaire, sens français) puis des listes de fréquence (JMdict, sens anglais). Un mot présent dans les deux
@@ -122,6 +123,10 @@ export function construireMots(lecons, jmv = null) {
       listes.push({ id: L.id, nom: L.name, step: L.step, motIds: ids });
     }
   }
+  // Rang du mot dans le parcours (N5 d'abord) : sa première leçon dans l'ordre du parcours ; Infinity hors des leçons. Il ordonne
+  // les mots nouveaux d'une séance. L'identifiant, lui, reste celui de la première leçon par numéro (journal inchangé).
+  const rangLecon = new Map([...lecons].sort(ordreParcours).map((l, i) => [l.numero, i]));
+  for (const m of mots) m.rangParcours = m.lecons.reduce((r, n) => Math.min(r, rangLecon.get(n) ?? Infinity), Infinity);
   return { mots, parId, listes, parLecon };
 }
 
@@ -334,7 +339,13 @@ export function choisirMotsSeance(candidats, idx, jour, { mode, sens = 'jp-sens'
   const etats = new Map(adm.map((m) => [m.id, etatMot(idx, m.id, jour)]));
   let ordonnes;
   if (ordre === 'liste') ordonnes = adm.filter((m) => etats.get(m.id) !== 'maitrise' || mode === 'flash');
-  else { const r = rng(`${graine}:${mode}:tri`); ordonnes = adm.map((m) => [PRIORITE[etats.get(m.id)], r(), m]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]); }
+  else {
+    // À priorité égale, mélange par la graine ; les mots nouveaux, eux, arrivent dans l'ordre du parcours (N5 d'abord), sinon un
+    // débutant recevrait des mots tirés au hasard dans tout le corpus N5-N1.
+    const r = rng(`${graine}:${mode}:tri`), rang = (m) => (etats.get(m.id) === 'nouveau' ? m.rangParcours ?? Infinity : 0);
+    ordonnes = adm.map((m) => [PRIORITE[etats.get(m.id)], rang(m), r(), m])
+      .sort((a, b) => a[0] - b[0] || (a[1] === b[1] ? 0 : a[1] < b[1] ? -1 : 1) || a[2] - b[2]).map((x) => x[3]);
+  }
   if (nouveauxMax == null) return ordonnes.slice(0, n);
   const out = []; let nv = 0;
   for (const m of ordonnes) {

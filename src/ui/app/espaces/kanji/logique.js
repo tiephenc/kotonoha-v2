@@ -1,6 +1,7 @@
 // KOTONOHA 2 · espace Kanji : logique pure (aucun DOM, aucune horloge). Kanji des leçons, ordre des traits KanjiVG, bilan trait par trait
 // d'une correction (core/kana-trace.js, utilisé tel quel), état d'un kanji dérivé du journal, recherche, choix des kanji d'une série.
 import { preparerModele, corriger } from '../../../../core/kana-trace.js';
+import { ordreParcours } from '../../../../core/carte-parcours.js';
 import { etatDesFacettes, normaliser, lectureComparable, romajiVersKana, estJaponais, versHiragana } from '../vocab/logique.js';
 
 export const ESPACE_ID = 'kanji';
@@ -17,12 +18,13 @@ export const LIBELLE_ETAT_KANJI = Object.freeze({ nouveau: 'Nouveau', 'en-cours'
 export const etatKanji = (idx, id, jour) => etatDesFacettes(idx.get(idJournal(id)), jour);
 
 /**
- * Kanji des leçons, sans doublon (première leçon d'abord).
+ * Kanji des leçons, sans doublon, dans l'ordre du parcours (N5 d'abord) : un kanji prend le niveau de sa première leçon du parcours.
+ * L'identifiant d'un kanji est son point de code : cet ordre ne change aucun identifiant du journal.
  * @param {{numero: number, niveau?: string, kanji: {caractere: string, sens: string, on: string, kun: string, exemples: string}[]}[]} lecons
  */
 export function construireKanji(lecons) {
   const liste = [], parId = new Map(), parLecon = new Map();
-  for (const l of [...lecons].sort((a, b) => a.numero - b.numero)) {
+  for (const l of [...lecons].sort(ordreParcours)) {
     const ids = [];
     for (const x of l.kanji) {
       const id = idKanji(x.caractere);

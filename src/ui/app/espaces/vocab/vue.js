@@ -190,7 +190,7 @@ export function vue(ctx, r) {
   function pageLecons() {
     const niv = (args[1] ?? '').toUpperCase();
     const niveaux = NIVEAUX.filter((n) => D.parLecon.some((l) => l.niveau === n));
-    const courant = niveaux.includes(niv) ? niv : (niveaux.includes('N4') ? 'N4' : niveaux[0]);
+    const courant = niveaux.includes(niv) ? niv : niveaux[0]; // premier niveau du parcours (N5)
     poserTitre('Vocabulaire par leçon', 'Par leçon');
     const idx = index(), j = jour();
     const plaques = h('div', { class: 'vo-niveaux', role: 'group', 'aria-label': 'Niveau' }, ...niveaux.map((n) => h('a', { class: 'vo-niveau', href: `#/vocab/lecons/${n.toLowerCase()}`, ...(n === courant ? { 'aria-current': 'true' } : {}) }, n)));
