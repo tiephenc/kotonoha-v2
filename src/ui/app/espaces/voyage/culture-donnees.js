@@ -51,7 +51,7 @@ export const PLEINE_LUNE = Object.freeze({ j: '中秋{ちゅうしゅう}の名�
  */
 export const FERIES = Object.freeze([
   { m: 1, d: 1, j: '元日{がんじつ}', f: 'Jour de l’an.' },
-  { m: 1, d: { lundi: 2 }, j: '成人{せいじん}の日{ひ}', f: 'Jour des adultes : on célèbre celles et ceux qui atteignent la majorité.' },
+  { m: 1, d: { lundi: 2 }, j: '成人{せいじん}の日{ひ}', f: 'Jour de l’entrée dans l’âge adulte : deuxième lundi de janvier ; les communes fêtent les jeunes de 20 ans lors de cérémonies.' },
   { m: 2, d: 11, j: '建国記念{けんこくきねん}の日{ひ}', f: 'Fondation de l’État (date traditionnelle).' },
   { m: 2, d: 23, j: '天皇誕生日{てんのうたんじょうび}', f: 'Anniversaire de l’empereur actuel.' },
   { m: 3, equinoxe: 'printemps', j: '春分{しゅんぶん}の日{ひ}', f: 'Équinoxe de printemps ; période de visite des tombes (お彼岸{ひがん}).' },

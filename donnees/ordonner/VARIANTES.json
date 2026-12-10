@@ -1,0 +1,1937 @@
+{
+ "regle": "Autres ordres acceptés dans l'exercice « Ordonner » (K-5, critique du 09/12/2026) : l'ordre des compléments est libre en japonais. Chaque ordre est une permutation des segments d'origine (indices à partir de 0), jugée correcte et naturelle par la relecture linguistique. Les segments ne changent jamais ; la bonne réponse affichée reste l'ordre d'origine. Relu le 10/12/2026 : N5, V1 (N4-N2) et N1 ; candidats générés par échange de groupes de compléments voisins, puis tranchés un à un. Des ordres corrects non proposés peuvent manquer.",
+ "source": "relecture kotonoha-linguiste (connaissance du modèle, non sourcée) ; candidats proposés à partir des phrases du corpus",
+ "autorisation": {
+  "date": "2026-12-10",
+  "citation": "« tu as mon accord, fusionne »"
+ },
+ "variantes": {
+  "v1:ordonner:1#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:1#1": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:1#10": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:2#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:3#3": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:3#9": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:4#3": {
+   "ordres": [
+    [
+     2,
+     3,
+     0,
+     1,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:5#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:5#8": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:5#10": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:9#10": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:10#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:10#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:10#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:11#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:13#0": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:13#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ],
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:13#2": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:13#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:13#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:13#9": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:14#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:14#3": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:15#3": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:15#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:16#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:17#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:19#4": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     3,
+     5,
+     4,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:23#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:23#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:23#3": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:26#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     5,
+     3,
+     4,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:28#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:31#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:31#3": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:31#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:31#5": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:32#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#3": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#4": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:32#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:32#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#7": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#8": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:32#11": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#0": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#1": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#2": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#3": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#4": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:33#8": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:34#11": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:35#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:35#5": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3,
+     4
+    ],
+    [
+     0,
+     3,
+     1,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:35#6": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:35#7": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:44#3": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:44#4": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:45#8": {
+   "ordres": [
+    [
+     0,
+     2,
+     3,
+     1,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:46#0": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:46#2": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:46#9": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:46#10": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:49#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:49#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:49#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:56#11": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:60#2": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:61#2": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:61#6": {
+   "ordres": [
+    [
+     2,
+     3,
+     0,
+     1,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:67#8": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     3,
+     5,
+     4,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:70#2": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:72#9": {
+   "ordres": [
+    [
+     0,
+     3,
+     4,
+     1,
+     2,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:73#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:75#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:78#2": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     4,
+     5,
+     2,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:81#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:82#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:87#9": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:88#6": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:89#4": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:91#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:91#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:92#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:92#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:92#7": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:92#9": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:92#10": {
+   "ordres": [
+    [
+     2,
+     3,
+     0,
+     1,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:92#11": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:93#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:93#10": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:94#0": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:94#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:94#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:94#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:94#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:94#7": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:95#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:96#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:98#7": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:100#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:101#1": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:103#10": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:103#11": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:105#7": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:106#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     4,
+     2,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:108#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:109#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:134#8": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     5,
+     3,
+     4,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:135#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v1:ordonner:135#9": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:135#10": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:138#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:141#3": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     3,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:141#6": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     4,
+     2,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:141#9": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:152#3": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:153#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     4,
+     2,
+     3,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:153#10": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:163#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:165#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:170#0": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:170#1": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:170#4": {
+   "ordres": [
+    [
+     2,
+     3,
+     4,
+     0,
+     1,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:173#0": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:173#4": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:176#0": {
+   "ordres": [
+    [
+     0,
+     2,
+     3,
+     1,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:176#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:182#8": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:186#5": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v1:ordonner:187#10": {
+   "ordres": [
+    [
+     0,
+     2,
+     3,
+     1,
+     4
+    ]
+   ]
+  },
+  "v1:ordonner:188#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:188#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:191#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:191#11": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v1:ordonner:195#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  },
+  "v1:ordonner:196#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v2:ordonner:213#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:213#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:213#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:213#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ],
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:213#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:213#8": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#4": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:214#7": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:214#8": {
+   "ordres": [
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:215#2": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:215#4": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:215#7": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:216#0": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:216#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:216#6": {
+   "ordres": [
+    [
+     2,
+     0,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:216#8": {
+   "ordres": [
+    [
+     2,
+     3,
+     0,
+     1,
+     4
+    ]
+   ]
+  },
+  "v2:ordonner:218#4": {
+   "ordres": [
+    [
+     2,
+     3,
+     0,
+     1,
+     4
+    ]
+   ]
+  },
+  "v2:ordonner:219#4": {
+   "ordres": [
+    [
+     0,
+     2,
+     1,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:220#0": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:220#1": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:220#5": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:221#4": {
+   "ordres": [
+    [
+     1,
+     2,
+     0,
+     3
+    ],
+    [
+     1,
+     0,
+     2,
+     3
+    ]
+   ]
+  },
+  "v2:ordonner:222#2": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:222#3": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:222#6": {
+   "ordres": [
+    [
+     1,
+     0,
+     2
+    ]
+   ]
+  },
+  "v2:ordonner:223#5": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v2:ordonner:224#0": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v2:ordonner:224#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5,
+     6
+    ],
+    [
+     0,
+     1,
+     2,
+     3,
+     5,
+     4,
+     6
+    ]
+   ]
+  },
+  "v2:ordonner:224#2": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     3,
+     4,
+     6,
+     5,
+     7
+    ]
+   ]
+  },
+  "v2:ordonner:224#6": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4
+    ]
+   ]
+  },
+  "v2:ordonner:227#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     3,
+     5
+    ]
+   ]
+  },
+  "v2:ordonner:231#1": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     3,
+     5,
+     6,
+     4,
+     7
+    ]
+   ]
+  },
+  "v2:ordonner:231#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     2,
+     4,
+     5,
+     3,
+     6
+    ],
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5,
+     6
+    ]
+   ]
+  },
+  "v2:ordonner:232#7": {
+   "ordres": [
+    [
+     0,
+     1,
+     3,
+     2,
+     4,
+     5
+    ]
+   ]
+  }
+ }
+}

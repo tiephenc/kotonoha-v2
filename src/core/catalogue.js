@@ -168,6 +168,42 @@ export function appliquerCorrections(c, surcouche) {
   });
 }
 
+/**
+ * Ordres de remplacement des phrases à ordonner (l'ordre des compléments est libre en japonais). Surcouche
+ * { variantes: { [loc]: { ordres: number[][] } } } : chaque ordre est une permutation des segments, différente de l'ordre
+ * d'origine et des autres. Les phrases visées reçoivent `variantes` (listes de segments) ; les autres restent identiques.
+ * Échoue sur un localisateur inconnu ou un ordre invalide ; ne modifie rien en partie.
+ */
+export function appliquerVariantes(c, surcouche) {
+  const table = new Map(Object.entries(surcouche?.variantes ?? {}));
+  // Catalogue sans les suppléments (V1 seule) : les variantes des phrases rédigées pour KOTONOHA 2 (`v2:`) ne le concernent pas.
+  if (!c.lecons().some((l) => String(l.loc).startsWith('v2:'))) for (const loc of [...table.keys()]) if (loc.startsWith('v2:')) table.delete(loc);
+  if (!table.size) return c;
+  const vus = new Set();
+  const lecons = c.lecons().map((l) => {
+    if (!l.ordonner.some((o) => table.has(o.loc))) return l;
+    const ordonner = l.ordonner.map((o) => {
+      if (!table.has(o.loc)) return o;
+      vus.add(o.loc);
+      const n = o.segments.length, cles = new Set([o.segments.join('\u0000')]);
+      const variantes = (table.get(o.loc).ordres ?? []).map((ordre) => {
+        if (!Array.isArray(ordre) || ordre.length !== n || new Set(ordre).size !== n || !ordre.every((k) => Number.isInteger(k) && k >= 0 && k < n)) throw new Error(`variantes : ordre invalide pour ${o.loc}`);
+        const segs = ordre.map((k) => o.segments[k]), cle = segs.join('\u0000');
+        if (cles.has(cle)) throw new Error(`variantes : ordre en double ou identique à l'original pour ${o.loc}`);
+        cles.add(cle);
+        return Object.freeze(segs);
+      });
+      if (!variantes.length) throw new Error(`variantes : aucun ordre pour ${o.loc}`);
+      return Object.freeze({ ...o, variantes: Object.freeze(variantes) });
+    });
+    return Object.freeze({ ...l, ordonner });
+  });
+  const orphelines = [...table.keys()].filter((loc) => !vus.has(loc));
+  if (orphelines.length) throw new Error(`variantes : localisateur(s) inconnu(s) du catalogue : ${orphelines.join(', ')}`);
+  const parNumero = new Map(lecons.map((l) => [String(l.numero), l]));
+  return Object.freeze({ ...c, lecon: (n) => parNumero.get(String(n)) ?? null, lecons: () => [...parNumero.values()] });
+}
+
 /** Rattachements de la surcouche, appliqués aux grammaires (déjà corrigées) d'une leçon. Rend le même tableau s'il n'y en a aucun. */
 function rattacherExemples(l, grammaire, table) {
   const deplaces = [];

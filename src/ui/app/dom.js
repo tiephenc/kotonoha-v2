@@ -7,10 +7,13 @@ let kanjiConnus = new Set();
 export const definirKanjiConnus = (ensemble) => { kanjiConnus = ensemble instanceof Set ? ensemble : new Set(); };
 
 export const NB = ' ';
-/** Typographie française des textes d'interface : espace insécable avant « : ; ? ! » et à l'intérieur des guillemets. */
+/**
+ * Typographie française des textes d'interface : espace insécable avant « : ; ? ! » et à l'intérieur des guillemets,
+ * apostrophe typographique entre deux lettres (le corpus V1, aux empreintes figées, garde ses apostrophes droites).
+ */
 // Une valeur absente (null, undefined) ne s'affiche jamais : ni seule, ni glissée dans un gabarit (« ${x} »).
 const SANS_VIDE = /(^|[\s(«·:,])(?:null|undefined|NaN)(?=$|[\s).,»·:;!?])/g;
-export const fr = (s) => (s == null ? '' : String(s)).replace(SANS_VIDE, '$1').replace(/ ([:;?!»])/g, NB + '$1').replace(/« /g, '«' + NB);
+export const fr = (s) => (s == null ? '' : String(s)).replace(SANS_VIDE, '$1').replace(/(\p{L})'(?=\p{L})/gu, '$1’').replace(/ ([:;?!»])/g, NB + '$1').replace(/« /g, '«' + NB);
 /** Texte de donnée, laissé tel quel. */
 export const brut = (s) => document.createTextNode(s == null ? '' : String(s));
 

@@ -5,17 +5,17 @@
 export const ATELIER = Object.freeze({
   sujets: [
     /* g : libellés affichés (〜g) ; m : chaînes de détection (formes polies, sonorisées, kanji) ; u : unité où le point est enseigné. */
-    { id: 'n4-journee', lv: 'N4', t: 'Ma journée type', c: 'Décrivez une journée habituelle, du réveil au coucher.', g: ['てから', 'たり'], m: [['てから', 'でから'], ['たり', 'だり']], u: [2, null], len: [150, 250] },
-    { id: 'n4-weekend', lv: 'N4', t: 'Mon dernier week-end', c: 'Racontez ce que vous avez fait le week-end dernier et ce que vous en avez pensé.', g: ['とき', 'たら'], m: [['とき', '時、', '時に', '時は'], ['たら', 'だら']], u: [null, 21], len: [150, 250] },
-    { id: 'n4-ville', lv: 'N4', t: 'Ma ville', c: 'Présentez la ville où vous habitez : ce qu’on y trouve, ce que vous aimez ou non.', g: ['ている', 'ので'], m: [['ている', 'ています', 'でいる', 'でいます'], ['ので']], u: [2, null], len: [150, 250] },
-    { id: 'n4-voyage', lv: 'N4', t: 'Un voyage', c: 'Racontez un voyage marquant ou un voyage que vous aimeriez faire.', g: ['たことがある', 'てみる'], m: [['たことがあ', 'だことがあ'], ['てみ', 'でみ']], u: [null, null], len: [150, 250] },
+    { id: 'n4-journee', lv: 'N4', t: 'Ma journée type', c: 'Décrivez une journée habituelle, du réveil au coucher.', g: ['てから', 'たり'], m: [['てから', 'でから'], ['たり', 'だり']], u: [2, 17], len: [150, 250] },
+    { id: 'n4-weekend', lv: 'N4', t: 'Mon dernier week-end', c: 'Racontez ce que vous avez fait le week-end dernier et ce que vous en avez pensé.', g: ['とき', 'たら'], m: [['とき', '時、', '時に', '時は'], ['たら', 'だら']], u: [23, 21], len: [150, 250] },
+    { id: 'n4-ville', lv: 'N4', t: 'Ma ville', c: 'Présentez la ville où vous habitez : ce qu’on y trouve, ce que vous aimez ou non.', g: ['ている', 'ので'], m: [['ている', 'ています', 'でいる', 'でいます'], ['ので']], u: [2, 29], len: [150, 250] },
+    { id: 'n4-voyage', lv: 'N4', t: 'Un voyage', c: 'Racontez un voyage marquant ou un voyage que vous aimeriez faire.', g: ['たことがある', 'てみる'], m: [['たことがあ', 'だことがあ'], ['てみ', 'でみ']], u: [8, 8], len: [150, 250] },
     { id: 'n3-japonais', lv: 'N3', t: 'Pourquoi le japonais ?', c: 'Expliquez pourquoi vous apprenez le japonais et ce que cela a changé pour vous.', g: ['をきっかけに', 'ようになる'], m: [['をきっかけに', 'がきっかけで'], ['ようにな']], u: [58, 11], len: [250, 400] },
-    { id: 'n3-teletravail', lv: 'N3', t: 'Le télétravail', c: 'Présentez les avantages et les inconvénients du travail à distance.', g: ['一方（で）', 'によって'], m: [['一方'], ['によって', 'により']], u: [85, null], len: [250, 400] },
+    { id: 'n3-teletravail', lv: 'N3', t: 'Le télétravail', c: 'Présentez les avantages et les inconvénients du travail à distance.', g: ['一方（で）', 'によって'], m: [['一方'], ['によって', 'により']], u: [85, 78], len: [250, 400] },
     { id: 'n3-conseil', lv: 'N3', t: 'Conseils à un ami', c: 'Un ami part vivre au Japon. Donnez-lui trois conseils et justifiez-les.', g: ['ほうがいい', 'べき'], m: [['ほうがいい', '方がいい', 'ほうが良い', '方が良い'], ['べき']], u: [8, 103], len: [250, 400] },
     { id: 'n3-habitude', lv: 'N3', t: 'Changer une habitude', c: 'Quelle habitude voulez-vous changer ? Pourquoi, et comment allez-vous vous y prendre ?', g: ['ようにする', 'がち'], m: [['ようにし'], ['がち']], u: [45, 72], len: [250, 400] },
-    { id: 'n2-reseaux', lv: 'N2', t: 'Réseaux sociaux et liens', c: 'Les réseaux sociaux rapprochent-ils vraiment les gens ? Donnez votre avis argumenté.', g: ['とは限らない', 'に限らず'], m: [['とは限', 'とはかぎ'], ['に限らず', 'にかぎらず']], u: [null, 158], len: [400, 600] },
+    { id: 'n2-reseaux', lv: 'N2', t: 'Réseaux sociaux et liens', c: 'Les réseaux sociaux rapprochent-ils vraiment les gens ? Donnez votre avis argumenté.', g: ['とは限らない', 'に限らず'], m: [['とは限', 'とはかぎ'], ['に限らず', 'にかぎらず']], u: [138, 158], len: [400, 600] },
     { id: 'n2-ia', lv: 'N2', t: 'Apprendre avec l’IA', c: 'Peut-on apprendre une langue étrangère grâce à l’intelligence artificielle ? Discutez.', g: ['を通じて', 'ものの'], m: [['を通じ', 'を通し'], ['ものの']], u: [194, 137], len: [400, 600] },
-    { id: 'n2-travail', lv: 'N2', t: 'La place du travail', c: 'Quelle place le travail doit-il occuper dans une vie ? Appuyez-vous sur un exemple.', g: ['わけではない', 'からこそ'], m: [['わけでは', 'わけじゃ'], ['からこそ']], u: [66, null], len: [400, 600] },
+    { id: 'n2-travail', lv: 'N2', t: 'La place du travail', c: 'Quelle place le travail doit-il occuper dans une vie ? Appuyez-vous sur un exemple.', g: ['わけではない', 'からこそ'], m: [['わけでは', 'わけじゃ'], ['からこそ']], u: [66, 144], len: [400, 600] },
     { id: 'n2-actu', lv: 'N2', t: 'Une actualité commentée', c: 'Résumez une actualité lue récemment (en citant la source), puis donnez votre point de vue.', g: ['によると', 'とのことだ'], m: [['によると', 'によれば'], ['とのこと']], u: [78, 100], len: [400, 600] },
   ],
   scenarios: [

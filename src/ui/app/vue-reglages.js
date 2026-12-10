@@ -16,7 +16,7 @@ import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
 import { carteInstallation } from './installation.js';
 import { choixFurigana } from './choix-furigana.js';
-import { jouerOuverture, ouvertureActive, reglerOuverture } from './ouverture.js';
+import { jouerOuverture, ouvertureActive, reglerOuverture, sonActif, reglerSon } from './ouverture.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -38,7 +38,11 @@ export function vueReglages(ctx) {
     if (reglerOuverture(on)) ctx.notifier(on ? 'L’ouverture se jouera au prochain lancement.' : 'L’ouverture animée est désactivée sur cet appareil.', 'succes');
     else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swOuv.regler(!on); }
   });
-  const btnOuv = bouton('Revoir l’ouverture', 'btn-secondaire', () => jouerOuverture({ son: true }));
+  const swSonOuv = interrupteur('reg-ouverture-son', 'Son de l’ouverture', sonActif(), (on) => {
+    if (reglerSon(on)) ctx.notifier(on ? 'L’ouverture sera jouée avec sa musique, après un toucher pour commencer.' : 'L’ouverture sera jouée sans le son.', 'succes');
+    else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swSonOuv.regler(!on); }
+  });
+  const btnOuv = bouton('Revoir l’ouverture', 'btn-secondaire', () => jouerOuverture({ son: sonActif(), geste: true }));
   btnOuv.id = 'reg-revoir-ouverture';
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
@@ -235,7 +239,7 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
       choixTheme, choixSaison,
-      h('p', { class: 'aide-courte' }, 'L’ouverture animée se joue une fois à chaque lancement. Revue d’ici, elle est accompagnée de sa musique.'), swOuv.element,
+      h('p', { class: 'aide-courte' }, 'L’ouverture animée se joue une fois à chaque lancement. Avec le son, elle attend un toucher pour démarrer : les navigateurs n’autorisent la musique qu’après un geste.'), swOuv.element, swSonOuv.element,
       h('p', {}, btnOuv)),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),

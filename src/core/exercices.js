@@ -30,11 +30,11 @@ export function poolDeLecon(l) {
   return pool;
 }
 
-/** Phrases à reconstituer (SORT de la V1, « ordonner » du catalogue) : items `type: 'ordonner'`, segments dans l'ordre juste. */
+/** Phrases à reconstituer (SORT de la V1, « ordonner » du catalogue) : items `type: 'ordonner'`, segments dans l'ordre juste, et autres ordres acceptés (`variantes`). */
 export function poolOrdonner(l) {
   const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero };
   const traduction = new Map(l.grammaire.flatMap((g) => g.exemples).map((e) => [e.loc, e.fr]));
-  return (l.ordonner ?? []).map((o) => ({ ...base, id: o.loc, source: 'ordonner', type: 'ordonner', segments: o.segments,
+  return (l.ordonner ?? []).map((o) => ({ ...base, id: o.loc, source: 'ordonner', type: 'ordonner', segments: o.segments, variantes: o.variantes ?? [],
     question: 'Remettez les éléments dans l’ordre pour former la phrase.', explication: traduction.has(o.exemple) ? `Traduction : ${traduction.get(o.exemple)}` : '' }));
 }
 
@@ -63,12 +63,13 @@ export function preparer(pool, { n = NB_EXERCICES, graine = 0, personnel = false
   return { items: r.items, rapport: r.rapport, disponible: r.items.length > 0, motif: r.rapport.motif };
 }
 
-/** Juste ? QCM : index de l'option ; phrase à ordonner : positions d'affichage (`ordre` mélangé) dont les segments, mis bout à bout, redonnent la phrase. */
+/** Juste ? QCM : index de l'option ; phrase à ordonner : positions d'affichage (`ordre` mélangé) dont les segments, mis bout à bout, redonnent la phrase ou l'un de ses autres ordres acceptés. */
 function estJuste(q, choix) {
   if (q.type === 'trace') return choix?.reussi === true;
   if (q.type !== 'ordonner') return choix === q.reponse;
   const affiche = (q.ordre ?? q.segments.map((_, k) => k)).map((k) => q.segments[k]);
-  return choix.map((p) => affiche[p]).join('\u0000') === q.segments.join('\u0000');
+  const texte = choix.map((p) => affiche[p]).join('\u0000');
+  return [q.segments, ...(q.variantes ?? [])].some((s) => s.join('\u0000') === texte);
 }
 
 /** Déroulement d'une série : une question à la fois, retour expliqué, résumé. */

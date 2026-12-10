@@ -1,6 +1,6 @@
 {
  "registre": "docs/developpement/REGISTRE-CORRECTIONS-CONTENUS.md",
- "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026 ; C-0106 et C-0107 le 20/11/2026 (reprise pédagogique des lots N3-L2, N3-L3, N2-L1). C-0108 à C-0111 le 30/11/2026 (relecture linguistique des fiches, contrôle kotonoha-linguiste ; relevé v2/RELEVE-CORRECTIONS-20261130.md). C-0112 à C-0115 le 30/11/2026 (même autorisation ; premières corrections d’éléments v2: et premier rattachement).",
+ "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026 ; C-0106 et C-0107 le 20/11/2026 (reprise pédagogique des lots N3-L2, N3-L3, N2-L1). C-0108 à C-0111 le 30/11/2026 (relecture linguistique des fiches, contrôle kotonoha-linguiste ; relevé v2/RELEVE-CORRECTIONS-20261130.md). C-0112 à C-0115 le 30/11/2026 (même autorisation ; premières corrections d’éléments v2: et premier rattachement). C-0116 à C-0127 le 10/12/2026 (lot D de la critique du 09/12/2026, contrôle kotonoha-linguiste).",
  "corrections": [
   {
    "id": "C-0001",
@@ -1773,6 +1773,191 @@
    "autorisation": {
     "date": "2026-11-30",
     "citation": "« J'autorise la correction des erreurs linguistiques et structurelles réellement confirmées dans les fiches. Pour chaque correction : Vérifie la source originale et le contexte. Corrige le sens, les lectures, les exemples et les rattachements concernés. Fais vérifier les corrections par le contrôle linguistique. Produis un relevé des fiches modifiées avant/après. Ne lance pas de réécriture massive du corpus et ne modifie pas les données Anki personnelles. »"
+   }
+  },
+  {
+   "id": "C-0116",
+   "loc": "v1:quiz:66#1",
+   "chemin": [
+    "question"
+   ],
+   "avant": "お金{かね}があれば幸{しあわ}せになれる（　）。",
+   "apres": "お金{かね}があるからといって、幸{しあわ}せになれる（　）。",
+   "justification": "L-1 : sans indice, わけだ (conclusion) convenait aussi. からといって appelle la négation partielle わけではない : réponse unique, niveau N3.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0117",
+   "loc": "v1:quiz:66#1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Corriger une généralisation → 「わけではない」.",
+   "apres": "からといって… appelle la négation partielle → 「わけではない」.",
+   "justification": "Explication accordée à la nouvelle question.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0118",
+   "loc": "v1:quiz:26#1",
+   "chemin": [
+    "question"
+   ],
+   "avant": "空{そら}が暗{くら}い。雨{あめ}が（　）だ。",
+   "apres": "空{そら}を見{み}ると、雨{あめ}が（　）だ。",
+   "justification": "L-1 : sans indice de perception, 降るそうだ (ouï-dire) convenait aussi. 空を見ると pose ce qu’on voit.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0119",
+   "loc": "v1:quiz:26#1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Ce qu'on voit → radical ＋ 「そう」.",
+   "apres": "Ce qu’on voit (空を見ると) → radical ＋ 「そう」 ; 降るそうだ serait une information entendue.",
+   "justification": "Explication accordée à la nouvelle question.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0120",
+   "loc": "v1:quiz:26#3",
+   "chemin": [
+    "question"
+   ],
+   "avant": "部屋{へや}の電気{でんき}が消{き}えている。山田{やまだ}さんはもう（　）。",
+   "apres": "部屋{へや}の電気{でんき}が消{き}えているのを見{み}ると、山田{やまだ}さんはもう（　）。",
+   "justification": "L-1 : 寝たそうだ (ouï-dire) restait possible faute de source exclue. 〜のを見ると pose l’indice vu : らしい seul convient ; le contraste そうだ / らしい est gardé.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0121",
+   "loc": "v2:quiz:231#0",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "とあって",
+   "apres": "にひきかえ",
+   "justification": "L-1 : とあって (« vu cette situation particulière ») convenait aussi. にひきかえ (contraste) est exclu par le sens.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0122",
+   "loc": "v2:grammaire:n5g5-2",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "に suit les heures, les dates et les jours de la semaine (日曜日に). Il ne s’emploie pas avec les mots relatifs au moment où l’on parle : 今日, 明日, 昨日, 毎日, 来週… Avec 何時に…か, on demande « à quelle heure ? ».",
+   "apres": "に suit les heures, les dates et les jours de la semaine (日曜日に). Il ne s’emploie pas avec les mots relatifs au moment où l’on parle : 今日, 明日, 昨日, 毎日… Avec 来週, 来月 ou 来年, に est facultatif. Avec 何時に…か, on demande « à quelle heure ? ».",
+   "justification": "L-2 : 来週 était rangé parmi les mots qui excluent に ; に y est facultatif (来週（に）行きます), comme avec 来月 et 来年.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0123",
+   "loc": "v2:ecoute:213",
+   "chemin": [
+    "lines",
+    3,
+    1
+   ],
+   "avant": "日曜日{にちようび}は何{なに}もしませんでした。家{いえ}で音楽{おんがく}を聞{き}きました。",
+   "apres": "日曜日{にちようび}はどこへも行{い}きませんでした。家{いえ}で音楽{おんがく}を聞{き}きました。",
+   "justification": "L-5 : « 何もしませんでした » contredisait « 音楽を聞きました ». どこへも行きませんでした lève la contradiction et prépare la question « どこにいましたか » (家).",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0124",
+   "loc": "v2:quiz:213#4",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "あたらきく",
+   "apres": "しんぷん",
+   "justification": "L-6 : あたらきく n’est pas un mot. しんぷん est un piège plausible (ぶ / ぷ).",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0125",
+   "loc": "v2:quiz:219#4",
+   "chemin": [
+    "options",
+    1
+   ],
+   "avant": "おははさん",
+   "apres": "おばあさん",
+   "justification": "L-6 : おははさん n’est pas un mot. おばあさん est un vrai mot proche, qui n’est pas la lecture de お母さん.",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0126",
+   "loc": "v2:vocab:215#1",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "matin (avant midi), a.m.",
+   "apres": "matin, avant midi",
+   "justification": "L-6 : « a.m. » est un anglicisme, peu usuel en français (JMdict : morning ; a.m.).",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
+   }
+  },
+  {
+   "id": "C-0127",
+   "loc": "v2:vocab:215#2",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "après-midi, p.m.",
+   "apres": "après-midi",
+   "justification": "L-6 : « p.m. » est un anglicisme, peu usuel en français (JMdict : afternoon ; p.m.).",
+   "source": "connaissance du modèle, non sourcée ; contrôle linguistique kotonoha-linguiste du 10/12/2026 (lot D de la critique du 09/12/2026) ; accord donné en réponse aux lots C, D, E, F, G, M, N proposés dans v2/RAPPORT-CRITIQUE-20261209.md (§10 ; lot D = L-1, L-2, L-5, L-6)",
+   "autorisation": {
+    "date": "2026-12-10",
+    "citation": "« tu as mon accord, fusionne »"
    }
   }
  ]
