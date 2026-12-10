@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOTONOHA a déménagé</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://tiephenc.github.io/kotonoha/">
+<script>
+  // KOTONOHA vit désormais à une seule adresse : on y renvoie en gardant la page demandée (chemin, paramètres, ancre).
+  var reste = location.pathname.replace(/^\/kotonoha-v2\/?/, "");
+  location.replace("https://tiephenc.github.io/kotonoha/" + reste + location.search + location.hash);
+</script>
+<meta http-equiv="refresh" content="1; url=https://tiephenc.github.io/kotonoha/">
+</head>
+<body>
+<p>KOTONOHA a déménagé : <a href="https://tiephenc.github.io/kotonoha/">tiephenc.github.io/kotonoha</a>. Votre progression vous y attend.</p>
+</body>
+</html>

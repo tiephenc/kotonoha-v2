@@ -1,70 +1,19 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<!-- Politique de sécurité du contenu : tout vient de l'origine ; aucun script ni style inline ; réseau limité aux services Firebase prévus
-     (infra/remote-firestore.js : Firestore ; infra/auth.js : identitytoolkit et securetoken). `frame-ancestors` n'existe pas en balise meta : seul un en-tête HTTP
-     du serveur d'hébergement peut le poser (GitHub Pages n'en offre pas), voir LISEZMOI §11. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#5E331C" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B2640" media="(prefers-color-scheme: dark)">
-<meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveaux N5 à N1).">
-<title>KOTONOHA · préparation au JLPT</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icones/icone-180.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="KOTONOHA">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="src/ui/app/theme-tot.js"></script>
-<link rel="stylesheet" href="polices/polices.css">
-<link rel="stylesheet" href="src/ui/jetons.css">
-<link rel="stylesheet" href="src/ui/composants.css">
-<link rel="stylesheet" href="src/ui/composants-2.css">
-<link rel="stylesheet" href="src/ui/focus.css">
-<link rel="stylesheet" href="src/ui/pause.css">
-<link rel="stylesheet" href="src/ui/app/app.css">
-<link rel="stylesheet" href="src/ui/app/monde.css">
-<link rel="stylesheet" href="src/ui/app/visage-v1.css" data-visage>
-<link rel="stylesheet" href="src/ui/app/saisons.css" data-saisons>
-<link rel="stylesheet" href="src/ui/app/ouverture.css">
-<script src="src/ui/composants.js" defer></script>
-<script src="src/ui/composants-2.js" defer></script>
-<script type="module" src="src/ui/app/ouverture.js"></script>
-<script type="module" src="src/ui/app/amorce.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOTONOHA a déménagé</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://tiephenc.github.io/kotonoha/">
+<script>
+  // KOTONOHA vit désormais à une seule adresse : on y renvoie en gardant la page demandée (chemin, paramètres, ancre).
+  var reste = location.pathname.replace(/^\/kotonoha-v2\/?/, "");
+  location.replace("https://tiephenc.github.io/kotonoha/" + reste + location.search + location.hash);
+</script>
+<meta http-equiv="refresh" content="1; url=https://tiephenc.github.io/kotonoha/">
 </head>
 <body>
-<a class="lien-evitement" href="#contenu">Aller au contenu</a>
-<header class="entete surface-teinte">
-  <div class="entete-rangee">
-    <p class="marque"><svg class="marque-renard kit" viewBox="0 20 400 400" aria-hidden="true" focusable="false"><g class="oreille g"><path class="fc" d="M70 28 L178 168 L52 206 Z"/><path class="fi" d="M84 64 L150 160 L74 184 Z"/></g><g class="oreille d"><path class="fc" d="M330 28 L222 168 L348 206 Z"/><path class="fi" d="M316 64 L250 160 L326 184 Z"/></g><path class="fc" d="M48 168 L8 264 L92 270 Z"/><path class="fc" d="M352 168 L392 264 L308 270 Z"/><path class="fc" d="M44 166 L356 166 L332 250 L262 334 L200 404 L138 334 L68 250 Z"/><path class="fm" d="M144 300 L256 300 L200 382 Z"/><path class="fr" d="M200 180 C216 200 216 222 200 244 C184 222 184 200 200 180 Z"/><circle class="fr" cx="172" cy="196" r="6"/><circle class="fr" cx="228" cy="196" r="6"/><path class="sr" d="M98 232 L178 214" stroke-width="7"/><path class="sr" d="M302 232 L222 214" stroke-width="7"/><path class="sr" d="M120 290 L96 300 M122 304 L100 318 M280 290 L304 300 M278 304 L300 318" stroke-width="5"/><path class="fi" d="M184 368 L216 368 L200 388 Z"/><g class="yeux"><path class="fi" d="M116 248 L180 232 L170 262 Z"/><path class="fi" d="M284 248 L220 232 L230 262 Z"/><circle class="fc" cx="160" cy="246" r="4"/><circle class="fc" cx="240" cy="246" r="4"/></g><path class="si" d="M200 388 L200 398 M184 404 Q200 394 216 404" stroke-width="4"/></svg><span lang="ja">言の葉</span> <span class="marque-latin">KOTONOHA</span></p>
-    <nav aria-label="Navigation principale">
-      <ul id="nav-principale" class="nav">
-        <li><a href="#/" data-onglet="aujourdhui" data-k="今">Aujourd’hui</a></li>
-        <li><a href="#/parcours" data-onglet="apprendre" data-k="学">Apprendre</a></li>
-        <li><a href="#/revision" data-onglet="pratiquer" data-k="練">Pratiquer</a></li>
-        <li><a href="#/voyage" data-onglet="voyager" data-k="旅">Voyager</a></li>
-        <li><a href="#/maison" data-onglet="detente" data-k="憩">Détente</a></li>
-        <li><a href="#/profil" data-onglet="profil" data-k="私">Profil</a></li>
-      </ul>
-    </nav>
-    <div class="sync-zone">
-      <button id="sync" class="sync" type="button">Synchronisation</button>
-      <div id="sync-panneau" class="sync-panneau" hidden></div>
-    </div>
-  </div>
-  <nav id="sous-nav" class="sous-nav" aria-label="Rubriques" hidden></nav>
-  <div id="bannieres" class="note-bannieres"></div>
-</header>
-<main id="contenu" tabindex="-1">
-  <div id="vue" aria-busy="true"><p role="status" class="chargement">Chargement de KOTONOHA…</p><noscript><p>KOTONOHA a besoin de JavaScript pour fonctionner.</p></noscript></div>
-</main>
-<footer class="pied">
-  <p>Contenu repris de KOTONOHA V1 : niveau estimé, usage personnel.</p>
-</footer>
-<div id="kds-toasts" class="note-pile" role="status" aria-atomic="false"></div>
-<div id="sync-annonce" class="kds-masque" aria-live="polite" aria-atomic="true"></div>
+<p>KOTONOHA a déménagé : <a href="https://tiephenc.github.io/kotonoha/">tiephenc.github.io/kotonoha</a>. Votre progression vous y attend.</p>
 </body>
 </html>
